@@ -28,20 +28,48 @@ git clone https://github.com/rhalp10/BMIS.git
 ```
  - Download the [repository](https://github.com/rhalp10/BMIS/archive/refs/heads/master.zip) 
  
-**Note**
- - windows 11 will require you to indicate port on your db configuration. Change port number on these files.
- ```DIR 
- db.php
- peace_and_order/lib/class.database.php
- ```
- - You can find your mysql port in `my.ini` file.
-## Requirements 
-- Maria 10.4.10+ / MySQL 8.0.18+   
-- phpMyAdmin 4.9.2 
-- Apache 2.4.41 
-- PHP 7.1.33
+**Setup (XAMPP)**
+1. Copy the project into `htdocs` (for example `C:\xampp\htdocs\BMIS-master`).
+2. In `C:\xampp\php\php.ini`, enable the GD extension by removing the `;` from `;extension=gd`, then restart Apache. GD is needed for the Special Projects and blotter PDFs.
+3. Create a database named `bmis_db` and import `db/bmis_db.sql`.
+4. Apply the migrations in `db/migrations/` in filename order:
+   ```
+   mysql -u root bmis_db < db/migrations/2026_10_28_01_create_annual_procurement.sql
+   mysql -u root bmis_db < db/migrations/2026_10_28_02_widen_accounts_password.sql
+   php db/migrations/2026_10_28_03_hash_account_passwords.php
+   mysql -u root bmis_db < db/migrations/2026_10_28_04_add_reporting_person_birthday.sql
+   ```
+   The password script is safe to re-run; it skips accounts that are already hashed.
+5. Copy `.env.example` to `.env` and set your database host, port, name, user and password. Set `DB_PORT` to the port in your `my.ini` (XAMPP uses 3306 by default; some installs use 3307). All database connections read these settings, so no PHP files need editing.
+6. Open `http://localhost/BMIS-master/`.
+
+**Configuration (`.env`)**
+
+| Key | Purpose |
+|-----|---------|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Database connection |
+| `APP_DEBUG` | `true` shows PHP errors in the browser. Keep `false` otherwise; errors are always written to `logs/php-error.log` |
+| `APP_TIMEZONE` | Timezone for dates on forms and reports (default `Asia/Manila`) |
+| `SMS_GATEWAY_EMAIL`, `SMS_GATEWAY_PASSWORD` | smsgateway.me account used by the Communication module |
+
+`.env`, the SQL dumps, `logs/` and `mysql_config/` are blocked from web access by `.htaccess` files.
+
+**Tests**
+
+With Apache and MySQL running, from the project root:
+```
+php tests/smoke.php
+```
+The script logs in, submits the main form of each module, checks the database rows, renders sample clearances and PDFs, and deletes the rows it created (all marked `ZZTEST`). Set `TEST_BASE_URL`, `TEST_USER` and `TEST_PASS` in `.env` if your setup differs from `http://localhost/BMIS-master` with `admin`/`admin`.
+
+## Requirements
+- PHP 8.1 or newer (tested on PHP 8.5.12), with the `mysqli`, `gd` and `mbstring` extensions
+- MariaDB 10.4+ (tested on 10.11) or MySQL 8.0+
+- Apache 2.4 with `.htaccess` overrides allowed
 
 ## Demo credentials
+Passwords are stored hashed. These logins still work after the hashing migration; change them before real use.
+
 | Username       | Password       |
 |----------------|----------------|
 | admin          | admin          |

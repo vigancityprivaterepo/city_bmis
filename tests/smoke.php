@@ -188,6 +188,22 @@ if ($accom > 0) {
 	$r = http('GET', "$base/Report/accomplishment.php?id=$accom", null, $jar);
 	check('accomplishment report is a PDF', strncmp($r['body'], '%PDF', 4) === 0);
 }
+$pdfPages = array(
+	'Finance collection/disbursement (FPDF)' => 'Finance/printCollectionDisbursement.php?year=' . date('Y') . '&month=1',
+	'Report collection/disbursement (FPDF)' => 'Report/printCollectionDisbursement.php?year=' . date('Y') . '&month=1',
+	'Health drug distribution (TCPDF)' => 'Health_and_Sanitation/Print3.php',
+	'Health vaccination list (TCPDF)' => 'Health_and_Sanitation/print.php',
+);
+foreach ($pdfPages as $label => $path) {
+	$r = http('GET', "$base/$path", null, $jar);
+	check("$label is a PDF", strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 120));
+}
+if (extension_loaded('gd')) {
+	$r = http('POST', "$base/Special_Projects/view_tblprint.php", array('print' => 'All'), $jar);
+	check('Special Projects print (TCPDF + GD) is a PDF', strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 120));
+} else {
+	echo "  SKIP  Special Projects / blotter PDFs need the PHP GD extension\n";
+}
 
 cleanup();
 @unlink($jar);
