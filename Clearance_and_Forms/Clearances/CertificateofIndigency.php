@@ -338,8 +338,13 @@ $ap = date_default_timezone_set('Asia/Manila');
 $datedate = date('Y-m-d H:i:s');
 
 
+// Log the form actually issued (was hardcoded to form 1, so logs showed no form or price).
+$releaseRes = isset($res_IDnow) && $res_IDnow !== '' ? "'" . mysqli_real_escape_string($db, $res_IDnow) . "'" : 'NULL';
 $sqlsli = "INSERT INTO form_release (res_ID, form_ID, purpose_ID, release_date)
-         VALUES ('$res_IDnow', 1, 1,'$datedate');";
+         SELECT $releaseRes, MIN(fcl.clearance_id), MIN(fcs.purpose_id), '$datedate'
+         FROM finance_clearance_list fcl
+         LEFT JOIN finance_clearance_set fcs ON fcs.clearance_id = fcl.clearance_id
+         WHERE fcl.clearance_form = 'Certificate of Indigency';";
 
          mysqli_query($db, $sqlsli);
 ?>

@@ -16,8 +16,8 @@
 <!--logo-->
 <?php
 
-$startd = $_GET['startd'];
-$endd = $_GET['endd'];
+$startd = mysqli_real_escape_string($db, $_GET['startd'] ?? '');
+$endd = mysqli_real_escape_string($db, $_GET['endd'] ?? '');
 $logoBarangay="Barangay Logo";
 $sqllogo = "SELECT * FROM ref_logo WHERE logo_Name='$logoBarangay';";
 $sth = mysqli_query($db, $sqllogo);
@@ -32,9 +32,10 @@ $resultlogo1=mysqli_fetch_array($sth1);
 $ncsql = "SELECT res_fName, res_mName, res_lName, fcl.clearance_form, fcs.purpose, fcs.price, release_Date
           FROM form_release
           LEFT JOIN  resident_detail rd ON form_release.res_ID = rd.res_ID
-          LEFT JOIN finance_clearance_set fcs ON form_release.form_ID = fcs.clearance_id
-          LEFT JOIN finance_clearance_list fcl ON fCL.clearance_id = fcs.clearance_id
-          WHERE release_Date BETWEEN '$startd' AND '$endd'";
+          LEFT JOIN finance_clearance_list fcl ON fcl.clearance_id = form_release.form_ID
+          LEFT JOIN finance_clearance_set fcs ON fcs.purpose_id = form_release.purpose_ID
+          WHERE release_Date >= '$startd' AND release_Date < DATE_ADD('$endd', INTERVAL 1 DAY)
+          ORDER BY release_Date DESC";
 
 $resultnc = mysqli_query($db, $ncsql);
 

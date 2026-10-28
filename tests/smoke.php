@@ -179,8 +179,14 @@ $rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELEC
 $r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'OR1', 'crc' => 'CTC1', 'labuleh' => 1], $jar);
 check('clearance request redirects to the form', strpos((string) $r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");
 $offset = log_size();
+$lastRelease = count_rows("SELECT COALESCE(MAX(release_ID), 0) FROM form_release");
 $r = http('GET', "$base/Clearance_and_Forms/Clearances/BarangayClearance.php?res_ID=$rid&or=OR1&crc=CTC1", null, $jar);
 check('Barangay Clearance renders', $r['code'] === 200 && fatal_logged_since($offset) === '');
+$logged = count_rows("SELECT COUNT(*) FROM form_release fr JOIN finance_clearance_list fcl ON fcl.clearance_id = fr.form_ID WHERE fr.release_ID > $lastRelease AND fr.res_ID = $rid AND fcl.clearance_form = 'Barangay Clearance'");
+check('release is logged with the issued form', $logged === 1, "matching rows: $logged");
+$r = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar);
+check("today's release appears in Logs", strpos($r['body'], 'Barangay Clearance') !== false);
+mysqli_query($db, "DELETE FROM form_release WHERE release_ID > $lastRelease AND res_ID = $rid");
 
 echo "Reports\n";
 $accom = count_rows("SELECT accom_ID FROM report_accomplishsment LIMIT 1");

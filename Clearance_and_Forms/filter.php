@@ -48,14 +48,17 @@ $s1="";?>
                             <?php
                             if(isset($_POST['search'])){
                              
-                              $startd = $_POST['from'];
-                              $endd = $_POST['to'];
+                              $startd = mysqli_real_escape_string($db, $_POST['from'] ?? '');
+                              $endd = mysqli_real_escape_string($db, $_POST['to'] ?? '');
+                              // End date is inclusive: BETWEEN '...' AND 'YYYY-MM-DD' stopped at midnight
+                              // and hid everything released on the last day.
                               $sss="SELECT res_fName, res_mName, res_lName, fcl.clearance_form, fcs.purpose, fcs.price, release_Date
                                         FROM form_release
                                         LEFT JOIN  resident_detail rd ON form_release.res_ID = rd.res_ID
-                                        LEFT JOIN finance_clearance_set fcs ON form_release.form_ID = fcs.clearance_id
-                                        LEFT JOIN finance_clearance_list fcl ON fCL.clearance_id = fcs.clearance_id
-                                        WHERE release_Date BETWEEN '$startd' AND '$endd'";
+                                        LEFT JOIN finance_clearance_list fcl ON fcl.clearance_id = form_release.form_ID
+                                        LEFT JOIN finance_clearance_set fcs ON fcs.purpose_id = form_release.purpose_ID
+                                        WHERE release_Date >= '$startd' AND release_Date < DATE_ADD('$endd', INTERVAL 1 DAY)
+                                        ORDER BY release_Date DESC";
 
                               $query = mysqli_query($db, $sss);
                               $count = mysqli_num_rows($query);
