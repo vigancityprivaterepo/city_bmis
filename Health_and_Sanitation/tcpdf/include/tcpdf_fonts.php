@@ -1664,6 +1664,7 @@ class TCPDF_FONTS {
 	 * @public static
 	 */
 	public static function unichr($c, $unicode=true) {
+		$c = (int) $c; // BMIS patch: PHP 8 chr() rejects strings ('' meant 0 before)
 		if (!$unicode) {
 			return chr($c);
 		} elseif ($c <= 0x7F) {
