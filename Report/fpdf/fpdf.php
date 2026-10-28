@@ -1902,6 +1902,7 @@ $rowngbmis = mysqli_fetch_array($resultngbmis);
  	
 	
 $picngbmis = 'data://text/plain;base64,' . base64_encode($rowngbmis['logo_img'] );
+$picngbmisType = bmis_image_type($rowngbmis['logo_img']);
 
 $sqlngbmis1 = "SELECT * FROM ref_logo WHERE logo_Name = 'Municipal Logo'";  
 $resultngbmis1 = mysqli_query($db, $sqlngbmis1); 
@@ -1909,6 +1910,7 @@ $rowngbmis1 = mysqli_fetch_array($resultngbmis1);
  	
 	
 $picngbmis1 = 'data://text/plain;base64,' . base64_encode($rowngbmis1['logo_img'] );
+$picngbmis1Type = bmis_image_type($rowngbmis1['logo_img']);
 
 
 

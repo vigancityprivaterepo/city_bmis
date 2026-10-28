@@ -16,9 +16,9 @@ $pdf->AliasNbPages();
 $pdf->AddPage();
 $pdf->SetFont('Times','',12);
 
- $pdf->Image($picngbmis, 12, 10, 35, 30, 'png');
+ $pdf->Image($picngbmis, 12, 10, 35, 30, $picngbmisType);
 
- $pdf->Image($picngbmis1, 160, 10, 33, 28, 'png'); 
+ $pdf->Image($picngbmis1, 160, 10, 33, 28, $picngbmis1Type); 
    
    
     $brgy = strtoupper($_SESSION['barangay']);

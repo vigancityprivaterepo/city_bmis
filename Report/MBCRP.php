@@ -15,9 +15,9 @@ $ins_query2="SELECT * FROM ref_manilabay WHERE mb_ID = '$id'";
 $result1 = mysqli_query($db, $ins_query2);
 $row1 = mysqli_fetch_array($result1);
 	
- $pdf->Image($picngbmis, 10, 10, 50, 30, 'png');
+ $pdf->Image($picngbmis, 10, 10, 50, 30, $picngbmisType);
  
- $pdf->Image($picngbmis1, 160, 10, 33, 28, 'png'); 
+ $pdf->Image($picngbmis1, 160, 10, 33, 28, $picngbmis1Type); 
  
 $pdf->Cell(50,5,"",5,5,'');  
 $pdf->Cell(50,5,"",5,5,'C');  

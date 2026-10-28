@@ -26,6 +26,14 @@ if (!defined('BMIS_ROOT')) {
 		return $value === false ? $default : $value;
 	}
 
+	// FPDF image type ('jpg', 'png' or 'gif') for raw image bytes, e.g. a logo from ref_logo.
+	// Logos can be uploaded as JPEG or PNG; FPDF cannot guess the type of a data:// URL.
+	function bmis_image_type($bytes) {
+		$info = $bytes ? @getimagesizefromstring($bytes) : false;
+		$types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif'];
+		return $types[$info[2] ?? 0] ?? 'png';
+	}
+
 	// Contents of an uploaded file, or '' when nothing valid was uploaded.
 	// PHP 8 throws on file_get_contents('') when an optional upload is left empty.
 	function bmis_upload_contents($field) {

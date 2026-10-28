@@ -229,9 +229,9 @@ include("dbcon.php");
     // Title
     $pdf->Cell(400,5,"",0,1,'C');
     $pdf->Cell(0,5,"Republic of the Philippines",0,1,'C');
- $pdf->Image($picngbmis, 12, 10, 35, 30, 'png');
+ $pdf->Image($picngbmis, 12, 10, 35, 30, $picngbmisType);
 
- $pdf->Image($picngbmis1, 160, 10, 33, 28, 'png'); 
+ $pdf->Image($picngbmis1, 160, 10, 33, 28, $picngbmis1Type); 
     // Barangay / municipality names come from the database.
     $brgyInfo = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: array('brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => '');
     $pdf->Cell(0,5,"Province of " . ucwords(strtolower($brgyInfo['province_Name'])),0,1,'C');

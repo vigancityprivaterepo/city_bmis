@@ -160,7 +160,7 @@ $pdf->AliasNbPages();
 $pdf->AddPage();
 $pdf->SetFont('Times','',12);
 
- $pdf->Image($picngbmis, 25, 10, 50, 30, 'png');
- $pdf->Image($picngbmis1, 290, 10, 35, 30, 'png'); 
+ $pdf->Image($picngbmis, 25, 10, 50, 30, $picngbmisType);
+ $pdf->Image($picngbmis1, 290, 10, 35, 30, $picngbmis1Type); 
 $pdf->Output();
 ?>
