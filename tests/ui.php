@@ -111,6 +111,27 @@ check('roles without Clearance get no Issue clearance action', strpos($hwList, '
 $r = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar);
 check('Issue clearance link runs the blotter check', strpos($r['body'], 'Resident is clear!') !== false);
 
+echo "Resident add and edit forms keep every field\n";
+function form_field_names($html) {
+	preg_match_all('#<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"#i', $html, $m);
+	$names = array_values(array_unique($m[1]));
+	sort($names);
+	return $names;
+}
+// Captured from the pages before the Task 7 redesign.
+$addFields = ['image', 'insert', 'res_address', 'res_bdate', 'res_block', 'res_building', 'res_citizenship', 'res_civilstatus', 'res_contactnum', 'res_contacttype', 'res_fname', 'res_gender', 'res_height', 'res_houseno', 'res_lname', 'res_lot', 'res_mname', 'res_occupation', 'res_occupationstatus', 'res_phase', 'res_purokno', 'res_religion', 'res_street', 'res_subd', 'res_suffix', 'res_trabaho', 'res_unit', 'res_weight'];
+$editFields = ['image', 'new_address', 'new_addressBlock', 'new_addressBuilding', 'new_addressHouse', 'new_addressPhase', 'new_addressStreet', 'new_addressSubdi', 'new_addressUnit', 'new_bday', 'new_fname', 'new_gender', 'new_height', 'new_lname', 'new_marital', 'new_mname', 'new_occuStat', 'new_purok', 'new_status', 'new_weight', 'res_addressLot', 'res_citizenship', 'res_contactnum', 'res_contacttype', 'res_occupation', 'res_religion', 'res_suffix', 'res_trabaho', 'user_id'];
+preg_match('#<div class="modal fade" id="myModal".*?</form>#s', $list, $addForm);
+$gotAdd = form_field_names($addForm[0] ?? '');
+check('add form has exactly the original fields', $gotAdd === $addFields, 'missing: ' . implode(',', array_diff($addFields, $gotAdd)) . ' extra: ' . implode(',', array_diff($gotAdd, $addFields)));
+$editPage = http('GET', "$base/Resident_Profiling/Edit.php?id=$rid", null, $jar)['body'];
+$gotEdit = form_field_names($editPage);
+check('edit form has exactly the original fields', $gotEdit === $editFields, 'missing: ' . implode(',', array_diff($editFields, $gotEdit)) . ' extra: ' . implode(',', array_diff($gotEdit, $editFields)));
+check('edit page uses Bootstrap 5', strpos($editPage, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false);
+$profile = http('GET', "$base/Resident_Profiling/profile-final.php?id=$rid", null, $jar)['body'];
+check('profile page uses Bootstrap 5', strpos($profile, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false);
+check('add form groups fields into sections', strpos($addForm[0] ?? '', '>Personal<') !== false && strpos($addForm[0] ?? '', '>Address<') !== false);
+
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
 check('Secretary lands on the Dashboard', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");

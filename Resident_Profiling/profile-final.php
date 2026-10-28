@@ -167,9 +167,12 @@ death_Date) VALUES('$did','$death_id','$cause','$ddate') ");
    
 <head>
 
-<link href="js2/bootstrap.min.css" rel="stylesheet">
-<script src="js2/bootstrap.min.js"></script>
-<script src="js2/jquery-1.11.1.min.js"></script>
+<title>Resident profile</title>
+<link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+<link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+<link href="../assets/css/bmis-theme.css" rel="stylesheet">
+<script src="../assets/vendor/jquery/jquery-1.11.1.min.js"></script>
+<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <!------ Include the above in your HEAD tag ---------->
     
     
@@ -188,7 +191,7 @@ death_Date) VALUES('$did','$death_id','$cause','$ddate') ");
   
      width: 175px;
     height: 175px;
-	border:2px solid #03b1ce ;}
+	border:3px solid #14aa6c; border-radius: 50%; object-fit: cover;}
 	.tital{ font-size:16px; font-weight:500;}
 	 .bot-border{ border-bottom:1px #f8f8f8 solid;  margin:5px 0  5px 0}	
     </style>
@@ -196,7 +199,7 @@ death_Date) VALUES('$did','$death_id','$cause','$ddate') ");
     
     
     
-    <body style="font-family: calibri; font-size: 18px;">
+    <body>
         <!-- ##################QUERY FOR RETRIEVING RESIDENT DETAILS###################### --> 
        
 <?php
@@ -393,8 +396,8 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
         
         <br>
        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-        <button type="button" class="btn btn-primary col-lg-offset-0" onclick="location.href = 'resident.php';"  >Back
-  <span class="glyphicon glyphicon-home" aria-hidden="true"></span>
+        <button type="button" class="btn btn-primary" onclick="location.href = 'resident.php';"  >Back
+  <i class="bi bi-house" aria-hidden="true"></i>
 </button><br><br>
    
         
@@ -407,9 +410,9 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
 
               <!-- ##################DISPLAYING PERSONAL INFORMATION###################### -->
            
-<div class="panel panel-primary">
-    <div class="panel-heading">  <center><h4 >User Profile</h4></center></div>
-   <div class="panel-body">
+<div class="card shadow-sm">
+    <div class="card-header">  <center><h4 >User Profile</h4></center></div>
+   <div class="card-body">
        
     <div class="box box-info">
         
@@ -424,7 +427,7 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
                      echo '  
                           <tr>  
                                <td>  
-                                    <img src="data:image/jpeg;base64,'.base64_encode($row['res_Img'] ).'" height="200" width="200" class="img-circle img-responsive"/>  
+                                    <img src="data:image/jpeg;base64,'.base64_encode($row['res_Img'] ).'" height="200" width="200" class="img-fluid"/>  
                                </td>  
                           </tr>  
                      ';  
@@ -457,100 +460,87 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
                 
      
                 
-<div class="col-sm-5 col-xs-6 tital " >Sex:</div><div class="col-sm-7 col-xs-6 "><?php echo  $db_res_gen;?></div>
-     <div class="clearfix"></div>
-<div class="bot-border"></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Sex:</div><div class="col-7"><?php echo  $db_res_gen;?></div></div>
+     
 
-<div class="col-sm-5 col-xs-6 tital " >Birthday:</div><div class="col-sm-7"> <?php echo $db_res_bdate;?></div>
-  <div class="clearfix"></div>
-<div class="bot-border"></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Birthday:</div><div class="col-7"> <?php echo $db_res_bdate;?></div></div>
+  
 
-<div class="col-sm-5 col-xs-6 tital " >Age:</div><div class="col-sm-7" > <?php echo $age;?> </div>
-  <div class="clearfix"></div>
-<div class="bot-border"></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Age:</div><div class="col-7"> <?php echo $age;?> </div></div>
+  
 
 
 
-<div class="col-sm-5 col-xs-6 tital " >Civil Status:</div><div class="col-sm-7"><?php echo $db_res_mstat;?></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Civil Status:</div><div class="col-7"><?php echo $db_res_mstat;?></div></div>
 
 
 
- <div class="clearfix"></div>
-<div class="bot-border"></div>
+ 
 
-<div class="col-sm-5 col-xs-6 tital " >Religion:</div><div class="col-sm-7"><?php echo $db_res_rel;?></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Religion:</div><div class="col-7"><?php echo $db_res_rel;?></div></div>
         
-        <div class="clearfix"></div>
-<div class="bot-border"></div>
-
-
-
-<div class="col-sm-5 col-xs-6 tital " >Height:</div><div class="col-sm-7 col-xs-6 "><?php echo  $db_res_height;?></div>
-     <div class="clearfix"></div>
-<div class="bot-border"></div>
-
-<div class="col-sm-5 col-xs-6 tital " >Weight:</div><div class="col-sm-7 col-xs-6 "><?php echo  $db_res_weight;?></div>
-     <div class="clearfix"></div>
-<div class="bot-border"></div>
-
-
-<div class="col-sm-5 col-xs-6 tital " >Citizenship:</div><div class="col-sm-7"><?php echo $db_res_citi;?></div>
         
-        <div class="clearfix"></div>
-<div class="bot-border"></div>
 
-<div class="col-sm-5 col-xs-6 tital " >Contact No.:</div><div class="col-sm-7"><?php echo isset($db_res_cnum);?></div>
+
+
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Height:</div><div class="col-7"><?php echo  $db_res_height;?></div></div>
+     
+
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Weight:</div><div class="col-7"><?php echo  $db_res_weight;?></div></div>
+     
+
+
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Citizenship:</div><div class="col-7"><?php echo $db_res_citi;?></div></div>
         
-        <div class="clearfix"></div>
-<div class="bot-border"></div>
-
-<div class="col-sm-5 col-xs-6 tital " >Address:</div><div class="col-sm-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur.", Calumpang Cerca".", Indang, Cavite";?></div>
         
-        <div class="clearfix"></div>
-<div class="bot-border"></div>
 
-<div class="col-sm-5 col-xs-6 tital " >Occupation Status:</div><div class="col-sm-7"><?php echo $db_res_ocst;?></div><div class="clearfix"></div>
-<div class="bot-border"></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Contact No.:</div><div class="col-7"><?php echo isset($db_res_cnum);?></div></div>
+        
+        
 
-<div class="col-sm-5 col-xs-6 tital " >Occupation:</div><div class="col-sm-7"><?php echo $db_res_occ;?></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Address:</div><div class="col-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur.", Calumpang Cerca".", Indang, Cavite";?></div></div>
+        
+        
+
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Occupation Status:</div><div class="col-7"><?php echo $db_res_ocst;?></div></div>
+
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Occupation:</div><div class="col-7"><?php echo $db_res_occ;?></div></div>
 
                 
-                <div class="clearfix"></div>
-<div class="bot-border"></div>
+                
 
-<div class="col-sm-5 col-xs-6 tital " >Mother:</div><div class="col-sm-7"><?php echo $db_mother_fName." ".$db_mother_mName." ".$db_mother_lName;?></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Mother:</div><div class="col-7"><?php echo $db_mother_fName." ".$db_mother_mName." ".$db_mother_lName;?></div></div>
     
                 
                            
-                <div class="clearfix"></div>
-<div class="bot-border"></div>
+                
 
-<div class="col-sm-5 col-xs-6 tital " >Father:</div><div class="col-sm-7"><?php echo $db_father_fName." ".$db_father_mName." ".$db_father_lName;?></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Father:</div><div class="col-7"><?php echo $db_father_fName." ".$db_father_mName." ".$db_father_lName;?></div></div>
     
                
                 
                  
 <div id="signup">
-<button type="button" class="btn btn-primary col-lg-offset-10" id="signup"  name="signup">Status
-  <span class="glyphicon glyphicon-minus" aria-hidden="true"></span>
+<button type="button" class="btn btn-primary" id="signup"  name="signup">Status
+  <i class="bi bi-dash" aria-hidden="true"></i>
 </button>
     <form hidden action="<?php echo $_SERVER['PHP_SELF']; ?>"  method="POST"  id="form1">
-    <div required class="form-group col-md-4">
+    <div required class="col-md-4 mb-3">
      
     <input type="hidden" maxlength="20" class="form-control" id="dethId" name="deathId" value="<?php echo $user_id;?>">
   </div>  
         <br>
-        <div required class="col-lg-offset-1 form-group col-md-5">
+        <div required class="col-md-5 mb-3">
       <label for="res_fname">Cause of Death</label>
     <input type="text" maxlength="20" class="form-control" id="cause" name="cause" placeholder="Cause of Death" required>
   </div>
 
-         <div class="form-group col-md-4">
+         <div class="col-md-4 mb-3">
       <label for="res_bdate">Date of Death</label>
     <input placeholder="Date of Death" class="form-control"  type="date" id="ddate" name="ddate"> <!-- onblur="(this.type='text')" -->
   </div>
         <div class="clearfix"></div>
-       <center>  <input type="submit" name="signup" id="insert" value="Insert" class="btn btn-info" /> </center>
+       <center>  <input type="submit" name="signup" id="insert" value="Insert" class="btn btn-outline-primary" /> </center>
     </form>
 </div>
 
@@ -562,7 +552,7 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
                 
              
                 
-            <div class="form-group col-md-4">
+            <div class="col-md-4 mb-3">
     
     <input placeholder="Birthdate"  class="form-control"  type="hidden" onfocus="(this.type='date')"   id="res_bdate" name="res_bdate" value="<?php echo $db_res_bdate;?>"> <!-- onblur="(this.type='text')" -->
   </div>

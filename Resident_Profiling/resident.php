@@ -373,421 +373,211 @@ $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['posi
       </div>
  
       <form method ="POST" enctype="multipart/form-data" action="<?php htmlspecialchars("PHP_SELF");?>" >
-
-
-      <div class="modal-body">
-<br>
-<br>
-
-      <h4 style="text-align: center; font-style: normal;font-size: 18px;font-family: Verdana">PERSONAL INFORMATION</h4>
-      <br>     
-<style type="text/css">
-.thumb-image{
- float:left;width:250px;height: 200px;
- position:relative;
- padding:6px;
-}
-</style>
- <div class="clearfix"></div>
-<center><p style="font-size: 15px;">Fill up all the required fields with asterisk**</p></center>
- <div class="clearfix"></div>
-<div class="col-lg-offset-4" id="image-holder">
-    </div>
-     <div class="clearfix"></div>
-<div class="form-group col-lg-offset-5 col-md-4">
-  <div class="upload">
-      <input type="file" name="image" id="image" />
-    </div>
-   
-</div>
-
-<style type="text/css">
-  div.upload {
-    width: 113px;
-    height: 29px;
-    background: url("images/Choose-photo.png");
-    overflow: hidden;
-}
-
-div.upload input {
-    display: block !important;
-    width: 157px !important;
-    height: 57px !important;
-    opacity: 0 !important;
-    overflow: hidden !important;
-}
-</style>
-
-
-
+<?php
+// Options for a select, straight from a reference table (same queries as before).
+$options = function ($sql, $column) use ($db) {
+  $res = mysqli_query($db, $sql);
+  while ($row = mysqli_fetch_array($res)) {
+    echo '<option>' . htmlspecialchars((string) $row[$column], ENT_QUOTES, 'UTF-8') . '</option>';
+  }
+};
+?>
 <script>
     function numbersOnly(input){
         var regex=/[^0-9]/gi;
         input.value=input.value.replace(regex,"");
     }
 </script>
+      <div class="modal-body">
+        <p class="text-secondary small mb-3">Fields marked <span class="text-danger">*</span> are required.</p>
 
-  <div class="clearfix"></div>
-  <div required class="form-group col-md-4">
-      <label for="res_fname">First name*</label>
-    <input type="text" maxlength="20" required class="form-control" id="res_fname" name="res_fname" placeholder="First name" required>
-  </div>
+        <h5 class="section-title">Personal</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label class="form-label required" for="res_fname">First name</label>
+            <input type="text" maxlength="20" required class="form-control" id="res_fname" name="res_fname">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="res_mname">Middle name</label>
+            <input type="text" maxlength="20" class="form-control" id="res_mname" name="res_mname">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="res_lname">Last name</label>
+            <input type="text" maxlength="20" class="form-control" id="res_lname" name="res_lname" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="res_suffix">Suffix</label>
+            <select class="form-select" id="res_suffix" name="res_suffix">
+              <?php $options("SELECT * FROM ref_suffixname", 'suffix'); ?>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label required" for="res_gender">Sex</label>
+            <select required class="form-select" id="res_gender" name="res_gender">
+              <option value="" disabled selected>Choose…</option>
+              <?php $options("SELECT * FROM ref_gender", 'gender_Name'); ?>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="res_bdate">Birthdate</label>
+            <input required class="form-control" type="date" id="res_bdate" name="res_bdate" onblur="getAge();" onchange="getAge();">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label" for="res_age">Age</label>
+            <input type="number" readonly class="form-control-plaintext fw-semibold" id="res_age" placeholder="—">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="res_civilstatus">Civil status</label>
+            <select required class="form-select" id="res_civilstatus" name="res_civilstatus">
+              <option value="" disabled selected>Choose…</option>
+              <?php $options("SELECT * FROM ref_marital_status", 'marital_Name'); ?>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="res_citizenship">Citizenship</label>
+            <select required class="form-select" id="res_citizenship" name="res_citizenship">
+              <option value="" disabled selected>Choose…</option>
+              <?php $options("SELECT * FROM ref_country where country_ID=169", 'country_citizenship'); ?>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="res_religion">Religion</label>
+            <select required class="form-select" id="res_religion" name="res_religion">
+              <option value="" disabled selected>Choose…</option>
+              <?php $options("SELECT * FROM ref_religion", 'religion_Name'); ?>
+            </select>
+          </div>
+        </div>
 
+        <h5 class="section-title">Address</h5>
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <label class="form-label required" for="res_houseno">House no.</label>
+            <input type="text" onkeypress="return isNumberKey(event)" maxlength="15" required class="form-control" id="res_houseno" name="res_houseno">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="res_street">Street</label>
+            <input type="text" maxlength="15" class="form-control" id="res_street" name="res_street">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="res_subd">Subdivision</label>
+            <input type="text" maxlength="20" class="form-control" id="res_subd" name="res_subd">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="res_purokno">Purok</label>
+            <select required class="form-select" id="res_purokno" name="res_purokno">
+              <option value="" disabled selected>Choose…</option>
+              <?php $options("SELECT * FROM ref_purok", 'purok_Name'); ?>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="res_address">Address type</label>
+            <select required class="form-select" id="res_address" name="res_address">
+              <option value="" disabled selected>Choose…</option>
+              <?php $options("SELECT * FROM ref_address", 'addressType_Name'); ?>
+            </select>
+          </div>
+          <div class="col-12">
+            <details>
+              <summary class="text-secondary small">More address details (unit, building, lot, block, phase)</summary>
+              <div class="row g-3 mt-1">
+                <div class="col-md-4">
+                  <label class="form-label" for="res_unit">Unit-Room-Floor</label>
+                  <input type="text" maxlength="20" class="form-control" id="res_unit" name="res_unit">
+                </div>
+                <div class="col-md-8">
+                  <label class="form-label" for="res_building">Building name</label>
+                  <input type="text" maxlength="15" class="form-control" id="res_building" name="res_building">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="res_lot">Lot</label>
+                  <input type="text" onkeypress="return isNumberKey(event)" maxlength="15" class="form-control" id="res_lot" name="res_lot">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="res_block">Block</label>
+                  <input type="text" onkeypress="return isNumberKey(event)" maxlength="15" class="form-control" id="res_block" name="res_block">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="res_phase">Phase</label>
+                  <input type="text" onkeypress="return isNumberKey(event)" maxlength="15" class="form-control" id="res_phase" name="res_phase">
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
 
-  <div class="form-group col-md-4">
-      <label for="res_mname">Middle name </label>
-    <input type="text" maxlength="20" class="form-control" id="res_mname" name="res_mname" placeholder="Middle name">
-  </div>
+        <details class="card mb-3">
+          <summary class="card-header">Contact &amp; work <span class="text-secondary fw-normal">(optional)</span></summary>
+          <div class="card-body row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="res_contacttype">Contact type</label>
+              <select class="form-select" id="res_contacttype" name="res_contacttype" onchange="maxLengthFunction()">
+                <option value="" disabled selected>Choose…</option>
+                <?php $options("SELECT * FROM ref_contact", 'contactType_Name'); ?>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="res_contactnum">Contact number</label>
+              <input type="text" maxlength="11" class="form-control" id="res_contactnum" name="res_contactnum" onkeyup="numbersOnly(this)" inputmode="numeric">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label" for="res_height">Height</label>
+              <input type="number" class="form-control" id="res_height" name="res_height" placeholder="cm">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label" for="res_weight">Weight</label>
+              <input type="number" class="form-control" id="res_weight" name="res_weight" placeholder="kg">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="res_occupationstatus">Occupation status</label>
+              <select class="form-select" id="res_occupationstatus" name="res_occupationstatus">
+                <option value="" disabled selected></option>
+                <?php $options("SELECT * FROM ref_occupation_status", 'occuStat_Name'); ?>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="res_occupation">Occupation</label>
+              <select class="form-select" id="res_occupation" name="res_occupation" disabled>
+                <option value="" disabled selected>Choose…</option>
+                <?php $options("SELECT * FROM ref_occupation", 'occupation_Name'); ?>
+                <option value="Others">Others</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="res_trabaho">Other occupation</label>
+              <input type="text" maxlength="20" class="form-control" id="res_trabaho" name="res_trabaho" disabled>
+            </div>
+          </div>
+        </details>
 
-
-  <div class="form-group col-md-4">
-      <label for="res_lname">Last name*</label>
-    <input type="text" maxlength="20" class="form-control" id="res_lname" name="res_lname" placeholder="Last name" required>
-  </div>
-
-          <div class="form-group col-md-4">
-    <label for="res_suffix">Suffix</label>
-  <select  class="form-control" id="res_suffix" name="res_suffix">
-     
-   <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_suffixname");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["suffix"];?></option>
-
-          <?php
-        }
-
-        ?>
-</select>
-  </div>
-      
-<div class="form-group col-md-4">
-    <label for="res_gender">Sex*</label>
-  <select required class="form-control" id="res_gender" name="res_gender">
-    <option value="" disabled selected>Sex</option>
- 
-        <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_gender");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["gender_Name"];?></option>
-
-          <?php
-        }
-
-        ?>
-</select>
-  </div>
-
-           <div class="form-group col-md-4">
-      <label for="res_bdate">Birthdate*</label>
-    <input  placeholder="Birthdate"  required class="form-control" type="date"  id="res_bdate" name="res_bdate" onblur="getAge();" >
-  </div>
-
-
-<div class="form-group col-md-4">
-    <label for="res_age">Age*</label>
-    <input type="number" readonly maxlength="3" class="form-control" id="res_age" placeholder="Age" >
-  </div>
-          
-          
-          
- 
-          
-<div class="form-group col-md-4">
-    <label for="res_civilstatus">Civil status*</label>
-  <select required class="form-control"  id="res_civilstatus" name="res_civilstatus">
-     <option value="" disabled selected>Civil status</option>
- <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_marital_status");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["marital_Name"];?></option>
-
-          <?php
-        }
-
-        ?>
-</select>
-</div>          
-          
-
-            <div class="form-group col-md-4">
-      <label for="res_contacttype">Contact type</label>
-  <select class="form-control" id="res_contacttype" name="res_contacttype" onchange="maxLengthFunction()">
-    <option value="" disabled selected>Contact type</option>
-   <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_contact");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["contactType_Name"];?></option>
-
-          <?php
-        }
-
-        ?>
-</select>
-</div> 
-          
-          
-            <script>
+        <details class="card">
+          <summary class="card-header">Photo <span class="text-secondary fw-normal">(optional, under 300 KB)</span></summary>
+          <div class="card-body">
+            <input class="form-control" type="file" name="image" id="image" accept="image/*">
+            <div id="image-holder" class="mt-2"></div>
+          </div>
+        </details>
+<style type="text/css">
+  .thumb-image { max-width: 200px; max-height: 200px; border-radius: .5rem; }
+  #myModal details > summary { cursor: pointer; }
+</style>
+<script>
  $(function () {
         $("#res_contacttype").change(function () {
-            if ($(this).val() == "N/A") {
-                  document.getElementById("res_contactnum").disabled = true;
-            
-            }
-            else {
-                  document.getElementById("res_contactnum").disabled = false;
-            }
+            document.getElementById("res_contactnum").disabled = ($(this).val() == "N/A");
         });
-    });
-</script>    
-          
-<div class="form-group col-md-4">
-    <label for="res_contactnum">Contact</label>
-    <input  type="text" maxlength="11" class="form-control" id="res_contactnum" name="res_contactnum" onkeyup="numbersOnly(this)" placeholder="Contact number">
-  </div>
-
-       
-          
-
-<div class="form-group col-md-4">
-      <label for="res_mname">Height</label><label ><font size="2">&nbsp; (Optional)</font></label>
-    <input type="number" class="form-control" id="res_height" name="res_height" placeholder="Meter/Centimeter">
-  </div>
-
-
-<div class="form-group col-md-4">
-      <label for="res_mname">Weight</label><label ><font size="2">&nbsp; (Optional)</font></label>
-    <input type="number" class="form-control" id="res_weight" name="res_weight" placeholder="Kilogram">
-  </div>
-
-
-
-
-
-
-          <div class="form-group col-md-4">
-      <label for="res_citizenship">Citizenship*</label>
-  <select required class="form-control" id="res_citizenship" name="res_citizenship">
-    <option value="" disabled selected>Citizenship</option>
-   <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_country where country_ID=169");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["country_citizenship"];?></option>
-
-          <?php
-        }
-
-        ?>
-
-</select>
-</div>
-          
-<div class="form-group col-md-4">
-    <label for="res_religion">Religion*</label>
-    <select required class="form-control" id="res_religion" name="res_religion">
- <option value="" disabled selected>Religion</option>
-        <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_religion");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["religion_Name"];?></option>
-
-          <?php
-        }
-
-        ?>
-      
- </select>
-  </div>
-          
-          
-          
-
-   <div class="form-group col-md-4">
-      <label for="res_occupationstatus">Occupation status</label>
-  <select class="form-control" id="res_occupationstatus" name="res_occupationstatus">
- <option value="" disabled selected></option>
-  <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_occupation_status");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["occuStat_Name"];?></option>
-
-          <?php
-        }
-
-        ?> 
- </select>
-</div>
-          <script>
- $(function () {
         $("#res_occupationstatus").change(function () {
-            if ($(this).val() == "Unemployed") {
-                  document.getElementById("res_occupation").disabled = true;
-            
-            }
-            else {
-                  document.getElementById("res_occupation").disabled = false;
-            }
+            document.getElementById("res_occupation").disabled = ($(this).val() == "Unemployed");
         });
-    });
-</script>        
-          
-  <div class="form-group col-md-4">
-      <label for="mname">Occupation</label>
-    <select  class="form-control" id="res_occupation" name="res_occupation" disabled>
- <option value="" disabled selected>Occupational </option>
-        <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_occupation");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["occupation_Name"];?></option>
-
-          <?php
-        }
-
-        ?>
-  <option value="Others">Others</option>    
- </select>
-  </div>
-          
-            <script>
- $(function () {
         $("#res_occupation").change(function () {
-            if ($(this).val() == "Others") {
-                  document.getElementById("res_trabaho").disabled = false;
-            } else {
-                  document.getElementById("res_trabaho").disabled = true;
-            }
+            document.getElementById("res_trabaho").disabled = ($(this).val() != "Others");
         });
     });
-</script>        
-
-          <div class="form-group col-md-3">
-     <label for="mname">Adding Occupation</label>
-    <input type="text" maxlength="20" class="form-control" id="res_trabaho" name="res_trabaho" placeholder="Add Occupation" disabled>
-  </div>
-          
-   <div class="clearfix"></div>
-          <br>
-<br>
-
-      <h4 style="text-align: center; font-style: normal;font-size: 18px;font-family: Verdana">RESIDENT ADDRESS</h4>
-      <br>  
-     
-          <div class="form-group col-md-4">
-    <label for="res_unit">Unit-Room-Floor</label>
-    <input type="text" maxlength="20" class="form-control" id="res_unit" name="res_unit" placeholder="Unit-Room-Floor" >
-  </div>
-
-          
-          <div class="form-group col-md-4">
-      <label for="res_building">Building name</label>
-    <input type="text" maxlength="15" class="form-control" id="res_building" name="res_building" placeholder="Building name">
-  </div>
-
-  <div class="form-group col-md-4">
-      <label for="res_lot">Lot</label>
-    <input type="text" onkeypress="return isNumberKey(event)" maxlength="15" class="form-control" id="res_lot" name="res_lot" placeholder="Lot">
-  </div>
-
-  <div class="form-group col-md-4">
-      <label for="res_block">Block</label>
-    <input type="text" onkeypress="return isNumberKey(event)" maxlength="15" class="form-control" id="res_block" name="res_block" placeholder="Block">
-  </div>
-
-  <div class="form-group col-md-4">
-      <label for="res_phase">Phase</label>
-    <input type="text" onkeypress="return isNumberKey(event)" maxlength="15" class="form-control" id="res_phase"  name="res_phase" placeholder="Phase">
-  </div>
-          
-          
-          
-          
-          <div class="form-group col-md-4">
-      <label for="res_houseno">House number*</label>
-    <input type="text"  onkeypress="return isNumberKey(event)" maxlength="15" required class="form-control" id="res_houseno" name="res_houseno" placeholder="House number">
-  </div>
-
-          
-          <div class="form-group col-md-4">
-      <label for="res_street">Street</label>
-    <input type="text" maxlength="15" class="form-control" id="res_street" name="res_street" placeholder="Street">
-  </div>
-
-  <div class="form-group col-md-4">
-      <label for="res_subdmname">Subdivision</label>
-    <input type="text" maxlength="20" class="form-control" id="res_subd" name="res_subd" placeholder="Subdivision">
-  </div>
-
-          
-          
-           <div class="form-group col-md-4">
-      <label for="res_purokno"> Purok no.*</label>
-  <select required class="form-control" id="res_purokno" name="res_purokno">
- <option value="" disabled selected>Purok no.</option>
- <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_purok");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["purok_Name"];?></option>
-
-          <?php
-        }
-
-        ?>
-      </select>
-</div>
-          
-   
-  
-          
-           <div class="form-group col-md-4">
-      <label for="res_address">Address type*</label>
-  <select required class="form-control" id="res_address" name="res_address">
-   <option value="" disabled selected>Address type</option>
-  <?php
-          $res=mysqli_query($db,"SELECT * FROM ref_address");
-        while ($row=mysqli_fetch_array($res))
-        {
-          ?>
-          <option><?php echo $row["addressType_Name"];?></option>
-
-          <?php
-        }
-
-        ?>
-</select>
-</div>
-          
-          
-          
- 
-<br><br>
+</script>
       </div>
-          <div class="clearfix"></div>
       <div class="modal-footer">
-          <div class="clearfix"></div>
-   <div class="row-bttn" >
-       &nbsp;&nbsp; <p > <center><a href="profile.php">  <input type="submit" name="insert" id="insert" value="Insert" class="btn btn-info" /> </a></center></p>
-               
-          
-          </div>  
-            
+        <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+        <input type="submit" name="insert" id="insert" value="Save resident" class="btn btn-primary" />
       </div>
       </form>
     </div>
@@ -995,14 +785,10 @@ $(document).ready(function() {
  <script>  
  $(document).ready(function(){  
       $('#insert').click(function(){  
-           var image_name = $('#image').val();  
-           if(image_name == '')  
-           {  
-               swal("ERROR", "Please select a image file.");   
-                return false;  
-           }  
-           else  
-           {  
+           var image_name = $('#image').val();
+           // Photo is optional; only check the file type when one is chosen.
+           if(image_name != '')
+           {
                 var extension = $('#image').val().split('.').pop().toLowerCase();  
                 if(jQuery.inArray(extension, ['gif','png','jpg','jpeg']) == -1)  
                 {  

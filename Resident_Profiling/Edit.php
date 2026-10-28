@@ -356,25 +356,25 @@ $res_trabaho="";
   <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Management Information System</title>
-    <link href="css/bootstrap.min.css" rel="stylesheet">
-    <link href="css/css/mis.css" rel="stylesheet">
+    <title>Edit resident</title>
+    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../assets/css/bmis-theme.css" rel="stylesheet">
+    <script src="../assets/vendor/jquery/jquery-3.3.1.min.js"></script>
 </head>
-<body style="font-family: calibri; font-size: 18px;">              
-        <h4 class="modal-title" style="text-align: center; font-style: normal;font-size: 18px;font-family: Verdana">EDIT PERSONAL INFORMATION</h4>
-      </div>
+<body>              
+        <div class="card shadow-sm"><div class="card-body">
       <br>
       <br>
 
 
-   <div class="clearfix"></div>
+   
 
    <form method ="POST" enctype="multipart/form-data" action="<?php htmlspecialchars("PHP_SELF");?>" >
 
 <input type="hidden" name="user_id" value="<?php echo $user_id; ?>">
 
-<script type="text/javascript" src="//code.jquery.com/jquery-1.10.2.min.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
+
 <style type="text/css">
 .thumb-image{
  float:left;width:250px;height: 200px;
@@ -384,58 +384,38 @@ $res_trabaho="";
 }
 </style>
 
-<div class="clearfix"></div>
-<div class="col-lg-offset-4" id="image-holder">
-    </div>
-     <div class="clearfix"></div>
-<div class="form-group col-lg-offset-5 col-md-4">
-  <div class="upload">
-      <input type="file" name="image" id="image" />
-    </div>
-   
-</div>
 
-<style type="text/css">
-  div.upload {
-    width: 113px;
-    height: 29px;
-    background: url("images/Choose-photo-edit.png");
-    overflow: hidden;
-}
+<div id="image-holder" class="mb-2">
+    </div>
+     
+<h5 class="section-title">Photo <span class="text-secondary fw-normal text-lowercase">(leave empty to keep the current photo)</span></h5><div class="mb-4" style="max-width:420px"><input class="form-control" type="file" name="image" id="image" accept="image/*"></div><h5 class="section-title">Personal</h5><div class="row g-3 mb-4">
 
-div.upload input {
-    display: block !important;
-    width: 157px !important;
-    height: 57px !important;
-    opacity: 0 !important;
-    overflow: hidden !important;
-}
-</style>
+
 
 
  
-  <div class="clearfix"></div>
-  <div required class="form-group col-md-4">
-      <label for="res_fname">First name</label>
+  
+  <div class="col-md-4">
+      <label class="form-label" for="res_fname">First name</label>
     <input type="text" maxlength="20" class="form-control" id="res_fname" name="new_fname" placeholder="First name" value="<?php echo $db_res_fName; ?>" required>
   </div>
 
 
-  <div class="form-group col-md-4">
-      <label for="res_mname">Middle name</label>
+  <div class="col-md-4">
+      <label class="form-label" for="res_mname">Middle name</label>
     <input type="text" maxlength="20" class="form-control" id="res_mname" name="new_mname" placeholder="Middlename" value="<?php echo $db_res_mName; ?>" >
   </div>
 
 
-  <div class="form-group col-md-4">
-      <label for="res_lname">Last name</label>
+  <div class="col-md-4">
+      <label class="form-label" for="res_lname">Last name</label>
     <input type="text" maxlength="20" class="form-control" id="res_lname" name="new_lname" placeholder="Lastname" value="<?php echo $db_res_lName; ?>" required>
   </div>
 
 
-    <div class="form-group col-md-3">
-    <label for="res_suffix">Suffix</label>
-  <select  class="form-control" id="res_suffix" name="res_suffix">
+    <div class="col-md-3">
+    <label class="form-label" for="res_suffix">Suffix</label>
+  <select  class="form-select" id="res_suffix" name="res_suffix">
      <option style="display:none;"><?php echo  $db_res_suffixname ;?></option>
    <?php
           $res=mysqli_query($db,"SELECT * FROM ref_suffixname");
@@ -453,9 +433,9 @@ div.upload input {
 
        
        
-  <div class="form-group col-md-2">
-    <label for="res_gender">Sex</label>
-  <select class="form-control" id="new_gender" name="new_gender">
+  <div class="col-md-2">
+    <label class="form-label" for="res_gender">Sex</label>
+  <select class="form-select" id="new_gender" name="new_gender">
     <option style="display:none;"><?php echo  $db_res_gender;?></option>
  
         <?php
@@ -473,16 +453,16 @@ div.upload input {
 </select>
   </div>
  
-             <div class="form-group col-md-2">
-      <label for="res_bdate">Birthdate</label>
+             <div class="col-md-2">
+      <label class="form-label" for="res_bdate">Birthdate</label>
     <input placeholder="Birthdate" class="form-control" type="date" onblur="getAge();"  id="res_bdate" name="new_bday" value="<?php echo $db_res_Bday; ?>"> <!-- onblur="(this.type='text')" -->
   </div>
 
 
           
-<div class="form-group col-md-2">
-    <label for="res_civilstatus">Civil status</label>
-  <select class="form-control"  id="res_civilstatus" name="new_marital" value="<?php echo $db_marital_ID;?>">
+<div class="col-md-2">
+    <label class="form-label" for="res_civilstatus">Civil status</label>
+  <select class="form-select"  id="res_civilstatus" name="new_marital" value="<?php echo $db_marital_ID;?>">
      <option style="display:none;"><?php echo  $db_res_marital;?></option>
  <?php
           $res=mysqli_query($db,"SELECT * FROM ref_marital_status");
@@ -500,9 +480,9 @@ div.upload input {
 </div>          
           
      
-          <div class="form-group col-md-2">
-      <label for="res_contacttype">Contact type</label>
-  <select class="form-control" id="res_contacttype" name="res_contacttype"  onchange="maxLengthFunction()">
+          <div class="col-md-2">
+      <label class="form-label" for="res_contacttype">Contact type</label>
+  <select class="form-select" id="res_contacttype" name="res_contacttype"  onchange="maxLengthFunction()">
     <option style="display:none;"><?php echo  $db_res_contype; ?></option>
    <?php
           $res=mysqli_query($db,"SELECT * FROM ref_contact");
@@ -555,29 +535,29 @@ div.upload input {
     </script>
 
 
-  <div class="clearfix"></div>
-<div class="form-group col-md-3">
-    <label for="res_contactnum">Contact</label>
+  
+<div class="col-md-3">
+    <label class="form-label" for="res_contactnum">Contact</label>
     <input type="text" maxlength="11" class="form-control" id="res_contactnum" name="res_contactnum" value="<?php echo  $db_res_contactnumber; ?>">
   </div>
 
 
 
- <div class="form-group col-md-2">
-      <label for="res_lname">Height</label>
+ <div class="col-md-2">
+      <label class="form-label" for="res_lname">Height</label>
     <input type="number" class="form-control" id="res_height" name="new_height" placeholder="Meter/Centimeter" value="<?php echo $db_res_Height; ?>">
   </div>
 
-  <div class="form-group col-md-2">
-      <label for="res_lname">Weight</label>
+  <div class="col-md-2">
+      <label class="form-label" for="res_lname">Weight</label>
     <input type="number" class="form-control" id="res_weight" name="new_weight" placeholder="Kilogram" value="<?php echo $db_res_Weight; ?>">
   </div>
 
 
           
-          <div class="form-group col-md-2">
-      <label for="res_citizenship">Citizenship</label>
-  <select class="form-control" id="res_citizenship" name="res_citizenship">
+          <div class="col-md-2">
+      <label class="form-label" for="res_citizenship">Citizenship</label>
+  <select class="form-select" id="res_citizenship" name="res_citizenship">
     <option style="display:none;"><?php echo   $db_res_citizenship; ?></option>
    <?php
           $res=mysqli_query($db,"SELECT * FROM ref_country");
@@ -596,9 +576,9 @@ div.upload input {
 </select>
 </div>
           
-<div class="form-group col-md-3">
-    <label for="res_religion">Religion</label>
-    <select class="form-control" id="res_religion" name="res_religion">
+<div class="col-md-3">
+    <label class="form-label" for="res_religion">Religion</label>
+    <select class="form-select" id="res_religion" name="res_religion">
  <option style="display:none;"><?php echo  $db_res_religion; ?></option>
         <?php
           $res=mysqli_query($db,"SELECT * FROM ref_religion");
@@ -619,9 +599,9 @@ div.upload input {
           
           
 
-   <div class="form-group col-md-3">
-      <label for="res_occupationstatus">Occupation status</label>
-  <select class="form-control" id="new_occuStat" name="new_occuStat">
+   <div class="col-md-3">
+      <label class="form-label" for="res_occupationstatus">Occupation status</label>
+  <select class="form-select" id="new_occuStat" name="new_occuStat">
  <option style="display:none;"><?php echo  $db_res_occuStat;?></option>
   <?php
           $res=mysqli_query($db,"SELECT * FROM ref_occupation_status");
@@ -664,9 +644,9 @@ div.upload input {
         });
     });
 </script>        
-     <div class="form-group col-md-3">
-      <label for="mname">Occupation</label>
-    <select class="form-control" id="res_occupation" name="res_occupation">
+     <div class="col-md-3">
+      <label class="form-label" for="mname">Occupation</label>
+    <select class="form-select" id="res_occupation" name="res_occupation">
  <option style="display:none;"><?php echo  $db_res_occupation;?> </option>
         <?php
           $res=mysqli_query($db,"SELECT * FROM ref_occupation");
@@ -684,67 +664,67 @@ div.upload input {
  </select>
   </div>
 
-  <div class="form-group col-md-3">
-     <label for="mname">Adding Occupation</label>
+  <div class="col-md-3">
+     <label class="form-label" for="mname">Adding Occupation</label>
     <input type="text" maxlength="20" class="form-control" id="res_trabaho" name="res_trabaho" placeholder="Add Occupation" disabled>
   </div>
-   <div class="clearfix"></div>
+   
           <br>
 <br>
 
-      <h4 style="text-align: center; font-style: normal;font-size: 18px;font-family: Verdana">RESIDENT ADDRESS</h4>
+      </div><h5 class="section-title">Address</h5><div class="row g-3 mb-4">
       <br>  
           
-          <div class="form-group col-md-2">
-    <label for="res_unit">Unit-Room-Floor</label>
+          <div class="col-md-2">
+    <label class="form-label" for="res_unit">Unit-Room-Floor</label>
     <input type="text" maxlength="20" class="form-control" id="res_unit" name="new_addressUnit" value="<?php echo   $db_res_unit;?>" placeholder="Unit-Room-Floor">
   </div>
 
           
-          <div class="form-group col-md-4">
-      <label for="res_building">Building name</label>
+          <div class="col-md-4">
+      <label class="form-label" for="res_building">Building name</label>
     <input type="text" maxlength="15" class="form-control" id="res_building" name="new_addressBuilding" value="<?php echo   $db_res_build;?>" placeholder="Building name">
   </div>
 
-  <div class="form-group col-md-2">
-      <label for="res_lot">Lot</label>
+  <div class="col-md-2">
+      <label class="form-label" for="res_lot">Lot</label>
     <input type="text" maxlength="15" class="form-control" id="res_lot" name="res_addressLot" value="<?php echo   $db_res_lot;?>" placeholder="Lot">
   </div>
 
-  <div class="form-group col-md-2">
-      <label for="res_block">Block</label>
+  <div class="col-md-2">
+      <label class="form-label" for="res_block">Block</label>
     <input type="text" maxlength="15" class="form-control" id="res_block" name="new_addressBlock" value="<?php echo   $db_res_block;?>" placeholder="Block">
   </div>
 
-  <div class="form-group col-md-2">
-      <label for="res_phase">Phase</label>
+  <div class="col-md-2">
+      <label class="form-label" for="res_phase">Phase</label>
     <input type="text" maxlength="15" class="form-control" id="res_phase"  name="new_addressPhase" value="<?php echo   $db_res_phase;?>" placeholder="Phase">
   </div>
           
           
           
           
-          <div class="form-group col-md-3">
-      <label for="res_houseno">House number</label>
+          <div class="col-md-3">
+      <label class="form-label" for="res_houseno">House number</label>
     <input type="text" maxlength="15" class="form-control" id="res_houseno" name="new_addressHouse" value="<?php echo   $db_res_house;?>" placeholder="House number">
   </div>
 
           
-          <div class="form-group col-md-4">
-      <label for="res_street">Street</label>
+          <div class="col-md-4">
+      <label class="form-label" for="res_street">Street</label>
     <input type="text" maxlength="15" class="form-control" id="res_street" name="new_addressStreet" value="<?php echo   $db_res_street;?>" placeholder="Street">
   </div>
 
-  <div class="form-group col-md-3">
-      <label for="res_subdmname">Subdivision</label>
+  <div class="col-md-3">
+      <label class="form-label" for="res_subdmname">Subdivision</label>
     <input type="text" maxlength="20" class="form-control" id="res_subd" name="new_addressSubdi" value="<?php echo   $db_res_sub;?>" placeholder="Subdivision">
   </div>
 
           
           
-           <div class="form-group col-md-3">
-      <label for="res_purokno"> Purok no.</label>
-  <select class="form-control" id="res_purokno" name="new_purok">
+           <div class="col-md-3">
+      <label class="form-label" for="res_purokno"> Purok no.</label>
+  <select class="form-select" id="res_purokno" name="new_purok">
  <option style="display:none;"><?php echo  $db_res_brgypurok;?></option>
  <?php
           $res=mysqli_query($db,"SELECT * FROM ref_purok");
@@ -765,9 +745,9 @@ div.upload input {
   
     
           
-           <div class="form-group col-md-3">
-      <label for="res_address">Address type</label>
-  <select class="form-control" id="new_address" name="new_address">
+           <div class="col-md-3">
+      <label class="form-label" for="res_address">Address type</label>
+  <select class="form-select" id="new_address" name="new_address">
    <option style="display:none;"><?php echo  $db_res_addressType;?></option>
   <?php
           $res=mysqli_query($db,"SELECT * FROM ref_address");
@@ -784,9 +764,9 @@ div.upload input {
 </div>
 
 
-  <div class="form-group col-md-3">
-      <label for="res_address">Status</label>
-  <select class="form-control" id="new_address" name="new_status">
+  <div class="col-md-3">
+      <label class="form-label" for="res_address">Status</label>
+  <select class="form-select" id="new_address" name="new_status">
    <option>Active</option>
     <option>Not Active</option>
   
@@ -794,18 +774,16 @@ div.upload input {
 </div>
           
           
-           <div class="clearfix"></div>
+           
  
-<br><br>
       </div>
-       <button type="button" onclick="location.href='resident.php'" class="btn btn-danger  col-lg-offset-5"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Back</button>
-       <button type="submit" class="btn btn-primary"><span class="glyphicon glyphicon-floppy-disk" aria-hidden="true"></span> Update</button>
-            
+      <div class="d-flex justify-content-end gap-2 mt-2">
+        <button type="button" onclick="location.href='resident.php'" class="btn btn-outline-primary">Back</button>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-floppy" aria-hidden="true"></i> Save changes</button>
       </div>
       </form>
     </div>
   </div>
-</div>
 
           
 
@@ -928,9 +906,8 @@ echo "<script>window.location.href='resident.php';</script>";
 });
 </script>
 
-<script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
-   <script src="jquery/jquery-3.3.1.min.js"></script>
-    <script src="js/bootstrap.min.js"></script>
+<script src="../assets/vendor/sweetalert/sweetalert.min.js"></script>
+   <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 
    <script>$(document).ready(function() {
     var table = $('#mytable').removeAttr('width').DataTable();
