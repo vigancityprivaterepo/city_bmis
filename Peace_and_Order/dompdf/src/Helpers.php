@@ -502,6 +502,12 @@ class Helpers
      */
     public static function record_warnings($errno, $errstr, $errfile, $errline)
     {
+        // BMIS patch: PHP 8 deprecations inside this 0.8.2 release are harmless;
+        // let PHP log them instead of aborting the PDF.
+        if ($errno & (E_DEPRECATED | E_USER_DEPRECATED)) {
+            return false;
+        }
+
         // Not a warning or notice
         if (!($errno & (E_WARNING | E_NOTICE | E_USER_NOTICE | E_USER_WARNING))) {
             throw new Exception($errstr . " $errno");
