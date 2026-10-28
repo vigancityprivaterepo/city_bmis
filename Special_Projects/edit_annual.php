@@ -53,44 +53,7 @@ echo '<p style="color:blue;">'.$status.'</p>';
                         <body>
 <div class="label">
 </div>
-<div class="navbar" style="background-color: #e94b3c;">
 
-    <div class="dropdown">
-      <button class="dropbtn">Insert New Record
-        <i class="fa fa-caret-down"></i>
-      </button>
-      <div class="dropdown-content">
-        <a href="insert_annual.php">Add new Annual Fund</a>
-         <a href="insert_youth.php">Add new Annual Youth</a>
-   
-    </div>
-      </div>
-  <div class="dropdown">
-      <button class="dropbtn">Edit Record
-        <i class="fa fa-caret-down"></i>
-      </button>
-      <div class="dropdown-content">
-        
-      <a href="viewbrgy.php"> All Project</a> 
-      <a href="viewsk.php">Youth Plan</a> 
-    
-  </div>
-        </div>
-        <div class="dropdown">
-      <button class="dropbtn">View Record
-        <i class="fa fa-caret-down"></i>
-      </button>
-      <div class="dropdown-content">
-      <a href="view.php"> Annual Barangay Funds</a>
-      <a href="viewbdf.php">Barangay Funds</a>    
-      <a href="viewbdrrmc.php">BDRRMC Funds</a>   
-      <a href="viewBCPC.php">BCPC Funds</a>   
-      <a href="viewsenior.php">SCPD Funds</a> 
-      <a href="view_sk.php">SK Funds</a>
-       <a href="viewsk2.php">Youth Funds</a>
-        </div>
-        </div>
-        </div>
              
 <section class="down">
         <div class="banner">

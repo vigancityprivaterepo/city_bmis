@@ -65,7 +65,7 @@
 
     <link href="../vendor/font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css">
 
-    <script src="../js/loader1.js"></script>
+    <script src="../../../assets/vendor/chartjs/2.5.0/Chart.min.js"></script>
 
 </head>
 
@@ -193,45 +193,26 @@
     <div>
 
 
-        <script src="../js/loader.js"></script>
+        <div style="max-width: 720px; margin: 24px auto;">
+            <canvas id="piechart" aria-label="Resident Population Graph" role="img"></canvas>
+        </div>
         <script type="text/javascript">
-        google.charts.load('current', {
-            'packages': ['corechart']
+        // Was Google Charts (needs internet); bundled Chart.js draws the same data offline.
+        new Chart(document.getElementById('piechart'), {
+            type: 'pie',
+            data: {
+                labels: ['Infant', 'Children', 'Teens', 'Adult', 'Senior Citizen'],
+                datasets: [{
+                    data: [<?php echo (int) $query11; ?>, <?php echo (int) $query1111111; ?>, <?php echo (int) $query111; ?>, <?php echo (int) $query1111; ?>, <?php echo (int) $query11111; ?>],
+                    backgroundColor: ['#14aa6c', '#3b82f6', '#f59e0b', '#0e3b2c', '#c0392b']
+                }]
+            },
+            options: {
+                title: { display: true, text: 'Resident Population Graph' },
+                legend: { position: 'right' }
+            }
         });
-        google.charts.setOnLoadCallback(drawChart);
-
-        function drawChart() {
-
-            var data = google.visualization.arrayToDataTable([
-                ['Task', 'Hours per Day'],
-
-
-                ['Infant', <?php echo $query11; ?>],
-                ['Children', <?php echo $query1111111; ?>],
-                ['Teens', <?php echo $query111; ?>],
-                ['Adult', <?php echo $query1111; ?>],
-                ['Senior Citizen', <?php echo $query11111; ?>]
-
-            ]);
-
-            var options = {
-                title: 'Resident Population Graph'
-            };
-
-            var chart = new google.visualization.PieChart(document.getElementById('piechart'));
-
-            chart.draw(data, options);
-        }
         </script>
-
-        <body>
-            <div id="piechart" style="width: 1200px; height: 800px;"></div>
-        </body>
-        <footer>
-            <b>
-                <p class="fl_right">Copyright &copy; 2026 - All Rights Reserved | Management Information System Vigan</p>
-            </b>
-        </footer>
 
 
 

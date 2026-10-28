@@ -47,6 +47,53 @@ mysqli_query($db, "DELETE FROM form_release WHERE release_ID > $lastRelease AND 
 $r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'T', 'crc' => 'T', 'labuleh' => 1], $jar);
 check('clearance routing redirect still sent', strpos($r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");
 
+echo "Every sidebar link, for every role\n";
+$accounts = ['admin', 'captain', 'infrastructure', 'Peace', 'Treasurer', 'Chairman', 'healthworker'];
+foreach ($accounts as $account) {
+	$row = mysqli_fetch_assoc(mysqli_query($db, "SELECT Position, Committee FROM accounts WHERE Username = '" . mysqli_real_escape_string($db, $account) . "'"));
+	$aj = login($account, $account);
+	$landing = http('GET', "$base/home.php", null, $aj)['redirect'];
+	$page = http('GET', $landing, null, $aj)['body'];
+	preg_match_all('#<a class="bmis-nav-module[^"]*" href="([^"]+)"[^>]*>.*?<span>([^<]+)</span>#s', $page, $mods);
+	$expected = array_column(array_filter(bmis_nav_modules(), function ($m) use ($row) {
+		return in_array($m['key'], bmis_role_module_keys($row['Position'], $row['Committee']), true);
+	}), 'label');
+	$labels = array_map(function ($l) { return html_entity_decode($l, ENT_QUOTES); }, $mods[2]);
+	check("$account sees exactly their modules", $labels === array_values($expected), implode(', ', $labels));
+	preg_match_all('#<a class="bmis-nav-(?:module|item)[^"]*" href="([^"]+)"#', $page, $links);
+	$bad = [];
+	foreach (array_unique($links[1]) as $href) {
+		$offset = log_size();
+		$r = http('GET', 'http://localhost' . html_entity_decode($href), null, $aj);
+		$fatal = fatal_logged_since($offset);
+		if ($r['code'] !== 200 || shell_count($r['body']) !== 1 || $fatal !== '') {
+			$bad[] = "$href (HTTP {$r['code']}, sidebars " . shell_count($r['body']) . ($fatal ? ", $fatal" : '') . ')';
+		}
+	}
+	check("$account: all " . count(array_unique($links[1])) . ' sidebar links open inside the shell', !$bad, implode('; ', array_slice($bad, 0, 4)));
+}
+echo "Old per-module menus removed\n";
+$oldMenus = [
+	'Clearance_and_Forms/index.php' => '<nav style="background: #14aa6c">',
+	'Communication/index.php' => '>SMS LOG</a>',
+	'Special_Projects/view.php' => 'class="navbar"',
+	'Barangay_Officials/chart.php' => 'id="lia"',
+	'Health_and_Sanitation/view.php' => '<div class="nav">',
+];
+foreach ($oldMenus as $p => $marker) {
+	$r = http('GET', "$base/$p", null, $jar);
+	check("$p has no old menu", $r['code'] === 200 && strpos($r['body'], $marker) === false, "found $marker");
+}
+$r = http('GET', "$base/Finance/index.php", null, $jar);
+check('Finance home no longer navigates inside an iframe', stripos($r['body'], '<iframe class="frame"') === false, "HTTP {$r['code']} {$r['redirect']}");
+foreach (['Finance/ViewClearancePurposeAmount.php', 'Health_and_Sanitation/distribute.php', 'Health_and_Sanitation/vaccine.php', 'Health_and_Sanitation/birth.php', 'Health_and_Sanitation/pregnant.php', 'Health_and_Sanitation/death.php'] as $p) {
+	$found = bmis_nav_find($p);
+	check("$p is in the sidebar", $found !== null && $found['item'] !== null);
+}
+
+$dash = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar)['body'];
+check('Dashboard needs no Google Charts', strpos($dash, 'gstatic.com') === false && strpos($dash, 'loader.js') === false);
+
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
 check('Secretary lands on the Dashboard', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");

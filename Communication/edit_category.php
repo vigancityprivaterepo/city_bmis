@@ -28,12 +28,7 @@
       <![endif]-->
    <body>
       <h2 style="float: right">
-      <div class="btn-group">
-         <a href="index.php" class="btn btn-success btn-lg">HOME</a>
-         <a href="sms_log.php" class="btn btn-success btn-lg">SMS LOG</a>
-         <a href="category_option.php" class="btn btn-success btn-lg">Category Option</a>
-         <a href="add.php" class="btn btn-success btn-lg">+ Add Announcement</a>
-      </div>
+      
       <br>
       <div class="container">
          <div class="jumbotron">

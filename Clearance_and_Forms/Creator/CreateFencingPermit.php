@@ -26,18 +26,7 @@
 
   <body>
     <div class="wrapper">
-      <nav style="background: #14aa6c">
-        <div class="logo">Fencing Permit&nbsp;&nbsp;&nbsp; | </div>
-        <ul>
-          <li class="dd">
-
-            <div class="ddcontent">
-
-            </div>
-          </li>
-          <li><a href="../index.php">Home</a></li>
-        </ul>
-      </nav>
+      
       <section class="sec1">
         <div class="qwe">
           <div class="input-container">

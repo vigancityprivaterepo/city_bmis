@@ -46,15 +46,7 @@ function filterTable($query,$db)
 
 <body>
 	<div class="label"> Health and Sanitation /Admin Panel
-						<div class="nav">
-							<a href="index.php">Home</a>
-							<a href="view.php">Drug Inventory</a>
-							<a href="viewdrugrelease.php">Drug Distribution</a>
-							<a href="viewvac.php">Vaccination</a>
-							<a href="viewbirth.php">Newborn</a>
-							<a href="viewpregnant.php">Pregnant</a>
-							<a href="viewdeath.php">Death</a>
-						</div>		
+								
 
 </div>
         <br>

@@ -16,18 +16,7 @@
 
   <body>
     <div class="wrapper">
-      <nav style="background: #14aa6c">
-        <div class="logo">Film Making Permit&nbsp;&nbsp;&nbsp; | </div>
-        <ul>
-          <li class="dd">
-
-            <div class="ddcontent">
-
-            </div>
-          </li>
-          <li><a href="../index.php">Home</a></li>
-        </ul>
-      </nav>
+      
       <section class="sec1">
         <center>
         <div class="qwe">

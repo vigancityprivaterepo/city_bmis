@@ -13,17 +13,7 @@ require('db.php');
 <link href="css/design.css" rel="stylesheet" type="text/css"> 
 <body>
 	<div class="label"> Health and Sanitation
-						<div class="nav">
-<?php
-if ($_SESSION['position']=='Barangay Secretary' OR $_SESSION['position']=='Barangay Health Worker' OR ($_SESSION['position']=='Barangay Councilor' && $_SESSION['committee']=="Health and Sanitation"))
-    echo'
-							<a href="dashboard.php">Insert Record</a>';?>
-							<a href="distribute.php">Drug Distribution</a>
-							<a href="vaccine.php">Vaccination</a>
-							<a href="birth.php">Newborn</a>
-							<a href="pregnant.php">Pregnant</a>
-							<a href="death.php">Death</a>
-						</div>		
+								
 
 </div>
 

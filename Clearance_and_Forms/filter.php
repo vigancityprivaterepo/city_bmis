@@ -25,12 +25,7 @@ $s1="";?>
   </head>
   <body>
     <div ng-app="app" ng-controller="ctrl" class="wrapper">
-      <nav style="background: #14aa6c">
-        <div class="logo">Filter Log to Print&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| </div>
-        <ul>
-          <li><a style="text-decoration: none;"href="index.php">Back</a></li>
-        </ul>
-      </nav>
+      
 
       <section class="sec1">
                       <div class="qwe">

@@ -11,14 +11,7 @@
 <link rel="stylesheet" type="text/css" href="resources\css\bootstrap.min.css">
 </head>
 <div class="container-fluid">
-  <nav class="navbar navbar-fixed-top" style="background-color: #e94b3c;">
-    <div class="navbar-header">
-      <a class="navbar-brand" id="brand" style="color: #f2f2f2">BARANGAY OFFICIALS </a>
-    </div>
-    <div>
-       <?php include('nav.php'); ?>
-    </div>
-  </nav>
+  
 </div>
 <div class="container-fluid" style="padding-left: 5%; padding-right: 5%" id="org">
 <center><br><br><br>

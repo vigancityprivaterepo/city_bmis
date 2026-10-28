@@ -12,17 +12,7 @@ $s1="";?>
   <body>
 
     <div ng-app="app" ng-controller="ctrl" class="wrapper">
-      <nav style="background: #14aa6c">
-        <div class="logo">Input Logo&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|</div>
-        <ul>
-
-          <li class="dd">
-
-          </li>
-
-          <li><a style="text-decoration: none"href="index.php">Back</a></li>
-        </ul>
-      </nav>
+      
       <br><br><br><br><br><br><br><br>
 
       <section class="sec1">

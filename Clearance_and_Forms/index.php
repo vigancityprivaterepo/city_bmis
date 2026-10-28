@@ -125,16 +125,7 @@ else{
   <body>
 
     <div ng-app="app" ng-controller="ctrl" class="wrapper">
-      <nav style="background: #14aa6c">
-        <div class="logo">Forms and Clearances&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|</div>
-        <ul>
-          <strong><li><a style="text-decoration: none" href="inputLogo.php">Input Logo</a></li>
-          <li><a style="text-decoration: none" href="filter.php">Logs</a></li>
-          <li><a style="text-decoration: none" href="setter.php">Set-up Barangay Address</a></li>
-          <li class="dd">
-            </strong>
-        </ul>
-      </nav>
+      
 
       <section class="sec1">
                       <div class="qwe col-md-14">

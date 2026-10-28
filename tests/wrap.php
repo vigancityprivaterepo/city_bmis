@@ -71,4 +71,9 @@ check('output before <html> kept', strpos($t['body'], 'alert("before")') !== fal
 check('output after </html> kept', strpos($t['body'], 'alert("Saved")') !== false);
 check('body onload still runs', strpos($t['body'], 'init()') !== false);
 
+$t = bmis_transform_legacy('<html><head><title>x</title></head><div id="between">table here</div><body><p>a</p></body></html>', 'Barangay_Officials/chart.php');
+check('content between </head> and <body> kept', strpos($t['body'], '<div id="between">table here</div>') !== false, $t['body']);
+$t = bmis_transform_legacy('<html><head><title>x</title></head><div id="nobody">only content</div></html>', 'Barangay_Officials/chart.php');
+check('page with no <body> tag keeps its content', strpos($t['body'], 'only content') !== false, $t['body']);
+
 exit(test_summary());

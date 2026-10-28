@@ -102,16 +102,24 @@ if (!function_exists('bmis_should_wrap')) {
 			$after = substr($html, $endPos + 7);
 		}
 
-		$body = '';
+		// Browsers treat everything after </head> as body content, even markup
+		// placed before the <body> tag, so all of it is kept.
+		$contentStart = 0;
+		if (preg_match('#</head\s*>#i', $html, $m, PREG_OFFSET_CAPTURE)) {
+			$contentStart = $m[0][1] + strlen($m[0][0]);
+		} elseif ($htmlPos !== false && preg_match('#<html\b[^>]*>#i', $html, $m, PREG_OFFSET_CAPTURE)) {
+			$contentStart = $m[0][1] + strlen($m[0][0]);
+		}
+		$contentEnd = $endPos !== false ? $endPos : strlen($html);
+		$content = substr($html, $contentStart, max(0, $contentEnd - $contentStart));
+
 		$onload = '';
-		if (preg_match('#<body\b([^>]*)>#i', $html, $m, PREG_OFFSET_CAPTURE)) {
-			$start = $m[0][1] + strlen($m[0][0]);
-			$close = strripos($html, '</body>');
-			$body = $close !== false && $close > $start ? substr($html, $start, $close - $start) : substr($html, $start);
-			if (preg_match('#\bonload\s*=\s*(["\'])(.*?)\1#is', $m[1][0], $o)) {
+		if (preg_match('#<body\b([^>]*)>#i', $content, $m)) {
+			if (preg_match('#\bonload\s*=\s*(["\'])(.*?)\1#is', $m[1], $o)) {
 				$onload = '<script>window.addEventListener("load", function () { ' . $o[2] . ' });</script>';
 			}
 		}
+		$body = preg_replace('#</?body\b[^>]*>#i', '', $content);
 
 		return ['title' => $title, 'head' => $head, 'body' => trim($before) . $body . $onload . $after];
 	}
