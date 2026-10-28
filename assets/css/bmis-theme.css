@@ -1,0 +1,126 @@
+/* BMIS green theme (option C) on top of Bootstrap 5.3. Used by redesigned pages
+   and the login page. Load after assets/vendor/bootstrap/css/bootstrap.min.css. */
+
+:root,
+[data-bs-theme="light"] {
+	--bs-primary: #14aa6c;
+	--bs-primary-rgb: 20, 170, 108;
+	--bs-success: #14aa6c;
+	--bs-success-rgb: 20, 170, 108;
+	--bs-link-color: #0f8a57;
+	--bs-link-color-rgb: 15, 138, 87;
+	--bs-link-hover-color: #0b6a43;
+	--bs-link-hover-color-rgb: 11, 106, 67;
+	--bs-body-bg: #f3f7f5;
+	--bs-body-color: #16241e;
+	--bs-border-color: #dbe9e2;
+	--bs-secondary-color: #5b7a6c;
+	--bs-body-font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+	--bs-border-radius: .5rem;
+	--bs-focus-ring-color: rgba(20, 170, 108, .3);
+}
+
+.btn-primary {
+	--bs-btn-bg: #14aa6c;
+	--bs-btn-border-color: #14aa6c;
+	--bs-btn-hover-bg: #0f8a57;
+	--bs-btn-hover-border-color: #0f8a57;
+	--bs-btn-active-bg: #0b6a43;
+	--bs-btn-active-border-color: #0b6a43;
+	--bs-btn-disabled-bg: #14aa6c;
+	--bs-btn-disabled-border-color: #14aa6c;
+	font-weight: 600;
+}
+.btn-outline-primary {
+	--bs-btn-color: #0f8a57;
+	--bs-btn-border-color: #bfe0d0;
+	--bs-btn-hover-bg: #e3f5ec;
+	--bs-btn-hover-color: #0b6a43;
+	--bs-btn-hover-border-color: #14aa6c;
+	--bs-btn-active-bg: #d2efe0;
+	--bs-btn-active-color: #0b6a43;
+	--bs-btn-active-border-color: #14aa6c;
+	font-weight: 600;
+	background: #fff;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+	border-color: #14aa6c;
+	box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .25);
+}
+.form-check-input:checked { background-color: #14aa6c; border-color: #14aa6c; }
+.form-label { font-size: .85rem; font-weight: 600; color: #3d5a4d; margin-bottom: .25rem; }
+.required::after { content: " *"; color: #c0392b; }
+
+.card { border-color: #dbe9e2; }
+.card-header { background: #fff; border-bottom-color: #e3eee8; font-weight: 700; }
+.section-title {
+	font-size: .75rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: .06em;
+	color: #0f8a57;
+	margin-bottom: .75rem;
+}
+
+.table { --bs-table-hover-bg: #f2fbf6; }
+.table > thead th {
+	font-size: .78rem;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	color: #5b7a6c;
+	font-weight: 600;
+	border-bottom-color: #dbe9e2;
+	background: #fafcfb;
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid #cfe3d9;
+	background: #fff;
+	color: #3d5a4d;
+	border-radius: 999px;
+	padding: .25rem .8rem;
+	font-size: .85rem;
+	cursor: pointer;
+	user-select: none;
+}
+.chip:hover { border-color: #14aa6c; }
+.chip.active,
+.btn-check:checked + .chip { background: #e3f5ec; border-color: #14aa6c; color: #0b6a43; font-weight: 600; }
+
+.alert-success { --bs-alert-bg: #e3f5ec; --bs-alert-color: #0f6a44; --bs-alert-border-color: #b6e3cc; }
+.alert-danger { --bs-alert-bg: #fff1ee; --bs-alert-color: #9b2c1d; --bs-alert-border-color: #f4c9bf; }
+
+/* Step bar used by the clearance flow */
+.steps { display: flex; gap: .5rem; flex-wrap: wrap; }
+.steps .step {
+	flex: 1 1 140px;
+	padding: .5rem .75rem;
+	border-radius: .5rem;
+	background: #fff;
+	border: 1px solid #dbe9e2;
+	color: #5b7a6c;
+	font-weight: 600;
+	font-size: .9rem;
+}
+.steps .step.done { border-color: #14aa6c; color: #0f8a57; }
+.steps .step.current { background: #14aa6c; border-color: #14aa6c; color: #fff; }
+
+/* Selectable cards (radio) */
+.choice-card {
+	display: block;
+	border: 1px solid #dbe9e2;
+	border-radius: .5rem;
+	background: #fff;
+	padding: .75rem;
+	cursor: pointer;
+	height: 100%;
+}
+.choice-card:hover { border-color: #14aa6c; }
+.btn-check:checked + .choice-card { border: 2px solid #14aa6c; background: #f2fbf6; }
+.btn-check:focus-visible + .choice-card { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3); }
+.choice-card .choice-meta { display: block; color: #5b7a6c; font-size: .85rem; }

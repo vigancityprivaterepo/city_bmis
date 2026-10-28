@@ -57,4 +57,35 @@ $found = bmis_nav_find('resident_profiling/RESIDENT.php');
 check('lookup is case-insensitive', ($found['module']['key'] ?? null) === 'residents');
 check('unknown path returns null', bmis_nav_find('nowhere/page.php') === null);
 
+echo "Shell\n";
+require_once BMIS_ROOT . '/layout/shell.php';
+$secretary = ['id' => 1, 'position' => 'Barangay Secretary', 'committee' => 'None', 'fullname' => 'Test Secretary'];
+$page = [
+	'title' => 'Logs', 'body' => '<p id="legacy-body">old page</p>', 'head' => '<script src="js/old.js"></script>',
+	'path' => 'Clearance_and_Forms/filter.php', 'session' => $secretary, 'base' => '/BMIS-master/', 'logo_src' => null,
+];
+$html = bmis_render_shell($page);
+check('shell has sidebar', strpos($html, 'id="bmis-sidebar"') !== false);
+check('sidebar header says BMIS', strpos($html, '>BMIS<') !== false);
+check('current item is marked', (bool) preg_match('#<a[^>]*aria-current="page"[^>]*>[^<]*(<[^>]+>[^<]*)*Release logs#', $html), 'no aria-current on Release logs');
+check('breadcrumb shows module', (bool) preg_match('#id="bmis-breadcrumb".*Clearance &amp; Forms#s', $html));
+check('footer text exact', strpos($html, 'Copyright © 2026 - All Rights Reserved | Management Information System Vigan') !== false);
+check('legacy body kept unchanged', strpos($html, '<p id="legacy-body">old page</p>') !== false);
+check('legacy head kept unchanged', strpos($html, '<script src="js/old.js"></script>') !== false);
+check('links use base path', strpos($html, 'href="/BMIS-master/Clearance_and_Forms/filter.php"') !== false);
+check('user name in top bar', (bool) preg_match('#id="bmis-topbar".*Test Secretary#s', $html));
+check('logout link present', strpos($html, '/BMIS-master/accountLogout.php') !== false);
+check('no external asset URLs', !preg_match('#(src|href)="https?://#', $html) && strpos($html, '//fonts.') === false);
+
+$treasurer = ['id' => 2, 'position' => 'Barangay Treasurer', 'committee' => 'None', 'fullname' => 'T'];
+$html = bmis_render_shell(['session' => $treasurer, 'path' => 'Finance/Collection.php'] + $page);
+check('Treasurer shell has no residents link', strpos($html, 'Resident_Profiling/resident.php') === false);
+$sk = ['id' => 3, 'position' => 'SK Chairman', 'committee' => 'None', 'fullname' => 'SK'];
+$html = bmis_render_shell(['session' => $sk, 'path' => 'Special_Projects/index.php'] + $page);
+check('SK Chairman shell has no dashboard link', strpos($html, 'Resident_Profiling/Dash/pages/index.php') === false);
+$html = bmis_render_shell(['logo_src' => 'data:image/png;base64,AAAA'] + $page);
+check('logo shown when given', strpos($html, 'src="data:image/png;base64,AAAA"') !== false);
+$html = bmis_render_shell(['body' => '<b>x</b>', 'title' => 'A & B'] + $page);
+check('title is escaped', strpos($html, 'A &amp; B') !== false);
+
 exit(test_summary());
