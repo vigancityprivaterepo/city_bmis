@@ -3,3 +3,12 @@
     Require all denied
 </FilesMatch>
 RedirectMatch 404 /\.git
+
+# Hide PHP errors from visitors from the first line of every script
+# (config.php re-enables them when APP_DEBUG=true).
+<IfModule mod_php.c>
+    php_flag display_errors Off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag display_errors Off
+</IfModule>
