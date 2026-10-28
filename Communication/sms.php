@@ -33,7 +33,7 @@
    
    			
    
-   			$smsGateway = new SmsGateway('$email', '$password');
+   			$smsGateway = new SmsGateway();
    			$result = $smsGateway->sendMessageToNumber($number, $message, $device_Id);
    
    	}

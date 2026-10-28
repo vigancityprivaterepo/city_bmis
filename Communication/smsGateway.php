@@ -2,11 +2,15 @@
    class SmsGateway {
    
        static $baseUrl = "https://smsgateway.me";
-   
-   
-       function __construct($email,$password) {
-           $this->email = "rhalpdarrencabrera@gmail.com";
-           $this->password = 'zxc123';
+
+       private $email;
+       private $password;
+
+       // Gateway credentials come from .env (SMS_GATEWAY_EMAIL / SMS_GATEWAY_PASSWORD).
+       function __construct($email = null, $password = null) {
+           require_once __DIR__ . '/../config.php';
+           $this->email = $email ?: bmis_env('SMS_GATEWAY_EMAIL', '');
+           $this->password = $password ?: bmis_env('SMS_GATEWAY_PASSWORD', '');
        }
    
        function createContact ($name,$number) {
@@ -69,8 +73,8 @@
    
        private function makeRequest ($url, $method, $fields=[]) {
    
-           $fields['email'] = $_SESSION['email'];
-           $fields['password'] = $_SESSION['password'];
+           $fields['email'] = $this->email;
+           $fields['password'] = $this->password;
    
            $url = smsGateway::$baseUrl.$url;
    
