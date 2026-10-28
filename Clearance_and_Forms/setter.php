@@ -27,8 +27,9 @@ $s1="";
   <head>
     <meta charset="utf-8">
     <title>Set up barangay address</title>
-    <link rel="stylesheet" type="text/css" href="stylesheet.css">
-    <link rel="stylesheet" type="text/css" href="bootstrap.css">
+    <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../assets/css/bmis-theme.css">
   </head>
   <body>
     <div ng-app="app" ng-controller="ctrl" class="wrapper">
@@ -37,13 +38,13 @@ $s1="";
       <section class="sec1">
                       <div class="qwe">
                         <div class="input-container1">
-                          <div class="mb_names borderNow toCenterDiv">
-                            <center><h3>Set Address</h3></center>
+                          <div class="card card-body shadow-sm mb-3">
+                            <h2 class="h5 fw-bold mb-3">Set Address</h2>
                             <div class="mb_names_holder">
                               <div class="intro-text text-right">
-                            <form action="setter.php" method="post">
-                              <input type="text" name="search" placeholder="Search">
-                              <input class="btn btn-success" type="submit" name="searchbtn" id="searchbtn" value="Search">
+                            <form action="setter.php" method="post" class="d-flex gap-2 mb-3" role="search">
+                              <input class="form-control" type="search" name="search" placeholder="Search barangay" aria-label="Search barangay">
+                              <button class="btn btn-primary" type="submit" name="searchbtn" id="searchbtn" value="Search"><i class="bi bi-search" aria-hidden="true"></i> Search</button>
                             </form>
                             </div>
                             <div class="super_holder">
@@ -106,10 +107,10 @@ $s1="";
                             </div>
                             <div class="resu">
                               <form action="setter.php" method="post">
-                                <label class="intro-text text-left">Barangay Name:</label><input class="form-control" type="text" id="a1" readonly="readonly" name="a1">
-                                <label class="intro-text text-left">Municipality:</label><input class="form-control" type="text" id="a2" readonly="readonly" name="a2">
-                                <label class="intro-text text-left">Province:</label><input class="form-control" type="text" id="a3" readonly="readonly" name="a3"><br><br>
-                                <button class="btn btn-success" type="submit" id="labuleh" name="labuleh" >Submit</button>
+                                <label class="form-label mt-2">Barangay Name:</label><input class="form-control" type="text" id="a1" readonly="readonly" name="a1">
+                                <label class="form-label mt-2">Municipality:</label><input class="form-control" type="text" id="a2" readonly="readonly" name="a2">
+                                <label class="form-label mt-2">Province:</label><input class="form-control" type="text" id="a3" readonly="readonly" name="a3"><br><br>
+                                <button class="btn btn-primary" type="submit" id="labuleh" name="labuleh">Save address</button>
                               </form>
                             </div>
                           </div>

@@ -6,8 +6,9 @@ $s1="";?>
   <head>
     <meta charset="utf-8">
     <title>Forms and Clearances</title>
-    <link rel="stylesheet" type="text/css" href="stylesheet.css">
-    <link rel="stylesheet" type="text/css" href="bootstrap.css">
+    <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../assets/css/bmis-theme.css">
   </head>
   <body>
 
@@ -19,18 +20,18 @@ $s1="";?>
                           <div class="container">
                         <div class="jumbotron">
                          
-                          <div class="mb_logo borderNow">
+                          <div class="card card-body shadow-sm mb-3">
                            
-                            <h3>INPUT LOGO</h3>
+                            <h2 class="h5 fw-bold mb-3">INPUT LOGO</h2>
 
                             
                                 <form class="" action="inputLogo.php" method="post" enctype="multipart/form-data" class="form-group">
-                                  <select name="logo_type" class="form-control">
+                                  <select name="logo_type" class="form-select mb-2">
                                     <option name="logo_type" value="Municipal Logo" >Municipal Logo</option>
                                     <option name="logo_type" value="Barangay Logo">Barangay Logo</option>
                                   </select><br>
                                 <input class="file form-control" type="file" name="logo"><br>
-                                <input type="submit" name="submit" value="UPLOAD" <button class="btn btn-success"></button>
+                                <button class="btn btn-primary" type="submit" name="submit" value="UPLOAD"><i class="bi bi-upload" aria-hidden="true"></i> Upload</button>
                                 </form>
                            
                             <div class="warning">

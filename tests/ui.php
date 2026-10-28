@@ -132,6 +132,19 @@ $profile = http('GET', "$base/Resident_Profiling/profile-final.php?id=$rid", nul
 check('profile page uses Bootstrap 5', strpos($profile, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false);
 check('add form groups fields into sections', strpos($addForm[0] ?? '', '>Personal<') !== false && strpos($addForm[0] ?? '', '>Address<') !== false);
 
+echo "Clearance & Forms\n";
+$issue = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
+check('issue page uses Bootstrap 5', strpos($issue, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false && strpos($issue, 'href="bootstrap.css"') === false);
+check('forms are radio cards with the same values', (bool) preg_match('#<input[^>]*type="radio"[^>]*name="forms"[^>]*value="Barangay Clearance"#', $issue));
+check('OR and CTC inputs keep their names', (bool) preg_match('#name="or"#', $issue) && (bool) preg_match('#name="crc"#', $issue));
+check('submit keeps name labuleh', (bool) preg_match('#<(button|input)[^>]*name="labuleh"#', $issue));
+check('step bar shows the 4 steps', preg_match_all('#class="step[ "]#', $issue) === 4);
+check('preselected resident clear: green result box', (bool) preg_match('#class="alert alert-success[^"]*"[^>]*>[^<]*(<[^>]+>[^<]*)*Resident is clear!#', $issue));
+check('resident search still posts searchbtn', strpos($issue, 'name="searchbtn"') !== false);
+$logs = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar)['body'];
+check('logs page uses Bootstrap 5 and keeps FROM/TO/SEARCH/PRINT', strpos($logs, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false
+	&& strpos($logs, 'name="from"') !== false && strpos($logs, 'name="to"') !== false && strpos($logs, 'name="search"') !== false && strpos($logs, 'name="print"') !== false);
+
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
 check('Secretary lands on the Dashboard', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");
