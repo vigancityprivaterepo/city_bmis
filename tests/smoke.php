@@ -7,69 +7,12 @@
 // Settings come from .env plus optional TEST_BASE_URL, TEST_USER, TEST_PASS.
 // Every row created here carries the marker "ZZTEST" and is deleted at the end.
 
-if (PHP_SAPI !== 'cli') {
-	exit("Run from the command line.\n");
-}
-require __DIR__ . '/../db.php';
+require __DIR__ . '/lib.php';
 
-$base = rtrim(bmis_env('TEST_BASE_URL', 'http://localhost/BMIS-master'), '/');
 $user = bmis_env('TEST_USER', 'admin');
 $pass = bmis_env('TEST_PASS', 'admin');
 $jar = tempnam(sys_get_temp_dir(), 'bmis');
-$logFile = BMIS_ROOT . '/logs/php-error.log';
-$failures = 0;
-$passes = 0;
 
-function http($method, $url, $data = null, $jar = null, $follow = false) {
-	$ch = curl_init($url);
-	curl_setopt_array($ch, [
-		CURLOPT_RETURNTRANSFER => true,
-		CURLOPT_COOKIEJAR => $jar,
-		CURLOPT_COOKIEFILE => $jar,
-		CURLOPT_FOLLOWLOCATION => $follow,
-		CURLOPT_TIMEOUT => 30,
-	]);
-	if ($method === 'POST') {
-		curl_setopt($ch, CURLOPT_POST, true);
-		curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-	}
-	$body = curl_exec($ch);
-	$info = curl_getinfo($ch);
-	return ['body' => (string) $body, 'code' => $info['http_code'], 'redirect' => $info['redirect_url']];
-}
-
-function check($name, $ok, $detail = '') {
-	global $failures, $passes;
-	if ($ok) {
-		$passes++;
-		echo "  PASS  $name\n";
-	} else {
-		$failures++;
-		echo "  FAIL  $name" . ($detail !== '' ? " -- $detail" : '') . "\n";
-	}
-}
-
-function count_rows($sql) {
-	global $db;
-	$r = mysqli_query($db, $sql);
-	return $r ? (int) mysqli_fetch_row($r)[0] : -1;
-}
-
-function fatal_logged_since($offset) {
-	global $logFile;
-	clearstatcache();
-	if (!is_file($logFile) || filesize($logFile) <= $offset) {
-		return '';
-	}
-	$new = file_get_contents($logFile, false, null, $offset);
-	return preg_match('/PHP Fatal error:[^\n]*/', $new, $m) ? $m[0] : '';
-}
-
-function log_size() {
-	global $logFile;
-	clearstatcache();
-	return is_file($logFile) ? filesize($logFile) : 0;
-}
 
 // Submit a form and verify that a marker row appears in the table.
 function form_case($name, $path, $fields, $countSql) {
@@ -213,5 +156,4 @@ if (extension_loaded('gd')) {
 
 cleanup();
 @unlink($jar);
-echo "\n$passes passed, $failures failed\n";
-exit($failures > 0 ? 1 : 0);
+exit(test_summary());
