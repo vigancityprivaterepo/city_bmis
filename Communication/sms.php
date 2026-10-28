@@ -13,12 +13,10 @@
    $sql = mysqli_query($db, "SELECT * FROM accounts where Username = '$username'");
    while($row = mysqli_fetch_assoc($sql))
    {
-   	$password = $row['Password'];
    	$email = $row['Emailaddress'];
    	$device_Id = $row['device_Id'];
-   
+
    	$_SESSION['email'] = $row['Emailaddress'];
-   	$_SESSION['password'] = $row['Password'];		
    
    }
    

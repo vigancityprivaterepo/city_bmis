@@ -2,13 +2,12 @@
 
 //add dbconnect
 include("db.php");
-include("db.php");
 
 $fullname = $_POST['fullname'];
 $username = $_POST['username'];
 $emailaddress = $_POST['emailaddress'];
 $device_Id = $_POST['device_Id'];
-$password = $_POST['password'];
+$password = password_hash($_POST['password'] ?? '', PASSWORD_DEFAULT);
 $position = $_POST['position'];
 $committee = $_POST['committee'];
 $count = 0;

@@ -1,0 +1,5 @@
+# Block .env, .git and other dotfiles.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+RedirectMatch 404 /\.git

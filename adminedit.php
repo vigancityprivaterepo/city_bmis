@@ -225,7 +225,8 @@ if(isset($_POST['save']))
 	$username_save = $_POST['username'];
 	$emailaddress_save = $_POST['emailaddress'];
 	$device_Id_save = $_POST['device_Id'];
-	$password_save = $_POST['password'];
+	// Blank keeps the current hash; anything else is stored hashed.
+	$password_save = ($_POST['password'] ?? '') === '' ? $Password : password_hash($_POST['password'], PASSWORD_DEFAULT);
 	$position_save = $_POST['position'];
 	$committee_save = $_POST['committee'];
 
@@ -274,7 +275,7 @@ echo
 	</tr>
 	<tr>
 		<td>Password</td>
-		<td><input type="text" name="password" value='.$Password.'></td>
+		<td><input type="password" name="password" value="" placeholder="Leave blank to keep current" autocomplete="new-password"></td>
 	</tr>
 	<tr>
 		<td>Position</td>

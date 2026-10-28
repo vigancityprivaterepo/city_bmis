@@ -230,7 +230,8 @@ if(isset($_POST['save']))
 	$username_save = $_POST['username'];
 	$emailaddress_save = $_POST['emailaddress'];
 	$device_Id_save = $_POST['device_Id'];
-	$password_save = $_POST['password'];
+	// Blank keeps the current hash; anything else is stored hashed.
+	$password_save = ($_POST['password'] ?? '') === '' ? $Password : password_hash($_POST['password'], PASSWORD_DEFAULT);
 	$position_save = $_POST['position'];
 	$committee_save = $_POST['committee'];
 
@@ -286,7 +287,7 @@ mysqli_close($db);
 		  <div class="form-group">
 		    <label class="col-sm-2 control-label">Password</label>
 		    <div class="col-sm-10">
-		      <input class="form-control" id="focusedInput" type="password" placeholder="Enter Password" name="password" required value="<?php echo $Password?>">
+		      <input class="form-control" id="focusedInput" type="password" placeholder="Leave blank to keep current" name="password" value="" autocomplete="new-password">
 		    </div>
 		  </div>
 	<!-- 	<div class="form-group">

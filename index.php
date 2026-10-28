@@ -60,22 +60,27 @@ function myFunction() {
 include('db.php');
 
 if (isset($_POST['submit'])) {
-	$username = $_POST['username'];
-	$password = $_POST['password'];
-	
-	$qry = mysqli_query($db, "SELECT * FROM Accounts WHERE Username ='$username'");
+	$username = trim($_POST['username'] ?? '');
+	$password = $_POST['password'] ?? '';
+
+	$stmt = mysqli_prepare($db, "SELECT * FROM accounts WHERE Username = ?");
+	mysqli_stmt_bind_param($stmt, 's', $username);
+	mysqli_stmt_execute($stmt);
+	$qry = mysqli_stmt_get_result($stmt);
 	$count = mysqli_num_rows($qry);
 
 	if ($count > 0) {
 		$accnt = mysqli_fetch_array($qry);
-		$pass=$accnt['Password'];
 
-		
-		$_SESSION['id'] = $accnt['ID'];
-
-
-		if($pass==$password && $username==$username){
-				
+		if(password_verify($password, $accnt['Password'])){
+				if (password_needs_rehash($accnt['Password'], PASSWORD_DEFAULT)) {
+					$rehash = mysqli_prepare($db, "UPDATE accounts SET Password = ? WHERE ID = ?");
+					$newHash = password_hash($password, PASSWORD_DEFAULT);
+					mysqli_stmt_bind_param($rehash, 'si', $newHash, $accnt['ID']);
+					mysqli_stmt_execute($rehash);
+				}
+				session_regenerate_id(true);
+				$_SESSION['id'] = $accnt['ID'];
 		$pos = $accnt['position_id'];
 				$position=$accnt['Position'];
 				$committee=$accnt['Committee'];
@@ -84,9 +89,8 @@ if (isset($_POST['submit'])) {
 				$_SESSION['position'] = $position;
 				$_SESSION['USER'] = $username;
 				$_SESSION['committee'] = $committee;
-				$_SESSION['password'] = $password;
-				$_SESSION['emailaddress'] = $count['Emailaddress'];
-				$_SESSION['device_Id'] = $count['Position'];
+				$_SESSION['emailaddress'] = $accnt['Emailaddress'];
+				$_SESSION['device_Id'] = $accnt['device_Id'];
 				$_SESSION['positionID'] = $pos;
 				$_SESSION['fullname'] = $fullname;
 				$_SESSION['position_id'] = $accnt['position_id'];

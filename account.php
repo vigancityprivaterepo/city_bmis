@@ -275,7 +275,7 @@ if (isset($_POST['submit']))
 			 		$username=$_POST['username'] ;
 					$emailaddress=$_POST['emailaddress'];
 					$device_Id= $_POST['device_Id'];
-					$password= $_POST['password'] ;					
+					$password= password_hash($_POST['password'] ?? '', PASSWORD_DEFAULT) ;					
 					$position= $_POST['position'] ;
 					$committee= $_POST['committee'];
 												
