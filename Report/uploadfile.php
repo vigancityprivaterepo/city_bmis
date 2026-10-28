@@ -46,7 +46,8 @@
         session_start();
         $id=$_GET['id'];
         $pID= $_SESSION['position_ID'];
-        $dbh = new PDO("mysql:host=localhost;dbname=bmis_db","root", "");
+        require_once __DIR__ . '/../config.php';
+        $dbh = new PDO("mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
         if(isset($_POST['btn'])){
             $title = $_POST['title'];
             $name = $_FILES['myfile']['name'];

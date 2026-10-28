@@ -2,7 +2,7 @@
 
 <?php
 include("connections.php");
-    $connect = mysqli_connect("localhost", "root", "", "bmis_db");  
+    $connect = $db;  
 $largestNumber= $rid= "";
                            $rowSQL = mysqli_query($db, "SELECT MAX( res_id ) AS max FROM `resident_detail`;" );
                                   $row = mysqli_fetch_array( $rowSQL );
@@ -26,7 +26,7 @@ $largestNumber= $rid= "";
   <body style="font-family: calibri; font-size: 18px; "> 
 
 <br> <?php  
- $connect = mysqli_connect("localhost", "root", "", "bmis_db");  
+ $connect = $db;  
  $query ="SELECT rd.res_ID ,
 rd.res_fName ,
 rd.res_mName ,

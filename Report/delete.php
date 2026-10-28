@@ -2,8 +2,8 @@
 session_start();
 $id = $_GET['id'];
 $iid=$_SESSION['reportID'];
-$connect = mysqli_connect('localhost','root','');
-mysqli_select_db($connect,'bmis_db');
+require __DIR__ . '/../db.php';
+$connect = $db;
 if($_SESSION['reportID']==2){
 	$sql = "DELETE FROM report_accomplishsment WHERE accom_ID = '$id'";
 }

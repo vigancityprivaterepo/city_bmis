@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../config.php';
 
 class database{
 
@@ -11,12 +12,12 @@ class database{
     protected $_query;
 
     
-    public function __construct($host = 'localhost', $username = 'root', $password = '', $database = 'bmis_db', $port = null){
+    public function __construct($host = DB_HOST, $username = DB_USER, $password = DB_PASS, $database = DB_NAME, $port = DB_PORT){
         $this->host = $host;
         $this->username = $username;
         $this->password = $password;
         $this->db = $database;
-        $this->port = 3306;
+        $this->port = $port;
 
         $this->connection();
     }

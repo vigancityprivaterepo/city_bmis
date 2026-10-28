@@ -1,1 +1,1 @@
-<?php include('../../../db.php'); ?>
+<?php require __DIR__ . '/../../../db.php'; ?>

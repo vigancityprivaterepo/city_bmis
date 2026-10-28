@@ -144,7 +144,8 @@ session_start();
                             </tr>
 
                             <?php
-	$connectsabmis = mysqli_connect("localhost", "root", "", "bmis_db");
+	require __DIR__ . "/../db.php";
+	$connectsabmis = $db;
 	$sqlngbmis = "SELECT * FROM report_attendance WHERE attendance_id = 0";  
 
 	$select = mysqli_query($dbsabmis, $sqlngbmis); 

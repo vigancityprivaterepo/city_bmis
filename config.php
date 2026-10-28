@@ -1,0 +1,49 @@
+<?php
+// Shared bootstrap: loads .env, sets error handling, defines DB settings.
+// Included by db.php and Peace_and_Order/lib/class.database.php.
+
+if (!defined('BMIS_ROOT')) {
+	define('BMIS_ROOT', __DIR__);
+
+	$envFile = BMIS_ROOT . '/.env';
+	if (is_readable($envFile)) {
+		foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+			$line = trim($line);
+			if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) {
+				continue;
+			}
+			[$key, $value] = array_map('trim', explode('=', $line, 2));
+			$value = trim($value, "\"'");
+			if (getenv($key) === false) {
+				putenv("$key=$value");
+				$_ENV[$key] = $value;
+			}
+		}
+	}
+
+	function bmis_env($key, $default = null) {
+		$value = getenv($key);
+		return $value === false ? $default : $value;
+	}
+
+	define('DB_HOST', bmis_env('DB_HOST', 'localhost'));
+	define('DB_PORT', (int) bmis_env('DB_PORT', 3306));
+	define('DB_NAME', bmis_env('DB_NAME', 'bmis_db'));
+	define('DB_USER', bmis_env('DB_USER', 'root'));
+	define('DB_PASS', bmis_env('DB_PASS', ''));
+
+	// Errors go to logs/php-error.log; only shown on screen when APP_DEBUG=true.
+	// Printed warnings were breaking header() redirects on every form.
+	$logDir = BMIS_ROOT . '/logs';
+	if (!is_dir($logDir)) {
+		@mkdir($logDir, 0775, true);
+	}
+	ini_set('log_errors', '1');
+	ini_set('error_log', $logDir . '/php-error.log');
+	ini_set('display_errors', bmis_env('APP_DEBUG', 'false') === 'true' ? '1' : '0');
+	error_reporting(E_ALL);
+
+	// The code base checks query results for false (PHP 7 behaviour).
+	// PHP 8.1+ throws instead, turning every failed query into a fatal page.
+	mysqli_report(MYSQLI_REPORT_OFF);
+}
