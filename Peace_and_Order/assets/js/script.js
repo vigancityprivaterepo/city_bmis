@@ -811,6 +811,8 @@ $(function() {
                 if(data == 'success'){
                     alert('Data Successfully saved!');
                     window.location.replace('incident.php');
+                } else {
+                    alert('Could not save the blotter. Please check the details and try again.');
                 }
             },
             error: function(data){

@@ -100,6 +100,14 @@ function cleanup() {
 	mysqli_query($db, "DELETE FROM youth_investment WHERE issues = 'ZZTEST'");
 	mysqli_query($db, "DELETE FROM inventory_drugs WHERE drug_Name = 'ZZTEST'");
 	mysqli_query($db, "DELETE FROM finance_collection WHERE collection_particular = 'Zztest'");
+	mysqli_query($db, "DELETE FROM brgy_official_detail WHERE official_Start = '1901-01-01'");
+	$r = mysqli_query($db, "SELECT incident_id FROM ms_incident WHERE incident_title = 'ZZTEST'");
+	while ($r && $row = mysqli_fetch_row($r)) {
+		$id = (int) $row[0];
+		mysqli_query($db, "DELETE FROM ms_incident_offender WHERE incident_id = $id");
+		mysqli_query($db, "DELETE FROM ms_reporting_person WHERE incident_id = $id");
+		mysqli_query($db, "DELETE FROM ms_incident WHERE incident_id = $id");
+	}
 }
 
 cleanup();
@@ -148,6 +156,23 @@ form_case('Health: drug inventory', 'Health_and_Sanitation/view.php', [
 form_case('Finance: collection', 'Finance/CollectionInsertion.php', [
 	'col1' => date('Y-m-d'), 'col2' => 'ZZTEST', 'col3' => '1,250',
 ], "SELECT COUNT(*) FROM finance_collection WHERE collection_particular = 'Zztest'");
+
+$anyResident = count_rows("SELECT res_ID FROM resident_detail ORDER BY res_ID LIMIT 1");
+form_case('Barangay Officials: add official', 'Barangay_Officials/add.php', [
+	'resident' => $anyResident, 'commitee' => 1, 'Start' => '1901-01-01', 'End' => '1901-12-31', 'submit' => 'Submit',
+], "SELECT COUNT(*) FROM brgy_official_detail WHERE official_Start = '1901-01-01'");
+
+$before = count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_title = 'ZZTEST'");
+$r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", [
+	'function' => 'insertIncident', 'blotter_type' => 1, 'resident_id' => '', 'resident_idOffender' => '',
+	'complianantType' => 2, 'complianantOffender' => 2, 'name' => "Juan \"JD\" Dela Cruz", 'contact_number' => '09170000000',
+	'gender' => 'male', 'birthday' => '1990-05-01', 'address' => "Purok 1", 'offender_name' => "Pedro O'Neil",
+	'offender_gender' => 'male', 'offender_address' => 'Purok 2', 'offender_description' => 'Tall',
+	'incident_title' => 'ZZTEST', 'incident_type' => 'Test', 'date' => date('Y-m-d'), 'time' => '14:30',
+	'incident_location' => 'Plaza', 'narrative' => 'He said "stop" and left.',
+], $jar);
+$after = count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_title = 'ZZTEST'");
+check('Peace and Order: file blotter with quotes in text', $after === $before + 1 && trim($r['body']) === '"success"', "rows $before->$after, response {$r['body']}");
 
 echo "Clearances\n";
 $rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL) LIMIT 1");

@@ -8,6 +8,12 @@ class allfunctions extends database{
 
     }
 
+    // Form values go straight into SQL strings below; a quote in a narrative
+    // or name used to break the query.
+    private function escapeData($data){
+        return array_map(array($this->db, 'escape'), $data);
+    }
+
     public function getIncidentList(){
         $query = 'SELECT * from ms_incident as mi';
         $query .= ' LEFT JOIN ms_reporting_person as rp on rp.incident_id = mi.incident_id group by mi.incident_id';
@@ -39,10 +45,16 @@ class allfunctions extends database{
     }
 
     public function insertIncident($data){
-        $dateNow = date('Y-m-d h:i:s');
+        $data = $this->escapeData($data);
+        $dateNow = date('Y-m-d H:i:s');
 
         $query = 'INSERT into ms_incident (blotterType_id,date_incident, case_incident, time_incident, location,  narrative, incident_title, date_reported) values ("'.$data['blotter_type'].'","'.$data['date'].'","'.$data['incident_type'].'","'.$data['time'].'","'.$data['incident_location'].'","'.$data['narrative'].'","'.$data['incident_title'].'","'.$dateNow.'")';
         $last_insert_id = $this->db->insert($query);
+        if(!$last_insert_id){
+            error_log('insertIncident failed for: ' . $data['incident_title']);
+            print json_encode('error');
+            return;
+        }
 
         if($data['complianantTypeOffender'] == 1){
             $query2 = 'INSERT into ms_incident_offender (incident_id, res_ID, description, complainantType_ID) values ("'.$last_insert_id.'","'.$data['resident_idOffender'].'","'.$data['offender_description'].'" ,"'.$data['complianantTypeOffender'].'")';
@@ -54,7 +66,8 @@ class allfunctions extends database{
         if($data['complianantType'] == 1){
             $query3 = 'INSERT into ms_reporting_person (incident_id, res_ID, complainantType_ID) values ("'.$last_insert_id.'","'.$data['resident_id'].'","'.$data['complianantType'].'")';
         }else{
-            $query3 = 'INSERT into ms_reporting_person (incident_id, name, gender, phone_number, address, complainantType_ID) values ("'.$last_insert_id.'","'.$data['name'].'","'.$data['gender'].'","'.$data['contact_number'].'","'.$data['address'].'","'.$data['complianantType'].'")';
+            $birthday = strtotime($data['birthday']) ? '"'.date('Y-m-d', strtotime($data['birthday'])).'"' : 'NULL';
+            $query3 = 'INSERT into ms_reporting_person (incident_id, name, gender, phone_number, birthday, address, complainantType_ID) values ("'.$last_insert_id.'","'.$data['name'].'","'.$data['gender'].'","'.$data['contact_number'].'",'.$birthday.',"'.$data['address'].'","'.$data['complianantType'].'")';
         }
         $this->db->insert($query2);
         $this->db->insert($query3);      
@@ -62,6 +75,7 @@ class allfunctions extends database{
     }
 
     public function addComplainant($data){
+        $data = $this->escapeData($data);
         if($data['complianantType'] == 1){
             $query = 'INSERT into ms_reporting_person (incident_id, res_ID, complainantType_ID) values ("'.$data['case_id'].'","'.$data['resident_id'].'","'.$data['complianantType'].'")';
         }else{
@@ -72,6 +86,7 @@ class allfunctions extends database{
     }
 
     public function addOffender($data){
+        $data = $this->escapeData($data);
         if($data['complianantTypeOffender'] == 1){
             $query = 'INSERT into ms_incident_offender (incident_id, res_ID, description, complainantType_ID) values ("'.$data['case_id'].'","'.$data['resident_idOffender'].'","'.$data['offender_description'].'" ,"'.$data['complianantTypeOffender'].'")';
         }
@@ -84,6 +99,7 @@ class allfunctions extends database{
     }
 
     public function updateComplainant($data){
+        $data = $this->escapeData($data);
         if($data['complianantType'] == 2){
             $query = "UPDATE ms_reporting_person SET res_ID = null , name = '".$data['name']."', gender = '".$data['gender']."', phone_number = '".$data['contact_number']."' ,birthday = '".$data['birthday']."', address = '".$data['address']."', complainantType_ID = '".$data['complianantType']."'  WHERE person_id = '".$data['id']."' ";
         }else{
@@ -96,6 +112,7 @@ class allfunctions extends database{
     }
 
     public function updateOffender($data){
+        $data = $this->escapeData($data);
         if($data['complianantTypeOffender'] == 2){
             $query = "UPDATE ms_incident_offender  SET res_ID = null , offender_name = '".$data['offender_name']."', offender_gender = '".$data['offender_gender']."', offender_address = '".$data['offender_address']."', description = '".$data['offender_description']."', complainantType_ID = '".$data['complianantTypeOffender']."'  WHERE offender_id = '".$data['id']."' ";
         }else{
@@ -107,6 +124,7 @@ class allfunctions extends database{
     }
 
     public function checkPerson($data){
+        $data = $this->escapeData($data);
         $query = "SELECT * from ms_incident_offender where incident_id = '".$data['case_id']."' and res_ID =  '".$data['resident_id']."'";        
         $match = $this->db->select($query);
         if($match){
@@ -133,7 +151,8 @@ class allfunctions extends database{
 
 
     public function updateIncident($data){
-        $dateNow = date('Y-m-d h:i:s');
+        $data = $this->escapeData($data);
+        $dateNow = date('Y-m-d H:i:s');
         $query = "UPDATE ms_incident SET case_incident = '".$data['incident_type']."', blotterType_id = '".$data['blotter_type']."', status = '".$data['status']."', date_incident = '".$data['date']."', time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."', date_reported = '".$dateNow."' WHERE incident_id = '".$data['id']."' ";
         // $query = "UPDATE ms_incident SET date_incident = '".$data['date']."', time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."', date_reported = '".$dateNow."' WHERE incident_id = '".$data['id']."' ";
         $this->db->update($query);

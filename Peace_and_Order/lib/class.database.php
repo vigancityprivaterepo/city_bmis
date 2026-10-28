@@ -31,6 +31,11 @@ class database{
         return $this->_mysqli->real_escape_string(stripslashes(addslashes(str_replace("'", "", "$string"))));
     }
 
+    // Escape a value for use inside a quoted SQL string, keeping its content intact.
+    public function escape($value){
+        return $value === null ? null : $this->_mysqli->real_escape_string((string) $value);
+    }
+
     public function select($query){
         $result = $this->_mysqli->query($query);
         if($result){
