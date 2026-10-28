@@ -9,18 +9,27 @@ require('db.php');
 $status = "";
 if(isset($_POST['new']) && $_POST['new']==1)
 {
-$item = $_REQUEST['item'];
-$description = $_REQUEST['description'];
-$ucost = $_REQUEST['ucost'];
-$quantity = $_REQUEST['quantity'];
-$unit = $_REQUEST['unit'];
-$total = $_REQUEST['total'];
+$item = trim($_POST['item'] ?? '');
+$description = trim($_POST['description'] ?? '');
+$ucost = $_POST['ucost'] ?? '';
+$quantity = $_POST['quantity'] ?? '';
+$unit = trim($_POST['unit'] ?? '');
+$total = $_POST['total'] ?? '';
 
-$ins_query="insert into annual_procurement (`item`,`description`,`ucost`,`quantity`,`unit`,`total`)
- values ('$item','$description','$ucost','$quantity','$unit','$total')";
-mysqli_query($db, $ins_query) or die(mysqli_error($db));
-
-$status = "New Record Inserted Successfully.</br></br><a href='view_procurement.php'>View Inserted Record</a>";
+if ($item === '' || $description === '' || $unit === '') {
+	$status = "Item, description and unit are required.";
+} elseif (!is_numeric($ucost) || !ctype_digit((string) $quantity) || !is_numeric($total)) {
+	$status = "Unit cost and total must be numbers; quantity must be a whole number.";
+} else {
+	$stmt = mysqli_prepare($db, "INSERT INTO annual_procurement (`item`,`description`,`ucost`,`quantity`,`unit`,`total`) VALUES (?,?,?,?,?,?)");
+	mysqli_stmt_bind_param($stmt, 'ssdisd', $item, $description, $ucost, $quantity, $unit, $total);
+	if (mysqli_stmt_execute($stmt)) {
+		$status = "New Record Inserted Successfully.</br></br><a href='AnnualProcurementPlan.php'>View Inserted Record</a>";
+	} else {
+		error_log('insert_procurement: ' . mysqli_stmt_error($stmt));
+		$status = "Could not save the record. Please try again.";
+	}
+}
 }
 
 ?>

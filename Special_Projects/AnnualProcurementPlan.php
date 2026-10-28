@@ -84,18 +84,18 @@ $sel_query="Select * from annual_procurement ORDER BY id desc";
 $result = mysqli_query($db,$sel_query);
 while($row = mysqli_fetch_assoc($result)) { ?>
 <tr>
-	<td align="center"><?php echo $row["item"]; ?></td>
-	<td align="center"><?php echo $row["des"];?></td>
+	<td align="center"><?php echo htmlspecialchars($row["item"]); ?></td>
+	<td align="center"><?php echo htmlspecialchars($row["description"]); ?></td>
 	<td align="center"><?php echo $row["ucost"]; ?></td>
-	<td align="center"><?php echo $row["qty"]; ?></td>
-	<td align="center"><?php echo $row["unit"]; ?></td>
-
-
+	<td align="center"><?php echo $row["quantity"]; ?></td>
+	<td align="center"><?php echo htmlspecialchars($row["unit"]); ?></td>
+	<td align="center"><?php echo $row["total"]; ?></td>
+	</tr>
+<?php $count++; } ?>
 <?php
-  $add=mysqli_query($db,'SELECT SUM(amount) from `youth_procurement`;');
-  while($row1=mysqli_fetch_array($add))
-  {
-    $total=$row1['SUM(amount)'];
+  $add=mysqli_query($db,'SELECT SUM(total) from `annual_procurement`;');
+  $row1=mysqli_fetch_array($add);
+  $total=$row1['SUM(total)'] ?? 0;
 ?>
                                     <tr>
                                         <th width="auto">Total Projects Cost:</th>
@@ -103,13 +103,6 @@ while($row = mysqli_fetch_assoc($result)) { ?>
                                             <?php echo $total ?>
                                         </th>
                                     </tr>
-                                    <?php } ?>
-
-
-
-</thead>
-	</tr>
-<?php $count++; } ?>
 </tbody>
 </table>
 
