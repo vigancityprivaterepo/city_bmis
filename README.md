@@ -41,7 +41,14 @@ git clone https://github.com/rhalp10/BMIS.git
    ```
    The password script is safe to re-run; it skips accounts that are already hashed.
 5. Copy `.env.example` to `.env` and set your database host, port, name, user and password. Set `DB_PORT` to the port in your `my.ini` (XAMPP uses 3306 by default; some installs use 3307). All database connections read these settings, so no PHP files need editing.
-6. Open `http://localhost/BMIS-master/`.
+6. If the project is **not** at `C:\xampp\htdocs\BMIS-master`, edit the two `php_value auto_prepend_file` lines at the bottom of `.htaccess` to the absolute path of `layout/wrap.php` in your copy. That file puts every page inside the app layout (sidebar, top bar, footer); without the right path, pages show without the sidebar.
+7. Open `http://localhost/BMIS-master/`.
+
+**How the layout works**
+
+- `layout/nav.php` defines the sidebar (modules, their pages, and which roles see each module). To add or rename a page in the menu, edit `bmis_nav_modules()`; to change who sees a module, edit `bmis_role_module_keys()`.
+- `layout/wrap.php` runs before every PHP page and places the page's content inside the shell drawn by `layout/shell.php`. It leaves AJAX responses, PDF/Excel downloads, printed clearances, redirects, pages loaded in an iframe and visitors who are not logged in untouched.
+- Theme: `assets/css/bmis-shell.css` (sidebar, top bar) and `assets/css/bmis-theme.css` (Bootstrap 5 colors for redesigned pages). All libraries are bundled under `assets/vendor/` (see `assets/vendor/VERSIONS.md`), so the interface needs no internet.
 
 **Configuration (`.env`)**
 
@@ -56,11 +63,14 @@ git clone https://github.com/rhalp10/BMIS.git
 
 **Tests**
 
-With Apache and MySQL running, from the project root:
+From the project root:
 ```
-php tests/smoke.php
+php tests/nav.php     # sidebar and role rules, layout rendering (no server needed)
+php tests/wrap.php    # which responses get the layout (no server needed)
+php tests/ui.php      # layout on real pages, every sidebar link for 7 demo roles, redesigned screens
+php tests/smoke.php   # main form of each module, clearances, PDFs
 ```
-The script logs in, submits the main form of each module, checks the database rows, renders sample clearances and PDFs, and deletes the rows it created (all marked `ZZTEST`). Set `TEST_BASE_URL`, `TEST_USER` and `TEST_PASS` in `.env` if your setup differs from `http://localhost/BMIS-master` with `admin`/`admin`.
+`ui.php` and `smoke.php` need Apache and MySQL running. `smoke.php` deletes the rows it creates (all marked `ZZTEST`). Set `TEST_BASE_URL`, `TEST_USER` and `TEST_PASS` in `.env` if your setup differs from `http://localhost/BMIS-master` with `admin`/`admin`.
 
 ## Requirements
 - PHP 8.1 or newer (tested on PHP 8.5.12), with the `mysqli`, `gd` and `mbstring` extensions
@@ -85,7 +95,9 @@ Passwords are stored hashed. These logins still work after the hashing migration
 
 ----------
 # What's Included? 
-- [Bootstrap 3.3.6](https://getbootstrap.com) [[MIT](https://github.com/twbs/bootstrap/blob/main/LICENSE)]  - An open source design system for HTML, CSS, and JS.
+All front-end libraries are served from `assets/vendor/` (exact versions and sources in `assets/vendor/VERSIONS.md`).
+
+- [Bootstrap 5.3](https://getbootstrap.com) and [Bootstrap Icons](https://icons.getbootstrap.com) [[MIT](https://github.com/twbs/bootstrap/blob/main/LICENSE)] - layout and theme for the app shell and redesigned pages. Older pages still use the Bootstrap 3 copies bundled with them.
 - [FPDF](http://www.fpdf.org/) [[MIT](http://www.fpdf.org/en/FAQ.php#q1)] - An open source PHP class which allows to generate PDF files with pure PHP.
 - [chart.js](https://www.chartjs.org/) [[MIT](https://github.com/chartjs/Chart.js/blob/master/LICENSE.md)] - Chart.js is a free open-source JavaScript library for data visualization, which supports 8 chart types: bar, line, area, pie, bubble, radar, polar, and scatter.
 - [DataTables](https://datatables.net) [[MIT](https://datatables.net/license/mit)] - DataTables is a plug-in for the jQuery Javascript library. It is a highly flexible tool, built upon the foundations of progressive enhancement, that adds all of these advanced features to any HTML table.
