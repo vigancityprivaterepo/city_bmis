@@ -9,6 +9,7 @@ class PDF extends FPDF
     public $db;
     function __construct()
     {
+        parent::__construct();
         
     }
     function Header()
@@ -50,7 +51,7 @@ $display_heading = array('project_id'=>'id',
         'status'=>'Status');
 
 $result = mysqli_query($db, "SELECT * FROM youth_investment") or die("database error:". mysqli_error($connString));
-$header = mysqli_query($db, "SHOW columns FROM youth_invesment");
+$header = mysqli_query($db, "SHOW columns FROM youth_investment");
 ob_start();
 
     

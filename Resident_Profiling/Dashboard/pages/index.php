@@ -19,7 +19,7 @@ $query11111 = 0;
       $today = date('Y-m-d');
       
       $dob = $row['res_Bday'];
-         $age = $today-$dob;
+         $age = $dob ? (new DateTime($dob))->diff(new DateTime($today))->y : 0;
      
             if($age==0){
                 

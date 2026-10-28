@@ -235,11 +235,17 @@ include("dbcon.php");
     // Title
     $pdf->Cell(400,5,"",0,1,'C');
     $pdf->Cell(0,5,"Republic of the Philippines",0,1,'C');
-    $pdf->Image('TAMBO MALAKI.png',30,6,30);
-    $pdf->Image('INDANG.png',150,9,25);
-    $pdf->Cell(0,5,"Province of Cavite",0,1,'C');
-    $pdf->Cell(0,5,"Municipal of Indang",0,1,'C');
-    $pdf->Cell(0,5,"BARANGAY TAMBO MALAKI",0,0,'C');
+    // Barangay / municipality names and logos come from the database.
+    $brgyInfo = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: array('brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => '');
+    $logoResult = mysqli_query($db, "SELECT logo_Name, logo_img FROM ref_logo");
+    while ($logoResult && $logo = mysqli_fetch_assoc($logoResult)) {
+        $src = 'data://text/plain;base64,' . base64_encode($logo['logo_img']);
+        if ($logo['logo_Name'] == 'Barangay Logo') { $pdf->Image($src, 12, 10, 35, 30, 'png'); }
+        if ($logo['logo_Name'] == 'Municipal Logo') { $pdf->Image($src, 160, 10, 33, 28, 'png'); }
+    }
+    $pdf->Cell(0,5,"Province of " . ucwords(strtolower($brgyInfo['province_Name'])),0,1,'C');
+    $pdf->Cell(0,5,"Municipality of " . ucwords(strtolower($brgyInfo['citymun_Name'])),0,1,'C');
+    $pdf->Cell(0,5,"BARANGAY " . strtoupper($brgyInfo['brgy_Name']),0,0,'C');
     $pdf->Cell(0,5," ",0,0,'C');
     
     $pdf->SetFont('Arial','B',11);

@@ -232,9 +232,11 @@ include("dbcon.php");
  $pdf->Image($picngbmis, 12, 10, 35, 30, 'png');
 
  $pdf->Image($picngbmis1, 160, 10, 33, 28, 'png'); 
-    $pdf->Cell(0,5,"Province of Cavite",0,1,'C');
-    $pdf->Cell(0,5,"City of General Trias",0,1,'C');
-    $pdf->Cell(0,5,"BARANGAY PINAGTIPUNAN",0,0,'C');
+    // Barangay / municipality names come from the database.
+    $brgyInfo = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: array('brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => '');
+    $pdf->Cell(0,5,"Province of " . ucwords(strtolower($brgyInfo['province_Name'])),0,1,'C');
+    $pdf->Cell(0,5,"Municipality of " . ucwords(strtolower($brgyInfo['citymun_Name'])),0,1,'C');
+    $pdf->Cell(0,5,"BARANGAY " . strtoupper($brgyInfo['brgy_Name']),0,0,'C');
     $pdf->Cell(0,5," ",0,0,'C');
     
     $pdf->SetFont('Arial','B',11);
