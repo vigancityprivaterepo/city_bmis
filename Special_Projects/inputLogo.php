@@ -85,7 +85,7 @@ $s1="";?>
                                       echo "Please Choose File first!";}
 
                                   else{
-                                      $logo = addslashes(file_get_contents($_FILES['logo']['tmp_name']));
+                                      $logo = addslashes(bmis_upload_contents('logo'));
                                       $logo_type = $_POST['logo_type'];
                                       $sql = "UPDATE `ref_logo` SET logo_img='$logo' WHERE logo_Name='$logo_type';";
 

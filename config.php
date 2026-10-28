@@ -26,6 +26,16 @@ if (!defined('BMIS_ROOT')) {
 		return $value === false ? $default : $value;
 	}
 
+	// Contents of an uploaded file, or '' when nothing valid was uploaded.
+	// PHP 8 throws on file_get_contents('') when an optional upload is left empty.
+	function bmis_upload_contents($field) {
+		$file = $_FILES[$field] ?? null;
+		if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+			return '';
+		}
+		return file_get_contents($file['tmp_name']);
+	}
+
 	date_default_timezone_set(bmis_env('APP_TIMEZONE', 'Asia/Manila'));
 
 	define('DB_HOST', bmis_env('DB_HOST', 'localhost'));

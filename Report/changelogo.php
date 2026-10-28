@@ -47,7 +47,7 @@
          
             $name = $_FILES['myfile']['name'];
             $type = $_FILES['myfile']['type'];
-            $data = file_get_contents($_FILES['myfile']['tmp_name']);
+            $data = bmis_upload_contents('myfile');
 			if($type=="image/jpg"||$type=="image/PNG"){
 				// $stmt = $dbh->prepare("UPDATE `ref_logo` SET `logo_img` = ? WHERE `logo_ID` = '$ieto'");
 

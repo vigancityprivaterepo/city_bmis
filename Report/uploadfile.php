@@ -52,7 +52,7 @@
             $title = $_POST['title'];
             $name = $_FILES['myfile']['name'];
             $type = $_FILES['myfile']['type'];
-            $data = file_get_contents($_FILES['myfile']['tmp_name']);
+            $data = bmis_upload_contents('myfile');
             $stmt = $dbh->prepare("insert into `report_data` ( `position_ID`, `report_ID`, `reportdata_date`, `Title`, `reportdata_type`,`reportdata_use`) values( '$pID',$id, NOW(), '$title', ?, ?)");
             $stmt->bindParam(1,$type);
             $stmt->bindParam(2,$data);

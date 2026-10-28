@@ -1,4 +1,5 @@
-<!DOCTYPE>
+<?php require __DIR__ . '/../connection.php'; ?>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -166,7 +167,7 @@
           <?php
 
           if (isset($_POST['submit'])) {
-            $picpic = addslashes(file_get_contents($_FILES['picpic']['tmp_name']));
+            $picpic = addslashes(bmis_upload_contents('picpic'));
             $picss = "transient";
             $sqlpicpic = "UPDATE `temp_pic_holder` SET pic_holder='$picpic' WHERE pic_Name='$picss';";
             if (mysqli_query($db, $sqlpicpic)) {

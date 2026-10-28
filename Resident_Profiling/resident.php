@@ -272,7 +272,7 @@ if ($_SERVER["REQUEST_METHOD"]== "POST"){
 
 
 if ($_SERVER["REQUEST_METHOD"]== "POST"){
- $file = addslashes(file_get_contents($_FILES["image"]["tmp_name"]));
+ $file = addslashes(bmis_upload_contents('image'));
 }
 ?>
 
@@ -292,6 +292,11 @@ If($rid && $res_fname  && $res_lname  && $res_gender && $res_bdate && $res_civil
     
         $query=mysqli_query($db,"INSERT INTO resident_detail(res_ID,res_Img, 
 res_fName, res_mName,res_lName,suffix_ID, gender_ID, res_Bday, marital_ID,religion_ID,res_Height,res_Weight, occuStat_ID,occupation_ID,country_ID,Status) VALUES('$rid','$file','$res_fname','$res_mname','$res_lname','$res_suffix','$res_gender','$res_bdate','$res_civilstatus','$res_religion','$res_height', '$res_weight','$res_occupationstatus','$res_occupation','$res_citizenship','Active') ");
+    if (!$query) {
+        error_log('resident.php insert failed: ' . mysqli_error($db));
+        echo "<script type='text/javascript'>alert('Could not save the resident. Please check the details and try again.'); history.back();</script>";
+        exit;
+    }
     echo "<script type='text/javascript'>alert('submitted successfully!')</script>";
     
     

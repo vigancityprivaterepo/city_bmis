@@ -1,5 +1,5 @@
-
 <?php
+  require __DIR__ . '/../connection.php';
   $or = $_GET['or'];
   $ctc = $_GET['ctc'];
   $datedate = date('Y-m-d H:i:s');
@@ -202,7 +202,7 @@
           </form>
           <?php
           if (isset($_POST['submit'])) {
-            $picpic = addslashes(file_get_contents($_FILES['picpic']['tmp_name']));
+            $picpic = addslashes(bmis_upload_contents('picpic'));
             $picss = "transient";
             $sqlpicpic = "UPDATE `temp_pic_holder` SET pic_holder='$picpic' WHERE pic_Name='$picss';";
             if (mysqli_query($db, $sqlpicpic)) {
