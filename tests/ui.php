@@ -29,6 +29,10 @@ $r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", ['function' 
 check('blotter AJAX response not wrapped', shell_count($r['body']) === 0);
 $r = http('POST', "$base/Resident_Profiling/resident-export.php", ['resident' => 1], $jar);
 check('resident Excel export not wrapped', stripos($r['content_type'], 'xls') !== false && shell_count($r['body']) === 0, $r['content_type']);
+$brgyName = strtoupper(mysqli_fetch_row(mysqli_query($db, "SELECT brgy_Name FROM brgy_address_info LIMIT 1"))[0]);
+$pdfSrc = file_get_contents(BMIS_ROOT . '/Resident_Profiling/resident-export.php');
+check('resident export has no hardcoded barangay name left (Excel and PDF variants)', stripos($pdfSrc, 'CALUMPANG') === false);
+check('resident Excel export shows this barangay', strpos($r['body'], "BARANGAY $brgyName") !== false && stripos($r['body'], 'CALUMPANG') === false, substr(strip_tags($r['body']), 0, 120));
 $r = http('GET', "$base/Report/printFundOperation.php?year=" . date('Y') . '&month=1', null, $jar);
 check('PDF report still a PDF', strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 100));
 $r = http('GET', "$base/Finance/Collection.php", null, $jar, ['Sec-Fetch-Dest' => 'iframe']);
@@ -71,6 +75,20 @@ foreach ($accounts as $account) {
 		}
 	}
 	check("$account: all " . count(array_unique($links[1])) . ' sidebar links open inside the shell', !$bad, implode('; ', array_slice($bad, 0, 4)));
+	if ($account === 'admin') {
+		$externalOn = [];
+		foreach (array_unique($links[1]) as $href) {
+			$ext = external_assets(http('GET', 'http://localhost' . html_entity_decode($href), null, $aj)['body']);
+			if ($ext) {
+				$externalOn[] = html_entity_decode($href) . ': ' . $ext[0];
+			}
+		}
+		check('no sidebar page loads CSS/JS from the internet', !$externalOn, implode('; ', array_slice($externalOn, 0, 3)));
+		check('Secretary can reach Account settings (admin.php)', strpos($page, 'href="/BMIS-master/admin.php"') !== false);
+	}
+	if ($account === 'captain') {
+		check('Captain does not get the Secretary-only Account settings', strpos($page, 'admin.php"') === false);
+	}
 }
 echo "Old per-module menus removed\n";
 $oldMenus = [

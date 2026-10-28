@@ -41,7 +41,7 @@ git clone https://github.com/rhalp10/BMIS.git
    ```
    The password script is safe to re-run; it skips accounts that are already hashed.
 5. Copy `.env.example` to `.env` and set your database host, port, name, user and password. Set `DB_PORT` to the port in your `my.ini` (XAMPP uses 3306 by default; some installs use 3307). All database connections read these settings, so no PHP files need editing.
-6. If the project is **not** at `C:\xampp\htdocs\BMIS-master`, edit the two `php_value auto_prepend_file` lines at the bottom of `.htaccess` to the absolute path of `layout/wrap.php` in your copy. That file puts every page inside the app layout (sidebar, top bar, footer); without the right path, pages show without the sidebar.
+6. If the project is **not** at `C:\xampp\htdocs\BMIS-master`, change the absolute path to `layout/wrap.php` in three places: the two `php_value auto_prepend_file` lines at the bottom of `.htaccess` (Apache with mod_php, as in XAMPP) and the `auto_prepend_file` line in `.user.ini` (hosts running PHP-FPM/CGI). That file puts every page inside the app layout. **A wrong path is a fatal error on every page, including the login page.** Run `php tests/nav.php` in the deployed folder: its "Deployment" checks fail if a path is wrong.
 7. Open `http://localhost/BMIS-master/`.
 
 **How the layout works**

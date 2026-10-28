@@ -60,6 +60,8 @@ if (!function_exists('bmis_should_wrap')) {
 			'cdn.datatables.net/buttons/1.5.1/css/buttons.dataTables.min.css' => 'assets/vendor/datatables/buttons-1.5.1/buttons.dataTables.min.css',
 			'cdnjs.cloudflare.com/ajax/libs/bootstrap-datetimepicker/4.17.37/js/bootstrap-datetimepicker.min.js' => 'assets/vendor/bootstrap-datetimepicker/4.17.37/bootstrap-datetimepicker.min.js',
 			'cdnjs.cloudflare.com/ajax/libs/Chart.js/2.5.0/Chart.min.js' => 'assets/vendor/chartjs/2.5.0/Chart.min.js',
+			'cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.5.0/css/bootstrap-datepicker.css' => 'assets/vendor/bootstrap-datepicker/1.5.0/css/bootstrap-datepicker.css',
+			'cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.5.0/js/bootstrap-datepicker.js' => 'assets/vendor/bootstrap-datepicker/1.5.0/js/bootstrap-datepicker.js',
 		];
 	}
 

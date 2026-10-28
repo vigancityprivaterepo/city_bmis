@@ -19,5 +19,6 @@ Served locally so the interface works without internet. Downloaded 2026-10-28.
 | DataTables | 1.10.16 (+ Bootstrap 4 styling) | `datatables/1.10.16/*` | jsdelivr `datatables.net@1.10.16`, `datatables.net-bs4@1.10.16` | MIT |
 | DataTables Buttons | 1.5.1 | `datatables/buttons-1.5.1/buttons.dataTables.min.css` | jsdelivr `datatables.net-buttons-dt@1.5.1` | MIT |
 | bootstrap-datetimepicker | 4.17.37 | `bootstrap-datetimepicker/4.17.37/bootstrap-datetimepicker.min.js` | https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datetimepicker/4.17.37/ | MIT |
+| bootstrap-datepicker | 1.5.0 | `bootstrap-datepicker/1.5.0/css`, `js` | https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.5.0/ | Apache-2.0 |
 
 The old pages referenced these jQuery/SweetAlert/jquery.mask versions from public CDNs; `layout/wrap.php` rewrites those URLs to the copies above.

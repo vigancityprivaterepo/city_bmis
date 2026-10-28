@@ -12,7 +12,11 @@ if (!function_exists('bmis_nav_modules')) {
 		};
 		return [
 			['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'speedometer2', 'href' => 'Resident_Profiling/Dash/pages/index.php', 'items' => []],
-			['key' => 'account', 'label' => 'Account', 'icon' => 'person-gear', 'href' => 'account.php', 'items' => []],
+			['key' => 'account', 'label' => 'Account', 'icon' => 'person-gear', 'href' => 'account.php', 'items' => [
+				$item('Accounts', 'account.php'),
+				// Only the Secretary had this link in the old modules.php.
+				$item('Account settings', 'admin.php') + ['positions' => ['Barangay Secretary']],
+			]],
 			['key' => 'residents', 'label' => 'Residents', 'icon' => 'people', 'href' => 'Resident_Profiling/resident.php', 'items' => [
 				$item('Residents list', 'Resident_Profiling/resident.php'),
 			]],
@@ -119,10 +123,20 @@ if (!function_exists('bmis_nav_modules')) {
 	}
 
 	function bmis_nav_for_session(array $session) {
-		$keys = bmis_role_module_keys($session['position'] ?? '', $session['committee'] ?? '');
-		return array_values(array_filter(bmis_nav_modules(), function ($m) use ($keys) {
-			return in_array($m['key'], $keys, true);
-		}));
+		$position = $session['position'] ?? '';
+		$keys = bmis_role_module_keys($position, $session['committee'] ?? '');
+		$modules = [];
+		foreach (bmis_nav_modules() as $m) {
+			if (!in_array($m['key'], $keys, true)) {
+				continue;
+			}
+			// Items with 'positions' are shown only to those positions.
+			$m['items'] = array_values(array_filter($m['items'], function ($item) use ($position) {
+				return !isset($item['positions']) || in_array($position, $item['positions'], true);
+			}));
+			$modules[] = $m;
+		}
+		return $modules;
 	}
 
 	// First page after login: Dashboard, else Announcements, else the first visible module.

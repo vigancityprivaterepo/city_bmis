@@ -57,6 +57,16 @@ $found = bmis_nav_find('resident_profiling/RESIDENT.php');
 check('lookup is case-insensitive', ($found['module']['key'] ?? null) === 'residents');
 check('unknown path returns null', bmis_nav_find('nowhere/page.php') === null);
 
+echo "Deployment\n";
+// A wrong auto_prepend_file path is a fatal error on every page, so check it here.
+$htaccess = (string) @file_get_contents(BMIS_ROOT . '/.htaccess');
+preg_match_all('#php_value\s+auto_prepend_file\s+"?([^"\r\n]+)"?#', $htaccess, $m);
+$expected = str_replace('\\', '/', realpath(BMIS_ROOT . '/layout/wrap.php'));
+$wrong = array_filter($m[1], function ($p) use ($expected) { return strcasecmp(str_replace('\\', '/', trim($p)), $expected) !== 0; });
+check('.htaccess auto_prepend_file points at this copy of layout/wrap.php', $m[1] && !$wrong, 'expected ' . $expected . ', found ' . implode(', ', $m[1]));
+$userIni = (string) @file_get_contents(BMIS_ROOT . '/.user.ini');
+check('.user.ini sets the same prepend for PHP-FPM/CGI hosts', (bool) preg_match('#auto_prepend_file\s*=\s*"?' . preg_quote($expected, '#') . '"?#i', $userIni));
+
 echo "Shell\n";
 require_once BMIS_ROOT . '/layout/shell.php';
 $secretary = ['id' => 1, 'position' => 'Barangay Secretary', 'committee' => 'None', 'fullname' => 'Test Secretary'];
