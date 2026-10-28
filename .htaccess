@@ -12,3 +12,12 @@ RedirectMatch 404 /\.git
 <IfModule mod_php7.c>
     php_flag display_errors Off
 </IfModule>
+
+# Wrap every page in the new app shell (layout/wrap.php). auto_prepend_file
+# needs an absolute path: change it if the project lives somewhere else.
+<IfModule mod_php.c>
+    php_value auto_prepend_file "C:/xampp/htdocs/BMIS-master/layout/wrap.php"
+</IfModule>
+<IfModule mod_php7.c>
+    php_value auto_prepend_file "C:/xampp/htdocs/BMIS-master/layout/wrap.php"
+</IfModule>
