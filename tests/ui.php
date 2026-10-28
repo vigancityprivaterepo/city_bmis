@@ -94,6 +94,23 @@ foreach (['Finance/ViewClearancePurposeAmount.php', 'Health_and_Sanitation/distr
 $dash = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar)['body'];
 check('Dashboard needs no Google Charts', strpos($dash, 'gstatic.com') === false && strpos($dash, 'loader.js') === false);
 
+echo "Resident list\n";
+$r = http('GET', "$base/Resident_Profiling/resident.php", null, $jar);
+$list = $r['body'];
+check('resident list uses Bootstrap 5, not the old Bootstrap 3', strpos($list, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false && strpos($list, 'href="css/bootstrap.min.css"') === false);
+check('resident list has a search box', (bool) preg_match('#<input[^>]*id="residentSearch"#', $list));
+foreach (['All', 'Male', 'Female', 'Infant', 'Minor', 'Teen', 'Adult', 'Senior', 'Employed', 'Unemployed'] as $chip) {
+	check("filter chip: $chip", (bool) preg_match('#<label class="chip[^"]*"[^>]*>' . $chip . '</label>#', $list));
+}
+check('rows offer Issue clearance for the resident', strpos($list, "../Clearance_and_Forms/index.php?res_ID=$rid\"") !== false);
+check('Edit links use the real file name Edit.php', strpos($list, 'href="edit.php?') === false && strpos($list, 'href="Edit.php?id=') !== false);
+check('Add resident form still posts the same fields', strpos($list, 'name="res_fname"') !== false && strpos($list, 'name="insert"') !== false);
+$hw = login('healthworker', 'healthworker');
+$hwList = http('GET', "$base/Resident_Profiling/resident.php", null, $hw)['body'];
+check('roles without Clearance get no Issue clearance action', strpos($hwList, 'Clearance_and_Forms/index.php?res_ID=') === false);
+$r = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar);
+check('Issue clearance link runs the blotter check', strpos($r['body'], 'Resident is clear!') !== false);
+
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
 check('Secretary lands on the Dashboard', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");

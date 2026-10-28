@@ -6,6 +6,18 @@ $s1="";
 $s2="";
 $s3="";
 
+// Opened from the resident list ("Issue clearance"): select that resident and
+// run the same blotter check as the Verify Resident button.
+$preselected = ['id' => '', 'first' => '', 'middle' => '', 'last' => ''];
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['res_ID']) && ctype_digit((string) $_GET['res_ID'])) {
+  $pre = mysqli_fetch_assoc(mysqli_query($db, "SELECT res_ID, res_fName, res_mName, res_lName FROM resident_detail WHERE res_ID = " . (int) $_GET['res_ID']));
+  if ($pre) {
+    $preselected = ['id' => $pre['res_ID'], 'first' => $pre['res_fName'], 'middle' => $pre['res_mName'], 'last' => $pre['res_lName']];
+    $_POST['a1'] = $pre['res_ID'];
+    $_POST['verify_Res'] = 1;
+  }
+}
+
 if (isset($_POST['verify_Res'])){
   $var_id = $_POST['a1'];
   if(empty($var_id)){
@@ -205,10 +217,10 @@ else{
 
                               <div class="resu">
                                 <form action="index.php" method="post">
-                                <input type="hidden" id="a1" readonly="readonly" name="a1">
-                                First Name  <input class="form-control" id="a2" readonly="readonly" name="a2"><br><br>
-                                Middle Name  <input class="form-control" id="a3" readonly="readonly" name="a3"><br><br>
-                                Last Name  <input class="form-control" id="a4" readonly="readonly" name="a4"><br><br>
+                                <input type="hidden" id="a1" readonly="readonly" name="a1" value="<?php echo htmlspecialchars($preselected['id']); ?>">
+                                First Name  <input class="form-control" id="a2" readonly="readonly" name="a2" value="<?php echo htmlspecialchars($preselected['first']); ?>"><br><br>
+                                Middle Name  <input class="form-control" id="a3" readonly="readonly" name="a3" value="<?php echo htmlspecialchars($preselected['middle']); ?>"><br><br>
+                                Last Name  <input class="form-control" id="a4" readonly="readonly" name="a4" value="<?php echo htmlspecialchars($preselected['last']); ?>"><br><br>
                                   <label>Select&nbsp;Clearance/Forms</label><select class="form-control" id="sel1" name="forms">
                                     <option><li></li></option>
                                           <?php

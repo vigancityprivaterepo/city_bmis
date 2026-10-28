@@ -326,37 +326,50 @@ res_fName, res_mName,res_lName,suffix_ID, gender_ID, res_Bday, marital_ID,religi
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Management Information System</title>
+    <title>Residents</title>
 
-    <link href="css/bootstrap.min.css" rel="stylesheet">
-    <link href="css/css/mis.css" rel="stylesheet">
-      <link href="vendor/css/dataTables.bootstrap.min.css" rel="stylesheet">
-      
-      
-      
+    <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../assets/css/bmis-theme.css" rel="stylesheet">
+    <script src="../assets/vendor/jquery/jquery-3.3.1.min.js"></script>
       </head>
-  <body style="font-family: calibri; font-size: 18px; ">
-
-<br>
-<br>
-<br>
- <div class="container">
-<?php 
-if ($_SESSION['position']=='Barangay Secretary')
-echo'
-<button type="button" class="btn btn-primary col-lg-offset-10" data-toggle="modal" data-target="#myModal"   >Add resident
-  <span class="glyphicon glyphicon-plus" aria-hidden="true"></span>
-</button>';?>
-    </div><br>
-   
+  <body>
+<?php
+require_once __DIR__ . '/../layout/nav.php';
+$canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['position'] ?? '', $_SESSION['committee'] ?? ''), true);
+?>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <p class="text-secondary mb-0">Active residents of the barangay. Search by name, purok or status, or narrow the list with a filter.</p>
+  <div class="d-flex gap-2">
+    <div class="dropdown">
+      <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download" aria-hidden="true"></i> Export</button>
+      <form class="dropdown-menu dropdown-menu-end p-1" method="post" action="resident-export.php" target="_blank">
+        <button class="dropdown-item" type="submit" name="resident">All residents (Excel)</button>
+        <button class="dropdown-item" type="submit" name="male">Male (Excel)</button>
+        <button class="dropdown-item" type="submit" name="female">Female (Excel)</button>
+        <button class="dropdown-item" type="submit" name="Infant">Infants (Excel)</button>
+        <button class="dropdown-item" type="submit" name="Minor">Minors (Excel)</button>
+        <button class="dropdown-item" type="submit" name="Teen">Teens (Excel)</button>
+        <button class="dropdown-item" type="submit" name="Adult">Adults (Excel)</button>
+        <button class="dropdown-item" type="submit" name="Senior">Senior citizens (Excel)</button>
+        <button class="dropdown-item" type="submit" name="employed">Employed (Excel)</button>
+        <button class="dropdown-item" type="submit" name="unemployed">Unemployed (Excel)</button>
+        <button class="dropdown-item" type="submit" name="death">Deceased (Excel)</button>
+      </form>
+    </div>
+<?php if ($_SESSION['position']=='Barangay Secretary') { ?>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add resident</button>
+<?php } ?>
+  </div>
+</div>
 
 <!-- Modal -->
-<div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
-  <div class="modal-dialog" style="width:800px;" role="document">
+<div class="modal fade" id="myModal" tabindex="-1" aria-labelledby="myModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-        <h4 class="modal-title" id="myModalLabel" style="text-align: center; font-style: normal;font-size: 18px;font-family: Verdana">RESIDENT INFORMATION</h4>
+        <h4 class="modal-title h5" id="myModalLabel">New resident</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
  
       <form method ="POST" enctype="multipart/form-data" action="<?php htmlspecialchars("PHP_SELF");?>" >
@@ -368,8 +381,6 @@ echo'
 
       <h4 style="text-align: center; font-style: normal;font-size: 18px;font-family: Verdana">PERSONAL INFORMATION</h4>
       <br>     
-<script type="text/javascript" src="//code.jquery.com/jquery-1.10.2.min.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.2/jquery.min.js"></script>
 <style type="text/css">
 .thumb-image{
  float:left;width:250px;height: 200px;
@@ -784,60 +795,78 @@ div.upload input {
 </div>
 
 
-<br>
- <br> <?php  
-        
-         $query ="SELECT rd.res_ID , rd.res_fName , rd.res_mName , rd.res_lName , sfx.suffix, rd.res_Bday , rms.marital_Name, rg.gender_Name, rr.religion_Name, rc.country_nationality, rc.country_citizenship, ro.occupation_Name, ros.occuStat_Name, rd.res_Date_Record FROM resident_detail rd LEFT JOIN ref_suffixname sfx ON rd.suffix_ID = sfx.suffix_ID LEFT JOIN ref_marital_status rms ON rd.marital_ID = rms.marital_ID LEFT JOIN ref_gender rg ON rd.gender_ID = rg.gender_ID LEFT JOIN ref_religion rr ON rd.religion_ID = rr.religion_ID LEFT JOIN ref_occupation ro ON rd.occupation_ID = ro.occupation_ID LEFT JOIN ref_occupation_status ros ON rd.occuStat_ID = ros.occuStat_ID LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID where rd.res_ID NOT IN (Select res_ID from resident_death) && rd.Status='Active'";  
-         $result = mysqli_query($db, $query);  
-         ?>  
-      <div class="container">
-         <div class="table-responsive">
-            <table class="table table-bordered" id="mytable">
-               <thead>
-                  <tr>
-                     <th scope="col-2">Name</th>
-                     <th scope="col">Sex</th>
-                     <th scope="col">Citizenship</th>
-                     <th scope="col">Religion</th>
-                     <th scope="col">Civil Status</th>
-                     <th scope="col">Action</th>
-                  </tr>
-               </thead>
-               <?php  
-                  while($row = mysqli_fetch_array($result))  
-                       {  
-                          ?> 
-               <tr>
-             
-                  <td><?php echo $row["res_lName"].", "?> <?php echo $row["res_fName"]?> <?php echo"( ". $row["res_mName"]." )"?> <?php echo $row["suffix"]?></td>
-                  <td><?php echo $row["gender_Name"]?></td> 
-                  <td><?php echo $row["country_citizenship"]?></td>
-                  <td><?php echo $row["religion_Name"]?></td>
-                  <td><?php echo $row["marital_Name"]?></td>
-                  <td>
-                     <div class="btn-group">
-                        <a href="profile-final.php?id=<?php echo $row['res_ID'] ?>" class="btn btn-primary btn-xs">View</a>
-                       <?php if($_SESSION['position']!="Barangay Captain"){ echo '<a href="edit.php?id='.$row['res_ID'].'" class="btn btn-info btn-xs">Edit</a>';} ?> 
-                     </div>
-                  </td>
-               </tr>
-               <?php
-                  }
-                  ?>  
-               <tfoot>
-                  <tr>
-                     <th scope="col-2">Name</th>
-                     <th scope="col">Sex</th>
-                     <th scope="col">Citizenship</th>
-                     <th scope="col">Religion</th>
-                     <th scope="col">Status</th>
-                     <th scope="col">Action</th>
-                  </tr>
-               </tfoot>
-            </table>
-         </div>
+<?php
+         // Active, living residents with what the list, search and filter chips need.
+         $query = "SELECT rd.res_ID, rd.res_fName, rd.res_mName, rd.res_lName, sfx.suffix, rd.res_Bday, rms.marital_Name, rg.gender_Name,
+                     ros.occuStat_Name, rp.purok_Name, TIMESTAMPDIFF(YEAR, rd.res_Bday, CURDATE()) AS age
+                   FROM resident_detail rd
+                   LEFT JOIN ref_suffixname sfx ON rd.suffix_ID = sfx.suffix_ID
+                   LEFT JOIN ref_marital_status rms ON rd.marital_ID = rms.marital_ID
+                   LEFT JOIN ref_gender rg ON rd.gender_ID = rg.gender_ID
+                   LEFT JOIN ref_occupation_status ros ON rd.occuStat_ID = ros.occuStat_ID
+                   LEFT JOIN resident_address ra ON ra.res_ID = rd.res_ID
+                   LEFT JOIN ref_purok rp ON rp.purok_ID = ra.purok_ID
+                   WHERE rd.res_ID NOT IN (SELECT res_ID FROM resident_death) AND rd.Status = 'Active'
+                   ORDER BY rd.res_lName, rd.res_fName";
+         $result = mysqli_query($db, $query);
+         $e = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
+?>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <div class="input-group" style="max-width: 360px;">
+        <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+        <input type="search" class="form-control" id="residentSearch" placeholder="Search name, purok, status…" aria-label="Search residents">
       </div>
-      <div class="clearfix"></div>
+      <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter residents">
+<?php foreach (['all' => 'All', 'male' => 'Male', 'female' => 'Female', 'infant' => 'Infant', 'minor' => 'Minor', 'teen' => 'Teen', 'adult' => 'Adult', 'senior' => 'Senior', 'employed' => 'Employed', 'unemployed' => 'Unemployed'] as $key => $label) { ?>
+        <input type="radio" class="btn-check" name="residentFilter" id="filter-<?php echo $key; ?>" value="<?php echo $key; ?>"<?php echo $key === 'all' ? ' checked' : ''; ?>>
+        <label class="chip" for="filter-<?php echo $key; ?>"><?php echo $label; ?></label>
+<?php } ?>
+      </div>
+      <span class="ms-auto text-secondary small" id="residentCount" aria-live="polite"></span>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="mytable">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Sex</th>
+            <th scope="col">Age</th>
+            <th scope="col">Purok</th>
+            <th scope="col">Civil status</th>
+            <th scope="col" class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+<?php while ($row = mysqli_fetch_array($result)) {
+          $status = (string) $row['occuStat_Name'];
+          $employment = stripos($status, 'Unemployed') === 0 ? 'unemployed' : ((stripos($status, 'Employed') === 0 || stripos($status, 'Overseas') === 0) ? 'employed' : '');
+          $name = $row['res_lName'] . ', ' . $row['res_fName'] . ($row['res_mName'] !== '' ? ' ' . $row['res_mName'] : '') . ($row['suffix'] && $row['suffix'] !== 'N/A' ? ' ' . $row['suffix'] : '');
+?>
+          <tr data-sex="<?php echo $e(strtolower($row['gender_Name'])); ?>" data-age="<?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?>" data-employment="<?php echo $employment; ?>">
+            <td class="fw-semibold"><?php echo $e($name); ?></td>
+            <td><?php echo $e($row['gender_Name']); ?></td>
+            <td><?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?></td>
+            <td><?php echo $e($row['purok_Name']); ?></td>
+            <td><?php echo $e($row['marital_Name']); ?></td>
+            <td class="text-end text-nowrap">
+              <a href="profile-final.php?id=<?php echo (int) $row['res_ID']; ?>" class="btn btn-sm btn-outline-primary">View</a>
+<?php if ($_SESSION['position'] != "Barangay Captain") { ?>
+              <a href="Edit.php?id=<?php echo (int) $row['res_ID']; ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+<?php } ?>
+<?php if ($canIssueClearance) { ?>
+              <a href="../Clearance_and_Forms/index.php?res_ID=<?php echo (int) $row['res_ID']; ?>" class="btn btn-sm btn-primary">Issue clearance</a>
+<?php } ?>
+            </td>
+          </tr>
+<?php } ?>
+        </tbody>
+      </table>
+      <p class="text-secondary text-center py-4 mb-0 d-none" id="residentEmpty">No residents match this search.</p>
+    </div>
+  </div>
+</div>
           <br>
 <br>
 
@@ -868,14 +897,53 @@ function getAge(){
 
 </script>
   
-<script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
-   <script src="jquery/jquery-3.3.1.min.js"></script>
-    <script src="js/bootstrap.min.js"></script>
-    <script src="vendor/js/jquery.dataTables.min.js"></script>  
-     <script src="vendor/js/dataTables.bootstrap.min.js"></script>
-       <script>$(document).ready(function() {
-    var table = $('#mytable').removeAttr('width').DataTable();
-} );</script>
+<script src="../assets/vendor/sweetalert/sweetalert.min.js"></script>
+<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+// Resident list: free-text search plus one filter chip (same age and
+// employment groups as the Excel exports in resident-export.php).
+(function () {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#mytable tbody tr'));
+  var search = document.getElementById('residentSearch');
+  var count = document.getElementById('residentCount');
+  var empty = document.getElementById('residentEmpty');
+  var groups = {
+    all: function () { return true; },
+    male: function (r) { return r.dataset.sex === 'male'; },
+    female: function (r) { return r.dataset.sex === 'female'; },
+    infant: function (r) { return inAge(r, 0, 1); },
+    minor: function (r) { return inAge(r, 1, 17); },
+    teen: function (r) { return inAge(r, 13, 19); },
+    adult: function (r) { return inAge(r, 20, 59); },
+    senior: function (r) { return inAge(r, 60, 100); },
+    employed: function (r) { return r.dataset.employment === 'employed'; },
+    unemployed: function (r) { return r.dataset.employment === 'unemployed'; }
+  };
+  function inAge(r, min, max) {
+    if (r.dataset.age === '') return false;
+    var age = Number(r.dataset.age);
+    return age >= min && age <= max;
+  }
+  function apply() {
+    var term = search.value.trim().toLowerCase();
+    var checked = document.querySelector('input[name="residentFilter"]:checked');
+    var test = groups[checked ? checked.value : 'all'];
+    var shown = 0;
+    rows.forEach(function (r) {
+      var show = test(r) && (term === '' || r.textContent.toLowerCase().indexOf(term) !== -1);
+      r.hidden = !show;
+      if (show) shown++;
+    });
+    count.textContent = shown + ' of ' + rows.length + ' residents';
+    empty.classList.toggle('d-none', shown !== 0);
+  }
+  search.addEventListener('input', apply);
+  document.querySelectorAll('input[name="residentFilter"]').forEach(function (el) {
+    el.addEventListener('change', apply);
+  });
+  apply();
+})();
+</script>
       
       <script type="text/javascript">
    var uploadField = document.getElementById("image");
