@@ -1,34 +1,12 @@
 <?php
+// After login: send the user to their first page inside the app shell.
+// (This used to be a frameset with modules.php as the menu frame.)
+session_start();
+require __DIR__ . '/layout/nav.php';
 
-session_start(); 
-include('db.php');
-
- 	if (isset($_SESSION['id'])) {
- 	}
- 	else{
-
- 		header('location:index.php');
- 	}
-?>
-
-<html>
-<title>Admin Panel</title>
-<link rel="shortcut icon" href="indang logo.png">
-
-<Style>
-body {
-	background-color: white;
+if (!isset($_SESSION['id'])) {
+	header('Location: index.php');
+	exit;
 }
-</style>
-<head>
-<frameset rows="80%,5.5%" frameborder="0">
-<!-- <frame src="header.php" noresize="noresize"> -->
-
-<frameset cols="20%,80%">
-<frame src="modules.php" name="FraLink">
-<frame src="Communication/dashboard.php" name="FraDisplay">
-</frameset>
-<frame src="footer.php" name="FraDisplay">
-
-</frameset>
-</head></html>
+header('Location: ' . bmis_landing_href($_SESSION));
+exit;

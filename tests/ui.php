@@ -47,4 +47,24 @@ mysqli_query($db, "DELETE FROM form_release WHERE release_ID > $lastRelease AND 
 $r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'T', 'crc' => 'T', 'labuleh' => 1], $jar);
 check('clearance routing redirect still sent', strpos($r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");
 
+echo "Landing page and login\n";
+$r = http('GET', "$base/home.php", null, $jar);
+check('Secretary lands on the Dashboard', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");
+check('home.php has no frameset', stripos($r['body'], '<frameset') === false);
+$sk = login('Chairman', 'Chairman');
+$r = http('GET', "$base/home.php", null, $sk);
+check('SK Chairman lands on Announcements', str_ends_with($r['redirect'], '/Communication/index.php'), "redirect: {$r['redirect']}");
+$none = login('Sports', 'Sports');
+$r = http('GET', "$base/home.php", null, $none);
+check('account with no modules lands on Account', str_ends_with($r['redirect'], '/account.php'), "redirect: {$r['redirect']}");
+$r = http('GET', "$base/modules.php", null, $jar);
+check('old modules.php frame redirects to home.php', str_ends_with($r['redirect'], '/home.php'), "redirect: {$r['redirect']}");
+$r = http('GET', "$base/home.php", null, tempnam(sys_get_temp_dir(), 'bmis'));
+check('home.php sends anonymous visitors to login', str_ends_with($r['redirect'], '/index.php'), "redirect: {$r['redirect']}");
+$r = http('GET', "$base/index.php", null, tempnam(sys_get_temp_dir(), 'bmis'));
+foreach (['name="username"', 'name="password"', 'name="submit"', '>BMIS<', 'bmis-theme.css'] as $needle) {
+	check("login page contains $needle", strpos($r['body'], $needle) !== false);
+}
+check('login page loads no external CSS/JS', !external_assets($r['body']));
+
 exit(test_summary());

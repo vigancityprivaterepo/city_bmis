@@ -119,6 +119,15 @@ if (!function_exists('bmis_nav_modules')) {
 		}));
 	}
 
+	// First page after login: Dashboard, else Announcements, else the first visible module.
+	function bmis_landing_href(array $session) {
+		$modules = [];
+		foreach (bmis_nav_for_session($session) as $m) {
+			$modules[$m['key']] = $m['href'];
+		}
+		return $modules['dashboard'] ?? $modules['announcements'] ?? reset($modules) ?: 'account.php';
+	}
+
 	function bmis_nav_normalize($path) {
 		return strtolower(ltrim(str_replace('\\', '/', $path), '/'));
 	}

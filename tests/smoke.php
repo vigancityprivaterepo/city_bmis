@@ -63,8 +63,8 @@ $r = http('POST', "$base/index.php", ['username' => "$user' OR '1'='1", 'passwor
 check('SQL injection in username is rejected', strpos($r['body'], 'Welcome') === false);
 $r = http('POST', "$base/index.php", ['username' => $user, 'password' => $pass, 'submit' => 1], $jar);
 check('valid login succeeds', strpos($r['body'], 'Welcome') !== false);
-$r = http('GET', "$base/modules.php", null, $jar);
-check('module menu loads after login', strpos($r['body'], 'Resident_Profiling') !== false);
+$r = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar);
+check('sidebar menu loads after login', strpos($r['body'], 'id="bmis-sidebar"') !== false && strpos($r['body'], 'Resident_Profiling/resident.php') !== false);
 
 echo "Forms\n";
 form_case('Resident Profiling: add resident without photo', 'Resident_Profiling/resident.php', [
