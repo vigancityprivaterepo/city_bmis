@@ -148,7 +148,7 @@ session_start();
 	$connectsabmis = $db;
 	$sqlngbmis = "SELECT * FROM report_attendance WHERE attendance_id = 0";  
 
-	$select = mysqli_query($dbsabmis, $sqlngbmis); 
+	$select = mysqli_query($connectsabmis, $sqlngbmis); 
 
 	 while ($row = mysqli_fetch_array($select)) 
 {

@@ -1,5 +1,5 @@
 <?php
-include 'connection.php';
+include 'db.php';
 $s1="";?>
 <!DOCTYPE>
 <html>

@@ -4,7 +4,8 @@
     <?php
 include('connections.php');
     
-   $user_id = $_REQUEST["id"];
+   if (!isset($_REQUEST["id"]) || !ctype_digit((string) $_REQUEST["id"])) { header("Location: resident.php"); exit; }
+   $user_id = (int) $_REQUEST["id"];
 
     $db_mother_ID= $db_father_ID="";
 ?>

@@ -1,5 +1,9 @@
 <?php
 session_start();
+if (!isset($_POST['fyear'], $_POST['fmonth']) || !ctype_digit($_POST['fyear']) || !ctype_digit($_POST['fmonth']) || $_POST['fmonth'] < 1 || $_POST['fmonth'] > 12) {
+	header('Location: cvalid.php');
+	exit;
+}
 $fy = $_POST['fyear'];
  $fm = $_POST['fmonth'];
  $d= cal_days_in_month(CAL_GREGORIAN, $fm, $fy);

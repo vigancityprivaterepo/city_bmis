@@ -26,6 +26,8 @@ if (!defined('BMIS_ROOT')) {
 		return $value === false ? $default : $value;
 	}
 
+	date_default_timezone_set(bmis_env('APP_TIMEZONE', 'Asia/Manila'));
+
 	define('DB_HOST', bmis_env('DB_HOST', 'localhost'));
 	define('DB_PORT', (int) bmis_env('DB_PORT', 3306));
 	define('DB_NAME', bmis_env('DB_NAME', 'bmis_db'));
