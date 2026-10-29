@@ -153,7 +153,7 @@ $settings(['action' => 'save', 'type' => 'ZZTEST Permit', 'purpose' => 'ZZTEST P
 check('duplicate purpose is refused', count_rows("SELECT COUNT(*) FROM finance_clearance_set WHERE clearance_id = $typeId") === 1);
 $settings(['action' => 'save', 'type' => 'ZZTEST Permit', 'purpose' => 'ZZTEST Edited', 'amount' => '90', 'purpose_id' => (string) $purposeId]);
 check('purpose and amount can be edited', count_rows("SELECT COUNT(*) FROM finance_clearance_set WHERE purpose_id = $purposeId AND purpose = 'ZZTEST Edited' AND price = 90") === 1);
-$settings(['action' => 'rename_type', 'type_id' => (string) $typeId, 'name' => 'ZZTEST Renamed']);
+$settings(['action' => 'rename_type', 'type_id' => (string) $typeId, 'type' => 'ZZTEST Renamed']);
 check('custom type can be renamed', count_rows("SELECT COUNT(*) FROM finance_clearance_list WHERE clearance_id = $typeId AND clearance_form = 'ZZTEST Renamed'") === 1);
 $builtIn = count_rows("SELECT clearance_id FROM finance_clearance_list WHERE clearance_form = 'Barangay Clearance'");
 $settings(['action' => 'delete_type', 'type_id' => (string) $builtIn]);

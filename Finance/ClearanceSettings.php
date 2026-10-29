@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             if ($purpose === '') {
-                $msg = $existing ? "\"$type\" already exists." : "Added \"$type\".";
+                [$ok, $msg] = $existing ? [false, "\"$type\" already exists."] : [true, "Added \"$type\"."];
             } else {
                 $amount = (int) $amountRaw;
                 $dupe = one_row($db, 'SELECT purpose_id FROM finance_clearance_set WHERE clearance_id = ? AND purpose = ? AND purpose_id <> ?', 'isi', $typeId, $purpose, $purposeId);
@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (is_built_in($row['clearance_form'])) {
             [$ok, $msg] = [false, "\"{$row['clearance_form']}\" has a printable template, so it cannot be renamed or deleted."];
         } elseif ($action === 'rename_type') {
-            $name = clean_name($_POST['name'] ?? '');
+            $name = clean_name($_POST['type'] ?? '');
             if ($name === '' || strlen($name) > 100) {
                 [$ok, $msg] = [false, 'Enter the new name (up to 100 characters).'];
             } elseif (one_row($db, 'SELECT 1 FROM finance_clearance_list WHERE clearance_form = ? AND clearance_id <> ?', 'si', $name, $id)) {
@@ -141,12 +141,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $_SESSION['clearance_settings_flash'] = [$ok, $msg];
+    // Reopen the popup with what was typed when a save or rename fails.
+    if (!$ok && in_array($action, ['save', 'rename_type'], true)) {
+        $_SESSION['clearance_settings_old'] = array_intersect_key($_POST, array_flip(['action', 'mode', 'type', 'purpose', 'amount', 'purpose_id', 'type_id']));
+    }
     header('Location: ClearanceSettings.php');
     exit;
 }
 
 $flash = $_SESSION['clearance_settings_flash'] ?? null;
-unset($_SESSION['clearance_settings_flash']);
+$old = $_SESSION['clearance_settings_old'] ?? null;
+unset($_SESSION['clearance_settings_flash'], $_SESSION['clearance_settings_old']);
 
 $types = [];
 $res = $db->query('SELECT l.clearance_id, l.clearance_form, (SELECT COUNT(*) FROM form_release r WHERE r.form_ID = l.clearance_id) AS logs
@@ -162,6 +167,15 @@ while ($row = $res->fetch_assoc()) {
         $types[$row['clearance_id']]['purposes'][] = $row;
     }
 }
+
+// After a failed save or rename the popup reopens with the error inside it.
+$reopen = null;
+if ($old && $flash && !$flash[0]) {
+    $reopen = [
+        'mode' => in_array($old['mode'] ?? '', ['type', 'purpose', 'edit', 'rename'], true) ? $old['mode'] : 'type',
+        'values' => array_map('strval', array_intersect_key($old, array_flip(['type', 'purpose', 'amount', 'purpose_id', 'type_id']))),
+    ];
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -174,152 +188,203 @@ while ($row = $res->fetch_assoc()) {
     <link rel="stylesheet" href="../assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/bmis-theme.css'); ?>">
 </head>
 <body>
-<?php if ($flash && $flash[1] !== '') { ?>
+<?php if ($flash && $flash[1] !== '' && !$reopen) { ?>
     <div class="alert <?php echo $flash[0] ? 'alert-success' : 'alert-danger'; ?>" role="<?php echo $flash[0] ? 'status' : 'alert'; ?>"><?php echo e($flash[1]); ?></div>
 <?php } ?>
 
-    <div class="row g-3">
-        <div class="col-lg-4">
-            <form method="post" class="card shadow-sm" id="settingsForm">
-                <div class="card-header" id="formTitle">Add clearance or purpose</div>
-                <div class="card-body">
+    <div class="card shadow-sm">
+        <div class="card-header d-flex align-items-center justify-content-between gap-2">
+            <span>Clearance types, purposes and amounts</span>
+            <button class="btn btn-primary btn-sm js-add-type" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add clearance type</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Purpose</th><th class="text-end">Amount</th><th class="text-end">Actions</th></tr></thead>
+<?php foreach ($types as $t) { $builtIn = is_built_in($t['clearance_form']); ?>
+                <tbody>
+                    <tr class="table-light">
+                        <th colspan="2">
+                            <?php echo e($t['clearance_form']); ?>
+<?php if ($builtIn) { ?>
+                            <span class="badge text-bg-light border fw-normal ms-1" title="Has a printable template">Template</span>
+<?php } ?>
+                        </th>
+                        <td class="text-end text-nowrap">
+                            <button class="btn btn-sm btn-outline-primary js-add" type="button" data-type="<?php echo e($t['clearance_form']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Purpose</button>
+<?php if (!$builtIn) { ?>
+                            <button class="btn btn-sm btn-outline-secondary js-rename" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>">Rename</button>
+                            <button class="btn btn-sm btn-outline-danger js-delete-type" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>" data-count="<?php echo count($t['purposes']); ?>" data-logs="<?php echo (int) $t['logs']; ?>" aria-label="Delete <?php echo e($t['clearance_form']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
+<?php } ?>
+                        </td>
+                    </tr>
+<?php if (!$t['purposes']) { ?>
+                    <tr><td colspan="3" class="text-secondary ps-4">No purposes yet.</td></tr>
+<?php } ?>
+<?php foreach ($t['purposes'] as $p) { ?>
+                    <tr>
+                        <td class="ps-4"><?php echo e($p['purpose']); ?></td>
+                        <td class="text-end">₱<?php echo number_format($p['price'], 2); ?></td>
+                        <td class="text-end text-nowrap">
+                            <button class="btn btn-sm btn-outline-primary js-edit" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-type="<?php echo e($t['clearance_form']); ?>" data-purpose="<?php echo e($p['purpose']); ?>" data-amount="<?php echo (int) $p['price']; ?>">Edit</button>
+                            <button class="btn btn-sm btn-outline-danger js-delete-purpose" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-name="<?php echo e($p['purpose']); ?>" data-logs="<?php echo (int) $p['logs']; ?>" aria-label="Delete <?php echo e($p['purpose']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+<?php } ?>
+                </tbody>
+<?php } ?>
+            </table>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" class="modal-content" id="editForm">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="editTitle">Add clearance type</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<?php if ($reopen) { ?>
+                    <div class="alert alert-danger" role="alert"><?php echo e($flash[1]); ?></div>
+<?php } ?>
                     <input type="hidden" name="token" value="<?php echo e($token); ?>">
                     <input type="hidden" name="action" value="save">
-                    <input type="hidden" name="purpose_id" id="purposeId" value="0">
+                    <input type="hidden" name="mode" value="type">
+                    <input type="hidden" name="purpose_id" value="0">
+                    <input type="hidden" name="type_id" value="0">
                     <div class="mb-3">
-                        <label class="form-label required" for="type">Clearance type</label>
-                        <input class="form-control" id="type" name="type" list="typeList" maxlength="100" required autocomplete="off" placeholder="Choose or type a new one">
+                        <label class="form-label required" for="type" id="typeLabel">Clearance type</label>
+                        <input class="form-control" id="type" name="type" list="typeList" maxlength="100" required autocomplete="off">
                         <datalist id="typeList">
 <?php foreach ($types as $t) { ?>
                             <option value="<?php echo e($t['clearance_form']); ?>">
 <?php } ?>
                         </datalist>
-                        <div class="form-text">A new name adds a new clearance type.</div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="purpose">Purpose</label>
-                        <input class="form-control" id="purpose" name="purpose" maxlength="100" placeholder="For example: Scholarship">
+                    <div class="row g-2 js-purpose-fields">
+                        <div class="col-sm-8">
+                            <label class="form-label required" for="purpose">Purpose</label>
+                            <input class="form-control" id="purpose" name="purpose" maxlength="100" placeholder="For example: Scholarship">
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label required" for="amount">Amount (₱)</label>
+                            <input class="form-control text-end" id="amount" name="amount" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="amount">Amount (₱)</label>
-                        <input class="form-control text-end" id="amount" name="amount" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
-                        <div class="form-text">Needed when you enter a purpose.</div>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <button class="btn btn-primary" type="submit" id="saveBtn"><i class="bi bi-check-lg" aria-hidden="true"></i> <span>Add</span></button>
-                        <button class="btn btn-outline-secondary d-none" type="button" id="cancelEdit">Cancel</button>
-                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveBtn">Add</button>
                 </div>
             </form>
         </div>
+    </div>
 
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header">Clearance types, purposes and amounts</div>
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead><tr><th>Purpose</th><th class="text-end">Amount</th><th class="text-end">Actions</th></tr></thead>
-<?php foreach ($types as $t) { $builtIn = is_built_in($t['clearance_form']); ?>
-                        <tbody>
-                            <tr class="table-light">
-                                <th colspan="2">
-                                    <?php echo e($t['clearance_form']); ?>
-<?php if ($builtIn) { ?>
-                                    <span class="badge text-bg-light border fw-normal ms-1" title="Has a printable template">Template</span>
-<?php } ?>
-                                </th>
-                                <td class="text-end text-nowrap">
-                                    <button class="btn btn-sm btn-outline-primary js-add" type="button" data-type="<?php echo e($t['clearance_form']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Purpose</button>
-<?php if (!$builtIn) { ?>
-                                    <button class="btn btn-sm btn-outline-secondary js-rename" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>">Rename</button>
-                                    <button class="btn btn-sm btn-outline-danger js-delete-type" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>" data-count="<?php echo count($t['purposes']); ?>" data-logs="<?php echo (int) $t['logs']; ?>" aria-label="Delete <?php echo e($t['clearance_form']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
-<?php } ?>
-                                </td>
-                            </tr>
-<?php if (!$t['purposes']) { ?>
-                            <tr><td colspan="3" class="text-secondary ps-4">No purposes yet.</td></tr>
-<?php } ?>
-<?php foreach ($t['purposes'] as $p) { ?>
-                            <tr>
-                                <td class="ps-4"><?php echo e($p['purpose']); ?></td>
-                                <td class="text-end">₱<?php echo number_format($p['price'], 2); ?></td>
-                                <td class="text-end text-nowrap">
-                                    <button class="btn btn-sm btn-outline-primary js-edit" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-type="<?php echo e($t['clearance_form']); ?>" data-purpose="<?php echo e($p['purpose']); ?>" data-amount="<?php echo (int) $p['price']; ?>">Edit</button>
-                                    <button class="btn btn-sm btn-outline-danger js-delete-purpose" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-name="<?php echo e($p['purpose']); ?>" data-logs="<?php echo (int) $p['logs']; ?>" aria-label="Delete <?php echo e($p['purpose']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
-                                </td>
-                            </tr>
-<?php } ?>
-                        </tbody>
-<?php } ?>
-                    </table>
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" class="modal-content" id="confirmForm">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="confirmTitle">Delete</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-            </div>
+                <div class="modal-body">
+                    <input type="hidden" name="token" value="<?php echo e($token); ?>">
+                    <input type="hidden" name="action">
+                    <input type="hidden" name="purpose_id">
+                    <input type="hidden" name="type_id">
+                    <p class="mb-0" id="confirmText"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="confirmCancel">Cancel</button>
+                    <button type="submit" class="btn btn-danger" id="confirmBtn"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                </div>
+            </form>
         </div>
     </div>
 
-    <form method="post" id="actionForm" class="d-none">
-        <input type="hidden" name="token" value="<?php echo e($token); ?>">
-        <input type="hidden" name="action">
-        <input type="hidden" name="purpose_id">
-        <input type="hidden" name="type_id">
-        <input type="hidden" name="name">
-    </form>
-
+<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script>
 (function () {
-    var form = document.getElementById('settingsForm');
-    var title = document.getElementById('formTitle');
-    var saveLabel = document.querySelector('#saveBtn span');
-    var cancel = document.getElementById('cancelEdit');
-    var action = document.getElementById('actionForm');
+    var editEl = document.getElementById('editModal');
+    var form = document.getElementById('editForm');
+    var editModal = new bootstrap.Modal(editEl);
+    var purposeFields = form.querySelector('.js-purpose-fields');
+    var cform = document.getElementById('confirmForm');
+    var confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
 
-    function fill(id, type, purpose, amount) {
-        form.purpose_id.value = id;
-        form.type.value = type;
-        form.purpose.value = purpose;
-        form.amount.value = amount;
-        var editing = id !== '0';
-        title.textContent = editing ? 'Edit purpose' : 'Add clearance or purpose';
-        saveLabel.textContent = editing ? 'Save changes' : 'Add';
-        cancel.classList.toggle('d-none', !editing);
-        form.purpose.required = editing;
-        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        (type ? form.purpose : form.type).focus();
+    var modes = {
+        type:    { title: 'Add clearance type', label: 'Clearance type', save: 'Add', action: 'save', purpose: false },
+        purpose: { title: 'Add purpose', label: 'Clearance type', save: 'Add', action: 'save', purpose: true },
+        edit:    { title: 'Edit purpose', label: 'Clearance type', save: 'Save changes', action: 'save', purpose: true },
+        rename:  { title: 'Rename clearance type', label: 'New name', save: 'Rename', action: 'rename_type', purpose: false }
+    };
+
+    // v: {type, purpose, amount, purpose_id, type_id}
+    function openEdit(mode, v) {
+        var m = modes[mode];
+        form.elements.action.value = m.action;
+        form.elements.mode.value = mode;
+        form.elements.purpose_id.value = v.purpose_id || '0';
+        form.elements.type_id.value = v.type_id || '0';
+        form.elements.type.value = v.type || '';
+        form.elements.purpose.value = v.purpose || '';
+        form.elements.amount.value = v.amount === undefined ? '' : v.amount;
+        document.getElementById('editTitle').textContent = m.title;
+        document.getElementById('typeLabel').textContent = m.label;
+        document.getElementById('saveBtn').textContent = m.save;
+        purposeFields.classList.toggle('d-none', !m.purpose);
+        form.elements.purpose.required = form.elements.amount.required = m.purpose;
+        // No suggestions while renaming; adding a purpose starts at the purpose field.
+        if (mode === 'rename') form.elements.type.removeAttribute('list'); else form.elements.type.setAttribute('list', 'typeList');
+        form.dataset.focus = mode === 'purpose' ? 'purpose' : 'type';
+        editModal.show();
     }
+    editEl.addEventListener('shown.bs.modal', function () {
+        form.elements[form.dataset.focus].focus();
+    });
+    // A server error belongs to the attempt that caused it; drop it once the popup closes.
+    editEl.addEventListener('hidden.bs.modal', function () {
+        var err = form.querySelector('.alert');
+        if (err) err.remove();
+    });
 
-    function send(fields) {
-        Object.keys(fields).forEach(function (k) { action.elements[k].value = fields[k]; });
-        action.submit();
+    function openConfirm(title, text, fields) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmText').textContent = text;
+        document.getElementById('confirmBtn').classList.toggle('d-none', !fields);
+        document.getElementById('confirmCancel').textContent = fields ? 'Cancel' : 'Close';
+        if (fields) Object.keys(fields).forEach(function (k) { cform.elements[k].value = fields[k]; });
+        confirmModal.show();
     }
-
-    // An amount is required once a purpose is typed.
-    form.purpose.addEventListener('input', function () { form.amount.required = form.purpose.value.trim() !== ''; });
-    cancel.addEventListener('click', function () { fill('0', '', '', ''); });
 
     document.addEventListener('click', function (ev) {
         var b = ev.target.closest('button');
         if (!b) return;
         var d = b.dataset;
-        if (b.classList.contains('js-add')) {
-            fill('0', d.type, '', '');
+        if (b.classList.contains('js-add-type')) {
+            openEdit('type', {});
+        } else if (b.classList.contains('js-add')) {
+            openEdit('purpose', { type: d.type });
         } else if (b.classList.contains('js-edit')) {
-            fill(d.id, d.type, d.purpose, d.amount);
-            form.amount.required = true;
-        } else if (b.classList.contains('js-delete-purpose')) {
-            var note = d.logs > 0 ? '\n\nIt appears in ' + d.logs + ' release logs; those logs will no longer show its amount.' : '';
-            if (confirm('Delete the purpose "' + d.name + '"?' + note)) send({ action: 'delete_purpose', purpose_id: d.id });
+            openEdit('edit', { type: d.type, purpose: d.purpose, amount: d.amount, purpose_id: d.id });
         } else if (b.classList.contains('js-rename')) {
-            var name = prompt('New name for "' + d.name + '":', d.name);
-            if (name && name.trim() && name.trim() !== d.name) send({ action: 'rename_type', type_id: d.id, name: name.trim() });
+            openEdit('rename', { type: d.name, type_id: d.id });
+        } else if (b.classList.contains('js-delete-purpose')) {
+            var note = d.logs > 0 ? ' It appears in ' + d.logs + ' release logs; those logs will no longer show its amount.' : '';
+            openConfirm('Delete purpose', 'Delete the purpose "' + d.name + '"?' + note, { action: 'delete_purpose', purpose_id: d.id, type_id: '' });
         } else if (b.classList.contains('js-delete-type')) {
             if (d.logs > 0) {
-                alert('"' + d.name + '" appears in ' + d.logs + ' release logs, so it cannot be deleted. You can rename it instead.');
-                return;
+                openConfirm('Cannot delete', '"' + d.name + '" appears in ' + d.logs + ' release logs, so it cannot be deleted. You can rename it instead.', null);
+            } else {
+                var extra = d.count > 0 ? ' and its ' + d.count + ' purpose(s)' : '';
+                openConfirm('Delete clearance type', 'Delete "' + d.name + '"' + extra + '?', { action: 'delete_type', type_id: d.id, purpose_id: '' });
             }
-            var extra = d.count > 0 ? ' and its ' + d.count + ' purpose(s)' : '';
-            if (confirm('Delete "' + d.name + '"' + extra + '?')) send({ action: 'delete_type', type_id: d.id });
         }
     });
+<?php if ($reopen) { ?>
+
+    openEdit(<?php echo json_encode($reopen['mode']); ?>, <?php echo json_encode($reopen['values'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
+<?php } ?>
 })();
 </script>
 </body>
