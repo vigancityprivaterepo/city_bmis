@@ -90,6 +90,13 @@ foreach ($accounts as $account) {
 		check('Captain does not get the Secretary-only Account settings', strpos($page, 'admin.php"') === false);
 	}
 }
+echo "Legacy pages cannot break the layout\n";
+$po = http('GET', "$base/Peace_and_Order/incident.php", null, $jar)['body'];
+$mainStart = strpos($po, '<main');
+$main = substr($po, $mainStart, strpos($po, '</main>') - $mainStart);
+check('Peace & Order: content area tags balanced', preg_match_all('#<div\b#i', $main) === preg_match_all('#</div>#i', $main) && preg_match_all('#</nav>#i', $main) === preg_match_all('#<nav\b#i', $main));
+check('Peace & Order: page title is not "Document"', strpos($po, '<h1 class="bmis-page-title">Document</h1>') === false);
+
 echo "Old per-module menus removed\n";
 $oldMenus = [
 	'Clearance_and_Forms/index.php' => '<nav style="background: #14aa6c">',

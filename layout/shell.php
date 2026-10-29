@@ -68,7 +68,7 @@ if (!function_exists('bmis_render_shell')) {
 			: '<span class="bmis-brand-dot" aria-hidden="true"></span>';
 
 		return '<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="bmis-html">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

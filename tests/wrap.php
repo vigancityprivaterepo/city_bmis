@@ -76,4 +76,15 @@ check('content between </head> and <body> kept', strpos($t['body'], '<div id="be
 $t = bmis_transform_legacy('<html><head><title>x</title></head><div id="nobody">only content</div></html>', 'Barangay_Officials/chart.php');
 check('page with no <body> tag keeps its content', strpos($t['body'], 'only content') !== false, $t['body']);
 
+echo "Stray tags cannot break the shell\n";
+$t = bmis_transform_legacy('<html><head></head><body><header></li></ul></div></nav></header><section class="content"><div class="row"><p>x</p></div></section></body></html>', 'Peace_and_Order/incident.php');
+$count = function ($re) use ($t) { return preg_match_all($re, $t['body']); };
+check('orphan </div> removed', $count('#<div\b#i') === $count('#</div>#i'), $t['body']);
+check('orphan </nav> removed', $count('#</nav>#i') === 0, $t['body']);
+check('real content kept', strpos($t['body'], '<section class="content"><div class="row"><p>x</p></div></section>') !== false, $t['body']);
+$t = bmis_transform_legacy('<html><head></head><body><div class="a"><div class="b">open</body></html>', 'Finance/Collection.php');
+check('unclosed <div>s closed at the end', $count('#<div\b#i') === $count('#</div>#i'), $t['body']);
+$t = bmis_transform_legacy('<html><head></head><body><script>var s = "</div>";</script><div>ok</div></body></html>', 'Finance/Collection.php');
+check('tags inside <script> are left alone', strpos($t['body'], 'var s = "</div>";') !== false, $t['body']);
+
 exit(test_summary());

@@ -77,6 +77,37 @@ if (!function_exists('bmis_should_wrap')) {
 		return $html;
 	}
 
+	// Drop closing layout tags that have no opener and close any left open, so a
+	// legacy page's broken markup cannot close the shell's own containers.
+	// Text inside script/style/textarea and comments is left untouched.
+	function bmis_balance_tags($html) {
+		$parts = preg_split('#(<script\b.*?</script>|<style\b.*?</style>|<textarea\b.*?</textarea>|<!--.*?-->)#is', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+		$open = [];
+		foreach ($parts as $i => $part) {
+			if ($i % 2 === 1) {
+				continue;
+			}
+			$parts[$i] = preg_replace_callback('#<(/?)(div|nav|header|section|aside|main|footer)\b[^>]*>#i', function ($m) use (&$open) {
+				$name = strtolower($m[2]);
+				if ($m[1] === '') {
+					$open[] = $name;
+					return $m[0];
+				}
+				$at = array_search($name, array_reverse($open, true), true);
+				if ($at === false) {
+					return '';
+				}
+				array_splice($open, $at, 1);
+				return $m[0];
+			}, $part);
+		}
+		$closers = '';
+		foreach (array_reverse($open) as $name) {
+			$closers .= "</$name>";
+		}
+		return implode('', $parts) . $closers;
+	}
+
 	function bmis_transform_legacy($html, $path) {
 		$html = bmis_localize_assets($html, $path);
 		$html = preg_replace('#\s+target=(["\'])(FraDisplay|FraLink|_Parent)\1#', '', $html);
@@ -123,7 +154,7 @@ if (!function_exists('bmis_should_wrap')) {
 		}
 		$body = preg_replace('#</?body\b[^>]*>#i', '', $content);
 
-		return ['title' => $title, 'head' => $head, 'body' => trim($before) . $body . $onload . $after];
+		return ['title' => $title, 'head' => $head, 'body' => bmis_balance_tags(trim($before) . $body . $onload . $after)];
 	}
 
 	function bmis_request_headers() {

@@ -97,5 +97,11 @@ $html = bmis_render_shell(['logo_src' => 'data:image/png;base64,AAAA'] + $page);
 check('logo shown when given', strpos($html, 'src="data:image/png;base64,AAAA"') !== false);
 $html = bmis_render_shell(['body' => '<b>x</b>', 'title' => 'A & B'] + $page);
 check('title is escaped', strpos($html, 'A &amp; B') !== false);
+check('<html> carries the shell class', strpos($html, '<html lang="en" class="bmis-html">') !== false);
+$css = file_get_contents(BMIS_ROOT . '/assets/css/bmis-shell.css');
+// Old pages (e.g. Peace & Order) use !important on body/html background, body font and "aside a" colors.
+check('shell background beats legacy !important', (bool) preg_match('#html\.bmis-html[^{]*\{[^}]*background(-color)?:[^;]*!important#', $css));
+check('shell font beats legacy !important', (bool) preg_match('#\#bmis-sidebar[^{]*\{[^}]*font-family:[^;]*!important#', $css));
+check('sidebar link colors beat legacy "aside a" !important', (bool) preg_match('#\#bmis-sidebar \.bmis-nav-item[^{]*\{[^}]*color:[^;]*!important#', $css));
 
 exit(test_summary());

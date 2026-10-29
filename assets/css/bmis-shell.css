@@ -132,6 +132,30 @@ body.bmis-shell {
 	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
+/* Defend the shell against old module stylesheets that use !important on
+   body/html background, body font, header colors and "aside a" (Peace & Order).
+   Id selectors + !important outrank their element selectors + !important. */
+html.bmis-html,
+html.bmis-html body.bmis-shell { background-color: #f3f7f5 !important; }
+#bmis-sidebar,
+#bmis-topbar,
+#bmis-footer,
+#bmis-content > .bmis-page-title {
+	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
+	font-style: normal !important;
+}
+#bmis-sidebar { background-color: #0e3b2c !important; color: #bfe3d3 !important; }
+#bmis-sidebar .bmis-brand { color: #fff !important; }
+#bmis-sidebar .bmis-nav-module { color: #e6f4ed !important; }
+#bmis-sidebar .bmis-nav-module:hover,
+#bmis-sidebar .bmis-nav-module.is-active { color: #fff !important; }
+#bmis-sidebar .bmis-nav-item { color: #bfe3d3 !important; }
+#bmis-sidebar .bmis-nav-item:hover,
+#bmis-sidebar .bmis-nav-item.is-active { color: #fff !important; }
+#bmis-sidebar .bmis-nav-group { color: #7fb79f !important; }
+#bmis-topbar { background-color: #fff !important; color: #16241e !important; }
+#bmis-footer { background-color: #fff !important; color: #5b7a6c !important; }
+
 /* Narrow screens: sidebar on top */
 @media (max-width: 900px) {
 	body.bmis-shell { flex-direction: column; }
