@@ -36,18 +36,9 @@ if (!function_exists('bmis_nav_modules')) {
 				$item('Print reports', 'Finance/Reports.php'),
 				$item('Clearance types & amounts', 'Finance/ClearanceSettings.php', 'Settings'),
 			]],
-			['key' => 'health', 'label' => 'Health & Sanitation', 'icon' => 'heart-pulse', 'href' => 'Health_and_Sanitation/index.php', 'items' => [
-				$item('Drug distribution', 'Health_and_Sanitation/distribute.php', 'Records'),
-				$item('Vaccination', 'Health_and_Sanitation/vaccine.php', 'Records'),
-				$item('Newborn', 'Health_and_Sanitation/birth.php', 'Records'),
-				$item('Pregnant', 'Health_and_Sanitation/pregnant.php', 'Records'),
-				$item('Death', 'Health_and_Sanitation/death.php', 'Records'),
-				$item('Drug inventory', 'Health_and_Sanitation/view.php', 'Add records'),
-				$item('Add drug distribution', 'Health_and_Sanitation/viewdrugrelease.php', 'Add records'),
-				$item('Add vaccination', 'Health_and_Sanitation/viewvac.php', 'Add records'),
-				$item('Add newborn', 'Health_and_Sanitation/viewbirth.php', 'Add records'),
-				$item('Add pregnant record', 'Health_and_Sanitation/viewpregnant.php', 'Add records'),
-				$item('Add death record', 'Health_and_Sanitation/viewdeath.php', 'Add records'),
+			['key' => 'health', 'label' => 'Health & Sanitation', 'icon' => 'heart-pulse', 'href' => 'Health_and_Sanitation/Records.php', 'items' => [
+				$item('Records', 'Health_and_Sanitation/Records.php'),
+				$item('Medicines', 'Health_and_Sanitation/Medicines.php'),
 			]],
 			['key' => 'projects', 'label' => 'Special Projects', 'icon' => 'kanban', 'href' => 'Special_Projects/index.php', 'items' => [
 				$item('All projects', 'Special_Projects/viewbrgy.php'),

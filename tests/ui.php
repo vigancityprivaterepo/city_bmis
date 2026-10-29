@@ -17,7 +17,7 @@ function external_assets($body) {
 $jar = login('admin', 'admin');
 
 echo "Pages inside the shell\n";
-foreach (['Finance/Transactions.php', 'Health_and_Sanitation/view.php', 'Peace_and_Order/incident.php'] as $p) {
+foreach (['Finance/Transactions.php', 'Health_and_Sanitation/Medicines.php', 'Health_and_Sanitation/Records.php', 'Peace_and_Order/incident.php'] as $p) {
 	$r = http('GET', "$base/$p", null, $jar);
 	check("$p has one sidebar", $r['code'] === 200 && shell_count($r['body']) === 1, "HTTP {$r['code']}, sidebars " . shell_count($r['body']));
 	$ext = external_assets($r['body']);
@@ -128,7 +128,7 @@ $oldMenus = [
 	'Communication/index.php' => '>SMS LOG</a>',
 	'Special_Projects/view.php' => 'class="navbar"',
 	'Barangay_Officials/chart.php' => 'id="lia"',
-	'Health_and_Sanitation/view.php' => '<div class="nav">',
+	'Health_and_Sanitation/Records.php' => '<div class="nav">',
 ];
 foreach ($oldMenus as $p => $marker) {
 	$r = http('GET', "$base/$p", null, $jar);
@@ -136,7 +136,7 @@ foreach ($oldMenus as $p => $marker) {
 }
 $r = http('GET', "$base/Finance/index.php", null, $jar);
 check('Finance home no longer navigates inside an iframe', stripos($r['body'], '<iframe class="frame"') === false, "HTTP {$r['code']} {$r['redirect']}");
-foreach (['Finance/ClearanceSettings.php', 'Health_and_Sanitation/distribute.php', 'Health_and_Sanitation/vaccine.php', 'Health_and_Sanitation/birth.php', 'Health_and_Sanitation/pregnant.php', 'Health_and_Sanitation/death.php'] as $p) {
+foreach (['Finance/ClearanceSettings.php', 'Health_and_Sanitation/Records.php', 'Health_and_Sanitation/Medicines.php'] as $p) {
 	$found = bmis_nav_find($p);
 	check("$p is in the sidebar", $found !== null && $found['item'] !== null);
 }

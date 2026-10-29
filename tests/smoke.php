@@ -28,8 +28,10 @@ function form_case($name, $path, $fields, $countSql) {
 // Text of an FPDF document (its page streams are zlib-compressed).
 function gzuncompress_pdf_text($pdf) {
 	$text = '';
-	if (preg_match_all('/stream?
-(.*?)?
+	if (preg_match_all('/stream
+?
+(.*?)
+?
 endstream/s', $pdf, $m)) {
 		foreach ($m[1] as $stream) {
 			$plain = @gzuncompress($stream);
@@ -41,6 +43,10 @@ endstream/s', $pdf, $m)) {
 
 function cleanup() {
 	global $db;
+	mysqli_query($db, "DELETE r FROM inventory_drugs_release r JOIN inventory_drugs d ON d.drug_ID = r.drug_ID WHERE d.drug_Name = 'ZZTEST'");
+	mysqli_query($db, "DELETE FROM inventory_drugs WHERE drug_Name = 'ZZTEST'");
+	mysqli_query($db, "DELETE FROM resident_vaccinated WHERE vac_Name LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM resident_death WHERE death_Cost = 'ZZTEST'");
 	mysqli_query($db, "DELETE FROM finance_collection WHERE collection_particular IN ('ZZTEST', 'Zztest')");
 	mysqli_query($db, "DELETE FROM finance_disbursement WHERE disbursement_particular IN ('ZZTEST', 'Zztest')");
 	mysqli_query($db, "DELETE s FROM finance_fundoperation_mooeset s JOIN finance_fundoperation_mooe a ON a.mooe_id = s.mooe_id WHERE a.mooe_type LIKE 'ZZTEST%'");
@@ -112,9 +118,60 @@ form_case('Special Projects: procurement plan', 'Special_Projects/insert_procure
 	'new' => 1, 'item' => 'ZZTEST', 'description' => 'Test', 'unit' => 'pc', 'ucost' => '5', 'quantity' => '2', 'total' => '10',
 ], "SELECT COUNT(*) FROM annual_procurement WHERE item = 'ZZTEST'");
 
-form_case('Health: drug inventory', 'Health_and_Sanitation/view.php', [
-	'new' => 1, 'name' => 'ZZTEST', 'description' => 'Test', 'quantity' => 5, 'exp' => date('Y-m-d', strtotime('+1 year')), 'submit' => 'Submit',
-], "SELECT COUNT(*) FROM inventory_drugs WHERE drug_Name = 'ZZTEST'");
+echo "Health & Sanitation\n";
+$page = http('GET', "$base/Health_and_Sanitation/Medicines.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$htok = $m[1] ?? '';
+check('medicines page loads', $page['code'] === 200 && $htok !== '', "HTTP {$page['code']}");
+$med = function ($fields, $path = 'Medicines.php') use ($base, $jar, $htok) {
+	return http('POST', "$base/Health_and_Sanitation/$path", $fields + ['token' => $htok, 'id' => '0'], $jar);
+};
+$stock = function ($id) { return count_rows("SELECT drug_Qnty FROM inventory_drugs WHERE drug_ID = $id"); };
+$med(['action' => 'save', 'name' => 'ZZTEST', 'description' => 'Test', 'qty' => '5', 'expiry' => date('Y-m-d', strtotime('+1 year'))]);
+$drug = count_rows("SELECT drug_ID FROM inventory_drugs WHERE drug_Name = 'ZZTEST'");
+check('medicine added', $drug > 0 && $stock($drug) === 5);
+$hres = mysqli_fetch_assoc(mysqli_query($db, "SELECT res_ID, res_fName, res_mName, res_lName FROM resident_detail ORDER BY res_ID LIMIT 1"));
+$picker = trim($hres['res_lName']) . ', ' . trim(preg_replace('/\s+/', ' ', $hres['res_fName'] . ' ' . $hres['res_mName'])) . ' (#' . $hres['res_ID'] . ')';
+$med(['action' => 'save_given', 'drug' => (string) $drug, 'resident' => $picker, 'qty' => '3', 'date' => date('Y-m-d')]);
+$rel = count_rows("SELECT drgrelease_ID FROM inventory_drugs_release WHERE drug_ID = $drug AND res_ID = {$hres['res_ID']} AND drgrelease_Qnty = 3");
+check('giving medicine records it and takes it from stock', $rel > 0 && $stock($drug) === 2);
+$med(['action' => 'save_given', 'drug' => (string) $drug, 'resident' => $picker, 'qty' => '5', 'date' => date('Y-m-d')]);
+check('giving more than is in stock is refused', count_rows("SELECT COUNT(*) FROM inventory_drugs_release WHERE drug_ID = $drug") === 1 && $stock($drug) === 2);
+$med(['action' => 'save_given', 'drug' => (string) $drug, 'resident' => 'Nobody (#999999)', 'qty' => '1', 'date' => date('Y-m-d')]);
+check('unknown resident is refused', count_rows("SELECT COUNT(*) FROM inventory_drugs_release WHERE drug_ID = $drug") === 1);
+$med(['action' => 'save_given', 'id' => (string) $rel, 'drug' => (string) $drug, 'resident' => $picker, 'qty' => '1', 'date' => date('Y-m-d')], 'Records.php?tab=given');
+check('editing the quantity given corrects the stock', count_rows("SELECT drgrelease_Qnty FROM inventory_drugs_release WHERE drgrelease_ID = $rel") === 1 && $stock($drug) === 4);
+$med(['action' => 'delete', 'id' => (string) $drug]);
+check('medicine that was given out cannot be deleted', $stock($drug) === 4);
+$med(['action' => 'restock', 'id' => (string) $drug, 'qty' => '10']);
+check('restock adds to stock', $stock($drug) === 14);
+$med(['action' => 'delete_given', 'id' => (string) $rel], 'Records.php?tab=given');
+check('deleting a record puts its quantity back', count_rows("SELECT COUNT(*) FROM inventory_drugs_release WHERE drgrelease_ID = $rel") === 0 && $stock($drug) === 15);
+$med(['action' => 'delete', 'id' => (string) $drug]);
+check('unused medicine deleted', count_rows("SELECT COUNT(*) FROM inventory_drugs WHERE drug_ID = $drug") === 0);
+$med(['action' => 'save', 'name' => 'ZZTEST', 'description' => 'Expired', 'qty' => '5', 'expiry' => date('Y-m-d', strtotime('-1 day'))]);
+$drug = count_rows("SELECT drug_ID FROM inventory_drugs WHERE drug_Name = 'ZZTEST'");
+$med(['action' => 'save_given', 'drug' => (string) $drug, 'resident' => $picker, 'qty' => '1', 'date' => date('Y-m-d')]);
+check('expired medicine cannot be given after its expiry date', count_rows("SELECT COUNT(*) FROM inventory_drugs_release WHERE drug_ID = $drug") === 0 && $stock($drug) === 5);
+$med(['action' => 'delete', 'id' => (string) $drug]);
+$med(['action' => 'save_record', 'resident' => $picker, 'vac_Name' => 'ZZTEST', 'vac_Date' => date('Y-m-d')], 'Records.php?tab=vaccinations');
+$vac = count_rows("SELECT vac_ID FROM resident_vaccinated WHERE vac_Name = 'ZZTEST'");
+check('vaccination added', $vac > 0);
+$med(['action' => 'save_record', 'resident' => $picker, 'vac_Name' => 'ZZTEST2', 'vac_Date' => date('Y-m-d', strtotime('+5 days'))], 'Records.php?tab=vaccinations');
+check('vaccination date in the future is refused', count_rows("SELECT COUNT(*) FROM resident_vaccinated WHERE vac_Name = 'ZZTEST2'") === 0);
+$med(['action' => 'save_record', 'id' => (string) $vac, 'resident' => $picker, 'vac_Name' => 'ZZTEST Edited', 'vac_Date' => date('Y-m-d')], 'Records.php?tab=vaccinations');
+check('vaccination edited', count_rows("SELECT COUNT(*) FROM resident_vaccinated WHERE vac_ID = $vac AND vac_Name = 'ZZTEST Edited'") === 1);
+$med(['action' => 'delete_record', 'id' => (string) $vac], 'Records.php?tab=vaccinations');
+check('vaccination deleted', count_rows("SELECT COUNT(*) FROM resident_vaccinated WHERE vac_ID = $vac") === 0);
+$pregBefore = count_rows("SELECT COUNT(*) FROM resident_pregnant");
+$med(['action' => 'save_record', 'resident' => $picker, 'preg_Date' => date('Y-m-d'), 'preg_Labor' => date('Y-m-d', strtotime('-1 day'))], 'Records.php?tab=pregnancies');
+check('expected delivery before conception is refused', count_rows("SELECT COUNT(*) FROM resident_pregnant") === $pregBefore);
+$med(['action' => 'save_record', 'resident' => $picker, 'death_Date' => date('Y-m-d'), 'death_Cost' => 'ZZTEST'], 'Records.php?tab=deaths');
+check('death record added', count_rows("SELECT COUNT(*) FROM resident_death WHERE death_Cost = 'ZZTEST'") === 1);
+$list = http('GET', "$base/Health_and_Sanitation/Records.php?tab=deaths", null, $jar)['body'];
+check('deaths tab lists it', strpos($list, 'ZZTEST') !== false);
+check('newborns tab loads', http('GET', "$base/Health_and_Sanitation/Records.php?tab=newborns", null, $jar)['code'] === 200);
+check('old drug page redirects to Medicines', strpos(http('GET', "$base/Health_and_Sanitation/view.php", null, $jar)['redirect'], 'Medicines.php') !== false);
 
 echo "Finance transactions
 ";
