@@ -42,12 +42,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Copy last year's amounts into next year, only where an amount is still missing.
     if ($action === 'copy_year') {
-        if (!finance_token_ok() || $year !== $editableYear) {
-            finance_redirect($self, false, "Only the $editableYear budget can be filled in.");
+        if (!app_token_ok() || $year !== $editableYear) {
+            app_redirect($self, false, "Only the $editableYear budget can be filled in.");
         }
         $prev = budget_latest_year_before($db, $year);
         if ($prev === null) {
-            finance_redirect($self, false, 'There is no earlier budget to copy from.');
+            app_redirect($self, false, 'There is no earlier budget to copy from.');
         }
         $copied = 0;
         foreach (CATEGORIES as $c) {
@@ -60,12 +60,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         AND NOT EXISTS (SELECT 1 FROM {$c['set']} t WHERE t.{$c['id']} = s.{$c['id']} AND t.{$c['year']} = ?$match)", 'iii', $year, $prev, $year);
             $copied += $db->affected_rows;
         }
-        finance_redirect($self, true, "Copied $copied amounts from $prev. Adjust them as needed.");
+        app_redirect($self, true, "Copied $copied amounts from $prev. Adjust them as needed.");
     }
 
     $c = CATEGORIES[$_POST['cat'] ?? ''] ?? null;
-    if (!finance_token_ok() || !$c) {
-        finance_redirect($self, false, 'The page expired. Please try again.');
+    if (!app_token_ok() || !$c) {
+        app_redirect($self, false, 'The page expired. Please try again.');
     }
     $old = array_map('strval', array_intersect_key($_POST, array_flip(['action', 'cat', 'account_id', 'set_id', 'code', 'name', 'position', 'amount'])));
 
@@ -74,47 +74,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'delete_account') {
             $row = one_row($db, "SELECT {$c['name']} AS n FROM {$c['acct']} WHERE {$c['id']} = ?", 'i', $id);
             if (!$row) {
-                finance_redirect($self, false, 'That account no longer exists.');
+                app_redirect($self, false, 'That account no longer exists.');
             }
             if ($_POST['cat'] === 'noe' && in_array($id, PROTECTED_NOE, true)) {
-                finance_redirect($self, false, "\"{$row['n']}\" is used by Special Projects, so it cannot be deleted.");
+                app_redirect($self, false, "\"{$row['n']}\" is used by Special Projects, so it cannot be deleted.");
             }
             $used = one_row($db, "SELECT COUNT(*) AS n FROM {$c['set']} WHERE {$c['id']} = ?", 'i', $id)['n'];
             if ($used > 0) {
-                finance_redirect($self, false, "\"{$row['n']}\" has amounts in $used budget entries, so it cannot be deleted.");
+                app_redirect($self, false, "\"{$row['n']}\" has amounts in $used budget entries, so it cannot be deleted.");
             }
             run($db, "DELETE FROM {$c['acct']} WHERE {$c['id']} = ?", 'i', $id);
-            finance_redirect($self, true, "Deleted the account \"{$row['n']}\".");
+            app_redirect($self, true, "Deleted the account \"{$row['n']}\".");
         }
         $code = trim($_POST['code'] ?? '');
         $name = clean_name($_POST['name'] ?? '');
         if (!preg_match('/^\d{1,9}$/', $code)) {
-            finance_redirect($self, false, 'Enter the account code as a number, for example 1000.', $old);
+            app_redirect($self, false, 'Enter the account code as a number, for example 1000.', $old);
         }
         if ($name === '' || strlen($name) > 100) {
-            finance_redirect($self, false, 'Enter the account name (up to 100 characters).', $old);
+            app_redirect($self, false, 'Enter the account name (up to 100 characters).', $old);
         }
         $dupe = one_row($db, "SELECT {$c['name']} AS n, {$c['code']} AS c FROM {$c['acct']} WHERE ({$c['code']} = ? OR {$c['name']} = ?) AND {$c['id']} <> ?", 'isi', $code, $name, $id);
         if ($dupe) {
-            finance_redirect($self, false, "Code {$dupe['c']} / \"{$dupe['n']}\" already exists in {$c['label']}.", $old);
+            app_redirect($self, false, "Code {$dupe['c']} / \"{$dupe['n']}\" already exists in {$c['label']}.", $old);
         }
         if ($id > 0) {
             run($db, "UPDATE {$c['acct']} SET {$c['code']} = ?, {$c['name']} = ? WHERE {$c['id']} = ?", 'isi', $code, $name, $id);
-            finance_redirect($self, true, "Updated the account \"$name\".");
+            app_redirect($self, true, "Updated the account \"$name\".");
         }
         run($db, "INSERT INTO {$c['acct']} ({$c['code']}, {$c['name']}) VALUES (?, ?)", 'is', $code, $name);
-        finance_redirect($self, true, "Added the account \"$name\" to {$c['label']}.");
+        app_redirect($self, true, "Added the account \"$name\" to {$c['label']}.");
     }
 
     // Amounts: next year only.
     if ($year !== $editableYear) {
-        finance_redirect($self, false, "The $year budget is locked. Amounts can only be prepared for $editableYear.");
+        app_redirect($self, false, "The $year budget is locked. Amounts can only be prepared for $editableYear.");
     }
 
     if ($action === 'delete_amount') {
         $sid = (int) ($_POST['set_id'] ?? 0);
         run($db, "DELETE FROM {$c['set']} WHERE {$c['setid']} = ? AND {$c['year']} = ?", 'ii', $sid, $year);
-        finance_redirect($self, true, 'Amount removed.');
+        app_redirect($self, true, 'Amount removed.');
     }
 
     if ($action === 'save_amount') {
@@ -124,20 +124,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $position = $c['position'] ? clean_name($_POST['position'] ?? '') : null;
         $acct = one_row($db, "SELECT {$c['name']} AS n FROM {$c['acct']} WHERE {$c['id']} = ?", 'i', $id);
         if (!$acct) {
-            finance_redirect($self, false, 'That account no longer exists.');
+            app_redirect($self, false, 'That account no longer exists.');
         }
         if ($c['position'] && ($position === '' || strlen($position) > 100)) {
-            finance_redirect($self, false, 'Enter the position, for example Punong Barangay.', $old);
+            app_redirect($self, false, 'Enter the position, for example Punong Barangay.', $old);
         }
         if ($amount === null) {
-            finance_redirect($self, false, 'Enter an amount greater than zero, for example 25,000.', $old);
+            app_redirect($self, false, 'Enter an amount greater than zero, for example 25,000.', $old);
         }
         // One amount per account per year (per position for Personal Services).
         $dupe = $c['position']
             ? one_row($db, "SELECT 1 FROM {$c['set']} WHERE {$c['id']} = ? AND {$c['year']} = ? AND {$c['position']} = ? AND {$c['setid']} <> ?", 'iisi', $id, $year, $position, $sid)
             : one_row($db, "SELECT 1 FROM {$c['set']} WHERE {$c['id']} = ? AND {$c['year']} = ? AND {$c['setid']} <> ?", 'iii', $id, $year, $sid);
         if ($dupe) {
-            finance_redirect($self, false, "\"{$acct['n']}\"" . ($position ? " for $position" : '') . " already has an amount for $year.", $old);
+            app_redirect($self, false, "\"{$acct['n']}\"" . ($position ? " for $position" : '') . " already has an amount for $year.", $old);
         }
         if ($sid > 0) {
             if ($c['position']) {
@@ -150,11 +150,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             run($db, "INSERT INTO {$c['set']} ({$c['id']}, {$c['amount']}, {$c['year']}) VALUES (?, ?, ?)", 'idi', $id, $amount, $year);
         }
-        finance_redirect($self, true, "Saved " . peso($amount) . " for \"{$acct['n']}\"" . ($position ? " ($position)" : '') . ".");
+        app_redirect($self, true, "Saved " . peso($amount) . " for \"{$acct['n']}\"" . ($position ? " ($position)" : '') . ".");
     }
 }
 
-$flash = finance_take_flash();
+$flash = app_take_flash();
 $reopen = ($flash && !$flash[0] && $flash[2]) ? $flash[2] : null;
 
 // Accounts and this year's amounts, per category.
@@ -191,10 +191,10 @@ $hasAny = $income + $expenses > 0;
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <?php echo finance_head('Budget'); ?>
+    <?php echo app_head('Budget'); ?>
 </head>
 <body>
-    <?php echo finance_alert($flash); ?>
+    <?php echo app_alert($flash); ?>
 
     <div class="card shadow-sm mb-3">
         <div class="card-body d-flex flex-wrap align-items-end gap-3">
@@ -235,7 +235,7 @@ $hasAny = $income + $expenses > 0;
 
 <?php if ($editable && !$hasAny && ($copyFrom = budget_latest_year_before($db, $year)) !== null) { ?>
     <form method="post" action="<?php echo e($self); ?>" class="alert alert-success d-flex flex-wrap align-items-center gap-2">
-        <input type="hidden" name="token" value="<?php echo e(finance_token()); ?>">
+        <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
         <input type="hidden" name="action" value="copy_year">
         <span class="flex-grow-1">The <?php echo $year; ?> budget is empty. Start from the <?php echo $copyFrom; ?> amounts and adjust them?</span>
         <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-files" aria-hidden="true"></i> Copy amounts from <?php echo $copyFrom; ?></button>
@@ -319,7 +319,7 @@ $hasAny = $income + $expenses > 0;
 <?php if ($reopen && ($reopen['action'] ?? '') === 'save_amount') { ?>
                     <div class="alert alert-danger" role="alert"><?php echo e($flash[1]); ?></div>
 <?php } ?>
-                    <input type="hidden" name="token" value="<?php echo e(finance_token()); ?>">
+                    <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
                     <input type="hidden" name="action" value="save_amount">
                     <input type="hidden" name="cat">
                     <input type="hidden" name="account_id">
@@ -352,7 +352,7 @@ $hasAny = $income + $expenses > 0;
 <?php if ($reopen && ($reopen['action'] ?? '') === 'save_account') { ?>
                     <div class="alert alert-danger" role="alert"><?php echo e($flash[1]); ?></div>
 <?php } ?>
-                    <input type="hidden" name="token" value="<?php echo e(finance_token()); ?>">
+                    <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
                     <input type="hidden" name="action" value="save_account">
                     <input type="hidden" name="cat">
                     <input type="hidden" name="account_id" value="0">
@@ -385,7 +385,7 @@ $hasAny = $income + $expenses > 0;
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="hidden" name="token" value="<?php echo e(finance_token()); ?>">
+                    <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
                     <input type="hidden" name="action">
                     <input type="hidden" name="cat">
                     <input type="hidden" name="set_id">

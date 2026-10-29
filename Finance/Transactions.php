@@ -24,8 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $kind = KINDS[$_POST['kind'] ?? ''] ?? null;
     $id = (int) ($_POST['id'] ?? 0);
-    if (!finance_token_ok() || !$kind) {
-        finance_redirect($self, false, 'The page expired. Please try again.');
+    if (!app_token_ok() || !$kind) {
+        app_redirect($self, false, 'The page expired. Please try again.');
     }
     $k = $kind;
 
@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($row) {
             run($db, "DELETE FROM {$k['table']} WHERE {$k['id']} = ?", 'i', $id);
         }
-        finance_redirect($self, true, $row ? "Deleted the {$k['label']} \"{$row['p']}\"." : '');
+        app_redirect($self, true, $row ? "Deleted the {$k['label']} \"{$row['p']}\"." : '');
     }
 
     $date = (string) ($_POST['date'] ?? '');
@@ -44,18 +44,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $d = DateTime::createFromFormat('!Y-m-d', $date);
 
     if (!$d || $d->format('Y-m-d') !== $date) {
-        finance_redirect($self, false, 'Enter a valid date.', $old);
+        app_redirect($self, false, 'Enter a valid date.', $old);
     }
     if ($particular === '' || strlen($particular) > 50) {
-        finance_redirect($self, false, 'Enter the particular (up to 50 characters).', $old);
+        app_redirect($self, false, 'Enter the particular (up to 50 characters).', $old);
     }
     if ($amount === null) {
-        finance_redirect($self, false, 'Enter an amount greater than zero, for example 1,250.50.', $old);
+        app_redirect($self, false, 'Enter an amount greater than zero, for example 1,250.50.', $old);
     }
     $ym = $d->format('Y-m');
     // Same rule as before: one entry per particular per month.
     if (one_row($db, "SELECT 1 FROM {$k['table']} WHERE {$k['month']} = ? AND {$k['particular']} = ? AND {$k['id']} <> ?", 'ssi', $ym, $particular, $id)) {
-        finance_redirect($self, false, "\"$particular\" already has a {$k['label']} for " . $d->format('F Y') . '. Edit that entry instead.', $old);
+        app_redirect($self, false, "\"$particular\" already has a {$k['label']} for " . $d->format('F Y') . '. Edit that entry instead.', $old);
     }
     if ($id > 0) {
         run($db, "UPDATE {$k['table']} SET {$k['date']} = ?, {$k['particular']} = ?, {$k['amount']} = ?, {$k['month']} = ? WHERE {$k['id']} = ?", 'ssdsi', $date, $particular, $amount, $ym, $id);
@@ -65,10 +65,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg = "Added the {$k['label']} \"$particular\" (" . peso($amount) . ').';
     }
     // Show the month of the entry just saved.
-    finance_redirect('Transactions.php?y=' . $d->format('Y') . '&m=' . ($month === 0 && $d->format('Y') == $year ? 0 : $d->format('n')), true, $msg);
+    app_redirect('Transactions.php?y=' . $d->format('Y') . '&m=' . ($month === 0 && $d->format('Y') == $year ? 0 : $d->format('n')), true, $msg);
 }
 
-$flash = finance_take_flash();
+$flash = app_take_flash();
 $reopen = ($flash && !$flash[0] && $flash[2]) ? $flash[2] : null;
 
 // Period filter: one month, or the whole year.
@@ -106,10 +106,10 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <?php echo finance_head('Transactions'); ?>
+    <?php echo app_head('Transactions'); ?>
 </head>
 <body>
-    <?php echo finance_alert($flash); ?>
+    <?php echo app_alert($flash); ?>
 
     <div class="row g-3 mb-3">
         <div class="col-sm-4">
@@ -200,7 +200,7 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
 <?php if ($reopen) { ?>
                     <div class="alert alert-danger" role="alert"><?php echo e($flash[1]); ?></div>
 <?php } ?>
-                    <input type="hidden" name="token" value="<?php echo e(finance_token()); ?>">
+                    <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
                     <input type="hidden" name="action" value="save">
                     <input type="hidden" name="kind" value="collection">
                     <input type="hidden" name="id" value="0">
@@ -237,7 +237,7 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <input type="hidden" name="token" value="<?php echo e(finance_token()); ?>">
+                    <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="kind">
                     <input type="hidden" name="id">

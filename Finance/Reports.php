@@ -19,7 +19,7 @@ $budgetYears = array_map('intval', array_column(all_rows($db, 'SELECT income_yea
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <?php echo finance_head('Finance reports'); ?>
+    <?php echo app_head('Finance reports'); ?>
 </head>
 <body>
     <div class="row g-3">
