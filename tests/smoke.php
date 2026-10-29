@@ -116,6 +116,10 @@ $r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", [
 ], $jar);
 $after = count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_title = 'ZZTEST'");
 check('Peace and Order: file blotter with quotes in text', $after === $before + 1 && trim($r['body']) === '"success"', "rows $before->$after, response {$r['body']}");
+$incidentId = count_rows("SELECT MAX(incident_id) FROM ms_incident WHERE incident_title = 'ZZTEST'");
+$offset = log_size();
+$r = http('GET', "$base/Peace_and_Order/print_incident.php?print=$incidentId", null, $jar);
+check('Peace and Order: incident prints as a PDF', strncmp($r['body'], '%PDF', 4) === 0 && fatal_logged_since($offset) === '', fatal_logged_since($offset) ?: substr(strip_tags($r['body']), 0, 120));
 
 echo "Clearances\n";
 $rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL) LIMIT 1");
@@ -148,6 +152,8 @@ foreach ($pdfPages as $label => $path) {
 	check("$label is a PDF", strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 120));
 }
 if (extension_loaded('gd')) {
+	// The print page uses the total that the list page stores in the session.
+	http('GET', "$base/Special_Projects/view.php", null, $jar);
 	$r = http('POST', "$base/Special_Projects/view_tblprint.php", array('print' => 'All'), $jar);
 	check('Special Projects print (TCPDF + GD) is a PDF', strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 120));
 } else {

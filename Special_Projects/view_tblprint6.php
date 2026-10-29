@@ -60,7 +60,7 @@ $pdf->AddPage('L');
  $pdf->Image('../Picture/banaba.png',68,9,30);
  $pdf->Image('indang-logo.png',200,9,25); 
 $print=$_POST['print'];
-if($print=="all")
+if(strcasecmp($print, "all") === 0)
 {
 	$query = "SELECT * from youth_investment";	
 	$total = $_SESSION["total"];

@@ -1,281 +1,155 @@
 <?php include_once('lib/init.php');
 
+// Case incident report as a PDF. Layout uses plain tables only:
+// see the note above the TCPDF section for why dompdf is no longer used.
 
-if(isset($_GET['print']) && $_GET['print'] !== ""){
-    $data_offender ='';
-    $data_reporting_person = '';
-    $results = $systems->getData($_GET['print']);
-    if($results){
-        while($row = mysqli_fetch_array($results)){
-            // var_dump($row);
-            $case_no = $row['incident_id'];
-        
-            $incident_title = $row['incident_title'];
-            $time = $row['time_incident'];
-            $date = $row['date_incident'];
-            $date_reported = $row['date_reported'];
-            $location = $row['location'];
-            $narrative = $row['narrative'];
-            $status = $row['status'];
-        } 
-    }
-    $offender = $systems->getOffender($_GET['print']);
-    if($offender){
-        while($off = mysqli_fetch_array($offender)){
-            
-            $description = $off['description'];
-            if($off['off_complainantType'] == 2){    
-                $offender_name = $off['offender_name'];
-                $offender_address = $off['offender_address'];
-                $offender_gender = $off['offender_gender'];
-                
-            }else{
-                $res = $systems->getResidentDetails($off['off_res_ID']);
-                // var_dump($res);
-                $offender_name = $res[0]['res_lName'].' '.$res[0]['res_fName'].','.$res[0]['res_mName'].','.$res[0]['suffix'];
-                $offender_address = $res[0]['address_Unit_Room_Floor_num'].' '. $res[0]['address_BuildingName'].' '. $res[0]['address_Lot_No'].' '.$res[0]['address_Block_No'].' '.$res[0]['address_House_No'].' '.$res[0]['address_Street_Name'].' '.$res[0]['address_Subdivision'];
-                $offender_gender = $res[0]['gender_Name'];
-            }
-
-            $data_offender .= "<table>
-                <tr> 
-                    <td colspan=\"2\">
-                        <h3>Offender</h3>
-                    </td>
-                </tr>
-                <tr> 
-                    <td>
-                        <label>Name :</label>
-                    </td>
-                    <td>
-                        $offender_name
-                    </td>
-                </tr>
-                <tr> 
-                    <td>
-                        <label>Gender :</label>
-                    </td>
-                    <td>
-                    $offender_gender
-                    </td>
-                </tr>
-                <tr> 
-                    <td>
-                        <label>Address :</label>
-                    </td>
-                    <td>
-                    $offender_address
-                    </td>
-                </tr>
-                <tr> 
-                    <td>
-                        <label>Description :</label>
-                    </td>
-                    <td>
-                    $description
-                    </td>
-                </tr>
-            </table>";
-        }
-    }
-
-    $complainant = $systems->getComplainant($_GET['print']);
-    if($complainant){
-        while($compl = mysqli_fetch_array($complainant)){
-            if($compl['complainantType_ID'] == 2){    
-                $name = $compl['name'];
-                $gender = $compl['gender'];
-                if($compl['phone_number'] != NULL || $compl['phone_number'] !== "" ){
-                    $phone_number = $compl['phone_number'];
-                }else{
-                    $phone_number = 'N/A';
-                }
-                $address = $compl['address'];
-            }else{
-                $res2 = $systems->getResidentDetails($compl['res_ID']);
-                // var_dump($res2);
-                $name = $res2[0]['res_lName'].' '.$res2[0]['res_fName'].','.$res2[0]['res_mName'].','.$res2[0]['suffix'];
-                $address = $res2[0]['address_Unit_Room_Floor_num'].' '. $res2[0]['address_BuildingName'].' '. $res2[0]['address_Lot_No'].' '.$res2[0]['address_Block_No'].' '.$res2[0]['address_House_No'].' '.$res2[0]['address_Street_Name'].' '.$res2[0]['address_Subdivision'];
-                $gender = $res2[0]['gender_Name'];
-                
-            }
-
-                $data_reporting_person .= "<table>
-                                        <tr> 
-                                            <td colspan=\"2\">
-                                                <h3>Reporting Person</h3>
-                                            </td>
-                                        </tr>
-                                        <tr> 
-                                            <td>
-                                                <label>Name :</label>
-                                            </td>
-                                            <td>
-                                            $name
-                                            </td>
-                                        </tr>
-                                        <tr> 
-                                            <td>
-                                                <label>Gender :</label>
-                                            </td>
-                                            <td>
-                                            $gender
-                                            </td>
-                                        </tr>
-                                        <tr> 
-                                            <td>
-                                                <label>Phone Number :</label>
-                                            </td>
-                                            <td>
-                                            N/A
-                                            </td>
-                                        </tr>
-                                        <tr> 
-                                            <td>
-                                                <label>Address :</label>
-                                            </td>
-                                            <td>
-                                                $address
-                                            </td>
-                                        </tr>
-                                    </table>";
-        }
-    }
-
-}else{
-    header("Location: 404.html");   
+if (!isset($_GET['print']) || $_GET['print'] === '') {
+    header("Location: 404.html");
+    exit;
 }
 
-require_once 'dompdf/autoload.inc.php';
+function e($s) {
+    return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+}
 
-use Dompdf\Dompdf;
+// "Last, First Middle Suffix" without empty parts or "N/A".
+function person_name($last, $first, $middle, $suffix) {
+    $suffix = ($suffix === 'N/A') ? '' : $suffix;
+    $given = trim(implode(' ', array_filter([$first, $middle, $suffix], 'strlen')));
+    return trim($last . ($given !== '' ? ', ' . $given : ''));
+}
 
-$print = new Dompdf();
+function resident_address($r) {
+    return trim(implode(' ', array_filter([
+        $r['address_Unit_Room_Floor_num'], $r['address_BuildingName'], $r['address_Lot_No'], $r['address_Block_No'],
+        $r['address_House_No'], $r['address_Street_Name'], $r['address_Subdivision'],
+    ], 'strlen')));
+}
 
-$layout="
-            <style>
-                .text-center{
-                    text-align: center;
-                }
-                .pull-right{
-                    float: right;
-                }
-                .pull-left{
-                    float: left;
-                }
-                .text-left{
-                    text-align: left;
-                }
-                .text-right{
-                    text-align: right;
-                }
-                .text-uppercase{
-                    text-transform: uppercase;
-                }
-                .heading{
-                    margin-top: 50px;
-                    width: 100%;
-                }
-                .heading span{
-                    display: block;
-                    width: 100%;
-                }
-                .heading-logo .left-img{
-                    width: 100px;
-                    height: 100px;
-                    position: absolute;
-                    left: 90px;
-                    top: 15px;
-                }
-                .heading-logo .right-img{
-                    width: 100px;
-                    height: 100px;
-                    position: absolute;
-                    right: 90px;
-                    top: 15px;
-                }
-                .heading h2{
-                    margin: 60px 0px;
-                    letter-spacing: 2px;
-                }
-                .incident-primary-info span{
-                    font-size: 16px;
-                    line-height: 24px;
-                    font-weight: bold;
-                }
-                .narative p{
-                    font-size: 18px;
-                    line-height: 22px;
-                    text-indent: 40px;
-                }
-                .doc-signatures{
-                    margin-top: 50px;
-                }
-                .doc-signatures span{
-                    width: 180px;
-                    display: block;
-                    line-height: 24px;
-                    border-top: 1px solid;
-                }
-                .barangay-cap-sign{
-                    margin-left: 300px;
-                }
-                .barangay-cap-sign span{
-                    border-bottom: 0px!important;
-                }
+function detail_rows($rows) {
+    // Label column 28% wide (TCPDF needs explicit widths).
+    $html = '';
+    foreach ($rows as $label => $value) {
+        $html .= '<tr><td width="28%" style="font-weight:bold;">' . e($label) . '</td><td width="72%">' . ($value === '' || $value === null ? '&mdash;' : e($value)) . '</td></tr>';
+    }
+    return $html;
+}
 
-            </style>
-            
-            <div class=\"heading-logo\">
-                <img class=\"left-img\" src=\"assets/images/indang_logo.png\">
-                <img class=\"right-img\" src=\"assets/images/29243885_2343924225633094_5248052214366208000_n.png\">
-            </div>
-            <div class=\"heading text-center\">
-                <span>Republic of the Philippines</span>
-                <span class=\"text-uppercase\">Case Incident Report</span>
-                <i>Indang Cavite</i>
-                <h2>CERTIFICATE</h2>
-            </div>
-            <div class=\"incident-print-body\">
-                <div class=\"incident-primary-info\">
-                    <span class=\"text-uppercase\">FOR RECORD :</span> $incident_title <br>
-                    <span class=\"\">Entry No.</span> $case_no <br>
-                    <span class=\"\">Location :</span> $location <br>
-                    <span>Date/Time Reported :</span> $date_reported  <br>
-                </div>
+$case_no = $incident_title = $time = $date = $date_reported = $location = $narrative = '';
+$results = $systems->getData($_GET['print']);
+if ($results) {
+    while ($row = mysqli_fetch_array($results)) {
+        $case_no = $row['incident_id'];
+        $incident_title = $row['incident_title'];
+        $time = $row['time_incident'];
+        $date = $row['date_incident'];
+        $date_reported = $row['date_reported'];
+        $location = $row['location'];
+        $narrative = $row['narrative'];
+    }
+}
 
-                <hr>
-                    $data_reporting_person
-                <hr>
-                    $data_offender
-                <hr>
-                <div class=\"narative\">
-                    <h3 class=\"text-uppercase\">Narrative :</h3>
-                    <p>$narrative</p>
-                </div>
-                <div class=\"doc-signatures\">
-                    <table>
-                        <tr>
-                            <td>
-                                <div class=\"text-center prepared-by\">
-                                    <span>Prepared By</span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class=\"text-center barangay-cap-sign\">
-                                    <span>Barangay Captain<span>
-                                </div>
-                            </td>
-                        </tr>
+$offenders = '';
+$offender = $systems->getOffender($_GET['print']);
+if ($offender) {
+    while ($off = mysqli_fetch_array($offender)) {
+        if ($off['off_complainantType'] == 2) {
+            $name = $off['offender_name'];
+            $address = $off['offender_address'];
+            $gender = $off['offender_gender'];
+        } else {
+            $res = $systems->getResidentDetails($off['off_res_ID']);
+            $name = person_name($res[0]['res_lName'], $res[0]['res_fName'], $res[0]['res_mName'], $res[0]['suffix']);
+            $address = resident_address($res[0]);
+            $gender = $res[0]['gender_Name'];
+        }
+        $offenders .= detail_rows(['Name' => $name, 'Gender' => ucfirst((string) $gender), 'Address' => $address, 'Description' => $off['description']]);
+        $offenders .= '<tr><td colspan="2"></td></tr>';
+    }
+}
 
-                        
-                </div>
-            </div>
-            ";
+$complainants = '';
+$complainant = $systems->getComplainant($_GET['print']);
+if ($complainant) {
+    while ($compl = mysqli_fetch_array($complainant)) {
+        if ($compl['complainantType_ID'] == 2) {
+            $name = $compl['name'];
+            $gender = $compl['gender'];
+            $phone = $compl['phone_number'];
+            $address = $compl['address'];
+        } else {
+            $res2 = $systems->getResidentDetails($compl['res_ID']);
+            $name = person_name($res2[0]['res_lName'], $res2[0]['res_fName'], $res2[0]['res_mName'], $res2[0]['suffix']);
+            $gender = $res2[0]['gender_Name'];
+            $phone = $res2[0]['contact_telnum'] ?? '';
+            $address = resident_address($res2[0]);
+        }
+        $complainants .= detail_rows(['Name' => $name, 'Gender' => ucfirst((string) $gender), 'Phone number' => $phone, 'Address' => $address]);
+        $complainants .= '<tr><td colspan="2"></td></tr>';
+    }
+}
 
-$print->loadHtml($layout);
-$print->setPaper('A4', 'portrait');
-$print->render();
-$print->stream("incident_case_no.'$case_no'");
+// Barangay / municipality / province from the database, like the other reports.
+require_once __DIR__ . '/../db.php';
+$brgy = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: ['brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => ''];
+$place = ucwords(strtolower($brgy['citymun_Name'])) . ', ' . ucwords(strtolower($brgy['province_Name']));
 
-?>
+$reported = $date_reported ? date('F j, Y g:i A', strtotime($date_reported)) : '';
+$happened = trim(($date ? date('F j, Y', strtotime($date)) : '') . ($time ? ' ' . $time : ''));
+
+// TCPDF (bundled with Health & Sanitation, PHP 8 compatible) instead of dompdf 0.8.2,
+// which overlaps text and crashes on table layout under PHP 8.
+require_once __DIR__ . '/../Health_and_Sanitation/tcpdf/tcpdf.php';
+
+$pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
+$pdf->SetTitle('Case Incident Report ' . $case_no);
+$pdf->setPrintHeader(false);
+$pdf->setPrintFooter(false);
+$pdf->SetMargins(18, 14, 18);
+$pdf->SetAutoPageBreak(true, 16);
+$pdf->SetFont('times', '', 11.5);
+$pdf->AddPage();
+
+$images = __DIR__ . '/assets/images/';
+$section = function ($title) {
+    return '<tr><td colspan="2" style="font-weight:bold; font-size:12pt; border-bottom:0.4px solid #888888;">' . e(strtoupper($title)) . '</td></tr>';
+};
+
+$html = '
+<table cellpadding="2">
+    <tr>
+        <td width="18%" align="center"><img src="' . $images . 'indang_logo.png" width="72" height="72"></td>
+        <td width="64%" align="center">Republic of the Philippines<br>' . e($place) . '<br><b>BARANGAY ' . e(strtoupper($brgy['brgy_Name'])) . '</b><br><br><span style="font-size:15pt; font-weight:bold;">CASE INCIDENT REPORT</span></td>
+        <td width="18%" align="center"><img src="' . $images . '29243885_2343924225633094_5248052214366208000_n.png" width="72" height="72"></td>
+    </tr>
+</table>
+<hr>
+<table cellpadding="3">
+    ' . detail_rows([
+        'For record' => $incident_title,
+        'Entry no.' => $case_no,
+        'Location' => $location,
+        'Date of incident' => $happened,
+        'Date reported' => $reported,
+    ]) . '
+</table>
+<br>
+<table cellpadding="3">' . $section('Reporting person') . ($complainants ?: '<tr><td colspan="2">&mdash;</td></tr>') . '</table>
+<br>
+<table cellpadding="3">' . $section('Offender') . ($offenders ?: '<tr><td colspan="2">&mdash;</td></tr>') . '</table>
+<br>
+<table cellpadding="3">' . $section('Narrative') . '<tr><td colspan="2" style="text-align:justify; line-height:1.5;">' . nl2br(e($narrative)) . '</td></tr></table>
+<br><br><br><br>
+<table cellpadding="3">
+    <tr>
+        <td width="10%"></td>
+        <td width="30%" align="center" style="border-top:0.4px solid #000000;">Prepared by</td>
+        <td width="20%"></td>
+        <td width="30%" align="center" style="border-top:0.4px solid #000000;">Barangay Captain</td>
+        <td width="10%"></td>
+    </tr>
+</table>';
+
+$pdf->writeHTML($html, true, false, true, false, '');
+// Open in the browser's PDF viewer so it can be printed directly.
+$pdf->Output('incident-case-' . $case_no . '.pdf', 'I');

@@ -63,7 +63,7 @@ $print=$_POST['print'];
 
    $pdf->Image('alulod.png',68,9,30);
  $pdf->Image('indang-logo.png',200,9,25); 
-if($print == "all")
+if(strcasecmp($print, "all") === 0)
 {
 	$query = "SELECT * from annual_project where `source` =  'Barangay Development Fund'";	
 	$total = $_SESSION["total"];
