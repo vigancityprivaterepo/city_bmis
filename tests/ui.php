@@ -375,6 +375,30 @@ if (function_exists('imagecreatetruecolor')) {
 	echo "  SKIP  logo tests need the GD extension\n";
 }
 
+echo "Notifications (bell)\n";
+$bellOf = function ($account) use ($base) {
+	$j = login($account, $account);
+	$landing = http('GET', "$base/home.php", null, $j)['redirect'];
+	$body = http('GET', $landing, null, $j)['body'];
+	preg_match('#<div class="bmis-alerts-panel".*?</div></div>#s', $body, $m);
+	return $m[0] ?? '';
+};
+$expired = count_rows("SELECT COUNT(*) FROM inventory_drugs WHERE drug_Expiration_Date < CURDATE()");
+$hw = $bellOf('healthworker');
+check('health worker is told about expired medicines', $expired === 0 || strpos($hw, "$expired medicine") !== false && strpos($hw, 'Health_and_Sanitation/Medicines.php') !== false, strip_tags($hw));
+check('health worker is not shown peace and order items', strpos($hw, 'incident') === false);
+$newInc = count_rows("SELECT COUNT(*) FROM ms_incident WHERE date_reported >= NOW() - INTERVAL 3 DAY");
+$cap = $bellOf('captain');
+check('captain is told about new incidents', $newInc === 0 || strpos($cap, "$newInc new incident") !== false, strip_tags($cap));
+$late = count_rows("SELECT COUNT(*) FROM annual_project WHERE status <> 'Completed' AND end > '1000-01-01' AND end < CURDATE()");
+check('captain is told about projects past their completion date', $late === 0 || strpos($cap, "$late project") !== false, strip_tags($cap));
+$peace = $bellOf('Peace');
+check('peace and order councilor sees incidents too', $newInc === 0 || strpos($peace, 'new incident') !== false);
+$orLeft = count_rows("SELECT COALESCE(SUM(last_no - next_no + 1), 0) FROM or_booklet WHERE kind = 'OR' AND next_no <= last_no");
+$sec = $bellOf('admin');
+check('secretary is only warned about OR booklets when 5 or fewer are left', ($orLeft > 5) === (strpos($sec, 'OR form') === false && strpos($sec, 'OR booklet is used up') === false) || count_rows("SELECT COUNT(*) FROM or_booklet WHERE kind = 'OR'") === 0);
+check('bell panel is on every page', $sec !== '' && $hw !== '' && $cap !== '');
+
 echo "Records-office design\n";
 $acc = http('GET', "$base/account.php", null, $jar)['body'];
 check('accounts list does not show password hashes', strpos($acc, '$2y$') === false && strpos($acc, '<th> Password </th>') === false);

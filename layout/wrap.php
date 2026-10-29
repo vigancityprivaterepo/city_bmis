@@ -222,34 +222,37 @@ if (!function_exists('bmis_should_wrap')) {
 			'session' => $session,
 			'base' => $base,
 			'logo_src' => $base . 'layout/logo.php',
-			'office' => bmis_office(),
-		]);
+		] + bmis_shell_data($session));
 	}
 
-	// Barangay name and place for the page header, from Clearance & Forms > Barangay address.
-	function bmis_office() {
-		// Own short connection: pages may have closed theirs before the shell renders
-		// (account.php, admin.php). A failure only drops the barangay line.
+	// Barangay name and place for the page header, and the user's notifications
+	// (layout/alerts.php). Own short connection: pages may have closed theirs before the
+	// shell renders (account.php, admin.php). A failure only drops these extras.
+	function bmis_shell_data(array $session) {
+		$data = ['office' => null, 'alerts' => []];
 		try {
 			require_once dirname(__DIR__) . '/config.php';
+			require_once __DIR__ . '/alerts.php';
 			$conn = @mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
 			if (!$conn) {
-				return null;
+				return $data;
 			}
+			mysqli_set_charset($conn, 'utf8mb4');
 			$res = mysqli_query($conn, 'SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1');
 			$row = $res ? mysqli_fetch_assoc($res) : null;
+			if ($row) {
+				$tc = function ($s) {
+					return str_replace([' Of ', ' De ', ' Del '], [' of ', ' de ', ' del '], ucwords(strtolower(trim((string) $s))));
+				};
+				$place = trim($tc(str_replace('(Capital)', '', (string) $row['citymun_Name'])) . ', ' . $tc($row['province_Name']), ', ');
+				$data['office'] = ['brgy' => trim((string) $row['brgy_Name']), 'place' => $place];
+			}
+			$data['alerts'] = bmis_alerts($conn, $session);
 			mysqli_close($conn);
 		} catch (Throwable $e) {
-			return null;
+			error_log('BMIS shell data: ' . $e->getMessage());
 		}
-		if (!$row) {
-			return null;
-		}
-		$tc = function ($s) {
-			return str_replace([' Of ', ' De ', ' Del '], [' of ', ' de ', ' del '], ucwords(strtolower(trim((string) $s))));
-		};
-		$place = trim($tc(str_replace('(Capital)', '', (string) $row['citymun_Name'])) . ', ' . $tc($row['province_Name']), ', ');
-		return ['brgy' => trim((string) $row['brgy_Name']), 'place' => $place];
+		return $data;
 	}
 
 	if (PHP_SAPI !== 'cli') {

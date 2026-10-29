@@ -99,6 +99,14 @@ $html = bmis_render_shell(['body' => '<b>x</b>', 'title' => 'A & B'] + $page);
 check('title is escaped', strpos($html, 'A &amp; B') !== false);
 check('shell stylesheet link carries a version so browsers refetch it after changes', (bool) preg_match('#href="/BMIS-master/assets/css/bmis-shell\.css\?v=\d+"#', $html));
 check('pointing at a module previews its submodules (mouse only, respects reduced motion)', strpos($html, 'addEventListener("mouseenter"') !== false && strpos($html, '(hover: hover) and (pointer: fine)') !== false && strpos($html, 'prefers-reduced-motion: reduce') !== false);
+$html = bmis_render_shell(['alerts' => [
+	['level' => 'warning', 'text' => 'Only 3 OR forms left.', 'href' => 'Clearance_and_Forms/ORSettings.php'],
+	['level' => 'info', 'text' => 'A & B', 'href' => 'Peace_and_Order/incident.php'],
+]] + $page);
+check('bell shows the number of notifications', (bool) preg_match('#class="bmis-alerts-toggle"[^>]*aria-label="2 notifications"#', $html) && strpos($html, '<span class="bmis-alerts-count" aria-hidden="true">2</span>') !== false);
+check('each notification links to the page that resolves it', strpos($html, 'href="/BMIS-master/Clearance_and_Forms/ORSettings.php"') !== false && strpos($html, 'A &amp; B') !== false);
+$html = bmis_render_shell($page);
+check('bell with nothing to report says so and shows no count', strpos($html, 'Nothing needs your attention right now.') !== false && strpos($html, 'bmis-alerts-count') === false);
 check('<html> carries the shell class', strpos($html, '<html lang="en" class="bmis-html">') !== false);
 $css = file_get_contents(BMIS_ROOT . '/assets/css/bmis-shell.css');
 // Old pages (e.g. Peace & Order) use !important on body/html background, body font and "aside a" colors.

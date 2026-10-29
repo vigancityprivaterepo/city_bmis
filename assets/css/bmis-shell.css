@@ -175,6 +175,88 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 #bmis-topbar { background-color: #fff !important; color: #16241e !important; }
 #bmis-footer { background-color: #fff !important; color: #4f6359 !important; }
 
+/* Notification bell (top bar) */
+#bmis-topbar .bmis-alerts { position: relative; }
+#bmis-topbar .bmis-alerts-toggle {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 1px solid #9fc9b4 !important;
+	border-radius: 4px;
+	background: #fff !important;
+	color: #0f7a4c !important;
+	font-size: 18px;
+	cursor: pointer;
+}
+#bmis-topbar .bmis-alerts-toggle:hover { background: #eaf4ee !important; }
+#bmis-topbar .bmis-alerts-toggle:focus-visible { outline: 2px solid #14aa6c; outline-offset: 2px; }
+/* The count marks a real state: how many items need attention. */
+#bmis-topbar .bmis-alerts-count {
+	position: absolute;
+	top: -7px;
+	right: -7px;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 10px;
+	background: #a3322a;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 20px;
+	text-align: center;
+}
+#bmis-topbar .bmis-alerts-panel {
+	position: absolute;
+	right: 0;
+	top: calc(100% + 8px);
+	z-index: 1050;
+	width: 360px;
+	max-width: calc(100vw - 32px);
+	max-height: 70vh;
+	overflow-y: auto;
+	background: #fff;
+	border: 1px solid #d9d6cb;
+	border-radius: 6px;
+	box-shadow: 0 8px 24px rgba(14, 59, 44, .18);
+	text-align: left;
+}
+#bmis-topbar .bmis-alerts-panel[hidden] { display: none; }
+#bmis-topbar .bmis-alerts-head {
+	margin: 0;
+	padding: 10px 14px;
+	border-bottom: 3px double #d9d6cb;
+	font-family: Georgia, "Times New Roman", Times, serif;
+	font-weight: 700;
+	color: #0e3b2c;
+}
+#bmis-topbar .bmis-alerts-empty { margin: 0; padding: 14px; color: #4f6359; }
+#bmis-topbar .bmis-alerts-panel ul { list-style: none; margin: 0; padding: 4px 0; }
+#bmis-topbar .bmis-alert {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	padding: 10px 14px;
+	color: #16241e;
+	text-decoration: none;
+	line-height: 1.35;
+}
+#bmis-topbar .bmis-alert:hover { background: #f4f8f5; }
+#bmis-topbar .bmis-alert:focus,
+#bmis-topbar .bmis-alert:focus-visible { background: #f4f8f5; outline: 2px solid #14aa6c !important; outline-offset: -2px; }
+#bmis-topbar .bmis-alert .bi { font-size: 16px; margin-top: 1px; }
+#bmis-topbar .bmis-alert-danger .bi { color: #a3322a; }
+#bmis-topbar .bmis-alert-warning .bi { color: #8a5a00; }
+#bmis-topbar .bmis-alert-info .bi { color: #0f7a4c; }
+/* Phones: the bell is not at the screen edge, so the list spans the screen under the top bar. */
+@media (max-width: 600px) {
+	#bmis-topbar .bmis-alerts-panel { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; max-width: none; }
+}
+
 /* Hamburger menu: hidden on wide screens */
 .bmis-menu-toggle,
 #bmis-sidebar .bmis-menu-close {

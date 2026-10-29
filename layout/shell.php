@@ -20,7 +20,8 @@ if (!function_exists('bmis_render_shell')) {
 	/**
 	 * $page keys: title, body (HTML), head (extra <head> HTML), path (from project root),
 	 * session (array), base (URL path to project root ending in /), logo_src (?string),
-	 * office (optional ['brgy' => ..., 'place' => ...]: the barangay heading every page).
+	 * office (optional ['brgy' => ..., 'place' => ...]: the barangay heading every page),
+	 * alerts (optional list of ['level', 'text', 'href'] from layout/alerts.php, for the bell).
 	 */
 	function bmis_render_shell(array $page) {
 		$base = $page['base'];
@@ -78,6 +79,20 @@ if (!function_exists('bmis_render_shell')) {
 		$office = $page['office'] ?? null;
 		$brgy = $office && $office['brgy'] !== '' ? 'Barangay ' . $office['brgy'] : '';
 		$brandSub = $brgy !== '' ? '<span class="bmis-brand-sub">' . bmis_e($brgy) . '</span>' : '';
+		// Notification bell: count plus a list of things needing attention, each linking to
+		// the page that resolves it.
+		$alerts = $page['alerts'] ?? [];
+		$count = count($alerts);
+		$items = '';
+		foreach ($alerts as $a) {
+			$icon = ['danger' => 'exclamation-octagon', 'warning' => 'exclamation-triangle', 'info' => 'info-circle'][$a['level']] ?? 'info-circle';
+			$items .= '<li><a class="bmis-alert bmis-alert-' . bmis_e($a['level']) . '" href="' . bmis_e($base . $a['href']) . '"><i class="bi bi-' . $icon . '" aria-hidden="true"></i><span>' . bmis_e($a['text']) . '</span></a></li>';
+		}
+		$bell = '<div class="bmis-alerts">'
+			. '<button type="button" class="bmis-alerts-toggle" aria-expanded="false" aria-controls="bmis-alerts-panel" aria-label="' . ($count ? $count . ' ' . ($count === 1 ? 'notification' : 'notifications') : 'No notifications') . '">'
+			. '<i class="bi bi-bell" aria-hidden="true"></i>' . ($count ? '<span class="bmis-alerts-count" aria-hidden="true">' . $count . '</span>' : '') . '</button>'
+			. '<div class="bmis-alerts-panel" id="bmis-alerts-panel" hidden><p class="bmis-alerts-head">Needs your attention</p>'
+			. ($count ? '<ul>' . $items . '</ul>' : '<p class="bmis-alerts-empty">Nothing needs your attention right now.</p>') . '</div></div>';
 		$officeLine = $brgy !== '' ? '<p class="bmis-office">' . bmis_e($brgy . ($office['place'] !== '' ? ' · ' . $office['place'] : '')) . '</p>' : '';
 
 		return '<!DOCTYPE html>
@@ -101,7 +116,7 @@ if (!function_exists('bmis_render_shell')) {
 <header id="bmis-topbar">
 <button type="button" class="bmis-menu-toggle" aria-label="Open menu" aria-controls="bmis-sidebar" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
 <nav id="bmis-breadcrumb" aria-label="Breadcrumb">' . $crumbs . '</nav>
-<div class="bmis-user"><span class="bmis-user-name">' . bmis_e($session['fullname'] ?? '') . '</span>'
+<div class="bmis-user">' . $bell . '<span class="bmis-user-name">' . bmis_e($session['fullname'] ?? '') . '</span>'
 			. '<span class="bmis-user-role">' . bmis_e($session['position'] ?? '') . '</span>'
 			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountLogout.php"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout</a></div>
 </header>
@@ -128,6 +143,23 @@ if (!function_exists('bmis_render_shell')) {
 	backdrop.addEventListener("click", function () { setOpen(false); });
 	document.addEventListener("keydown", function (ev) {
 		if (ev.key === "Escape" && body.classList.contains("bmis-menu-open")) setOpen(false);
+	});
+})();
+
+// Notification bell: opens a list; closes with Escape or a click elsewhere.
+(function () {
+	var toggle = document.querySelector(".bmis-alerts-toggle");
+	if (!toggle) return;
+	var panel = document.getElementById("bmis-alerts-panel");
+	function setOpen(open) {
+		panel.hidden = !open;
+		toggle.setAttribute("aria-expanded", open ? "true" : "false");
+		if (open) { var first = panel.querySelector("a"); if (first) first.focus(); }
+	}
+	toggle.addEventListener("click", function (ev) { ev.stopPropagation(); setOpen(panel.hidden); });
+	document.addEventListener("click", function (ev) { if (!panel.hidden && !panel.contains(ev.target)) setOpen(false); });
+	document.addEventListener("keydown", function (ev) {
+		if (ev.key === "Escape" && !panel.hidden) { setOpen(false); toggle.focus(); }
 	});
 })();
 

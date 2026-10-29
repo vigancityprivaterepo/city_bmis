@@ -1,0 +1,137 @@
+<?php
+// Notifications for the bell in the top bar: things that need someone's attention,
+// worked out from the current data on every page (no table, no background job), so
+// an item disappears by itself once it is dealt with. Each role sees only its own.
+//
+//   Barangay Secretary   OR/CTC booklets low or used up
+//   Barangay Treasurer   booklets; next year's budget still empty (from July); funds over allotment
+//   Barangay Captain     new incidents; cases open over 15 days; projects past end date; funds over allotment
+//   Peace & Order councilor  new incidents; cases open over 15 days
+//   Barangay Health Worker   medicines expired, expiring within 30 days or low; deliveries due within 14 days
+//   SK Chairman          youth plan over its allotment
+
+if (!function_exists('bmis_alerts')) {
+
+	// Each alert: ['level' => 'danger'|'warning'|'info', 'text' => ..., 'href' => path from the project root].
+	function bmis_alerts($db, array $session) {
+		$position = $session['position'] ?? '';
+		$committee = $session['committee'] ?? '';
+		$alerts = [];
+		$one = function ($sql) use ($db) {
+			$res = @mysqli_query($db, $sql);
+			$row = $res ? mysqli_fetch_row($res) : null;
+			return $row ? $row[0] : null;
+		};
+		$rows = function ($sql) use ($db) {
+			$res = @mysqli_query($db, $sql);
+			return $res ? mysqli_fetch_all($res, MYSQLI_ASSOC) : [];
+		};
+		$plural = function ($n, $word, $words = null) {
+			return $n . ' ' . ($n === 1 ? $word : ($words ?? $word . 's'));
+		};
+		$isSecretary = $position === 'Barangay Secretary';
+		$isTreasurer = $position === 'Barangay Treasurer';
+		$isCaptain = $position === 'Barangay Captain';
+		$isPeace = $position === 'Barangay Councilor' && $committee === 'Peace and Order';
+
+		// OR / CTC booklets (accountable forms).
+		if ($isSecretary || $isTreasurer) {
+			foreach (['OR' => 'OR', 'CTC' => 'CTC'] as $kind => $label) {
+				if (!$one("SELECT 1 FROM or_booklet WHERE kind = '$kind' LIMIT 1")) {
+					continue;
+				}
+				$left = (int) $one("SELECT COALESCE(SUM(last_no - next_no + 1), 0) FROM or_booklet WHERE kind = '$kind' AND next_no <= last_no");
+				if ($left === 0) {
+					$alerts[] = ['level' => 'danger', 'text' => "Every $label booklet is used up. Issuing is paused until the next booklet is added.", 'href' => 'Clearance_and_Forms/ORSettings.php'];
+				} elseif ($left <= 5) {
+					$alerts[] = ['level' => 'warning', 'text' => "Only " . $plural($left, "$label form") . " left. Add the next $label booklet.", 'href' => 'Clearance_and_Forms/ORSettings.php'];
+				}
+			}
+		}
+
+		// Budget being prepared for next year (barangay budget preparation starts mid-year).
+		if ($isTreasurer && (int) date('n') >= 7) {
+			$next = (int) date('Y') + 1;
+			$amounts = (int) $one("SELECT (SELECT COUNT(*) FROM finance_fundoperation_incomeset WHERE income_year = $next)
+				+ (SELECT COUNT(*) FROM finance_fundoperation_psset WHERE service_year = $next)
+				+ (SELECT COUNT(*) FROM finance_fundoperation_mooeset WHERE mooe_year = $next)
+				+ (SELECT COUNT(*) FROM finance_fundoperation_noeset WHERE noe_year = $next)");
+			if ($amounts === 0) {
+				$alerts[] = ['level' => 'info', 'text' => "The $next budget has no amounts yet.", 'href' => "Finance/Budget.php?y=$next"];
+			}
+		}
+
+		// Funds whose planned projects exceed their allotment this year.
+		if ($isTreasurer || $isCaptain || $position === 'SK Chairman') {
+			$year = (int) date('Y');
+			$funds = $position === 'SK Chairman'
+				? [['Youth Investment Plan', 7, "SELECT COALESCE(SUM(amount), 0) FROM youth_investment WHERE year = $year", 'Special_Projects/Youth.php?y=' . $year]]
+				: [
+					['Barangay Development Fund', 1, null, 'bdf'], ['Sangguniang Kabataan Fund', 2, null, 'sk'],
+					['Senior Citizen Persons with Disability Fund', 3, null, 'scpd'], ['Barangay Council For the Protection of Children Fund', 4, null, 'bcpc'],
+					['Barangay Disaster Risk Reduction Management Fund', 5, null, 'bdrrm'],
+					['Youth Investment Plan', 7, "SELECT COALESCE(SUM(amount), 0) FROM youth_investment WHERE year = $year", 'Special_Projects/Youth.php?y=' . $year],
+				];
+			foreach ($funds as [$name, $noe, $sql, $link]) {
+				$allotted = $one("SELECT SUM(noe_amount) FROM finance_fundoperation_noeset WHERE noe_id = $noe AND noe_year = $year");
+				if ($allotted === null) {
+					continue;
+				}
+				$planned = (float) $one($sql ?? ("SELECT COALESCE(SUM(amount), 0) FROM annual_project WHERE year = $year AND source = '" . mysqli_real_escape_string($db, $name) . "'"));
+				if ($planned > (float) $allotted) {
+					$over = number_format($planned - (float) $allotted, 2);
+					$alerts[] = ['level' => 'danger', 'text' => "$name is ₱$over over its $year allotment.", 'href' => $sql ? $link : "Special_Projects/Projects.php?y=$year&f=$link"];
+				}
+			}
+		}
+
+		// Incidents.
+		if ($isCaptain || $isPeace) {
+			$new = (int) $one("SELECT COUNT(*) FROM ms_incident WHERE date_reported >= NOW() - INTERVAL 3 DAY");
+			if ($new > 0) {
+				$alerts[] = ['level' => 'info', 'text' => $plural($new, 'new incident') . ' reported in the last 3 days.', 'href' => 'Peace_and_Order/incident.php'];
+			}
+			// Same rule as the clearance blotter check: any status other than 5 (dismissed) is still open.
+			$old = (int) $one("SELECT COUNT(*) FROM ms_incident WHERE status != 5 AND date_reported < NOW() - INTERVAL 15 DAY");
+			if ($old > 0) {
+				$alerts[] = ['level' => 'warning', 'text' => $plural($old, 'case has', 'cases have') . ' been open for more than 15 days.', 'href' => 'Peace_and_Order/incident.php'];
+			}
+		}
+
+		// Projects still on-going after their completion date.
+		if ($isCaptain) {
+			$late = (int) $one("SELECT COUNT(*) FROM annual_project WHERE status <> 'Completed' AND end > '1000-01-01' AND end < CURDATE()");
+			if ($late > 0) {
+				$latest = (int) $one("SELECT MAX(year) FROM annual_project WHERE status <> 'Completed' AND end > '1000-01-01' AND end < CURDATE()");
+				$alerts[] = ['level' => 'warning', 'text' => $plural($late, 'project is', 'projects are') . ' still on-going after the completion date.', 'href' => 'Special_Projects/Projects.php' . ($latest ? "?y=$latest" : '')];
+			}
+		}
+
+		// Health: medicines and expected deliveries.
+		if ($position === 'Barangay Health Worker') {
+			$expired = (int) $one("SELECT COUNT(*) FROM inventory_drugs WHERE drug_Expiration_Date < CURDATE()");
+			if ($expired > 0) {
+				$alerts[] = ['level' => 'danger', 'text' => $plural($expired, 'medicine has', 'medicines have') . ' expired.', 'href' => 'Health_and_Sanitation/Medicines.php'];
+			}
+			$soon = (int) $one("SELECT COUNT(*) FROM inventory_drugs WHERE drug_Expiration_Date BETWEEN CURDATE() AND CURDATE() + INTERVAL 30 DAY");
+			if ($soon > 0) {
+				$alerts[] = ['level' => 'warning', 'text' => $plural($soon, 'medicine expires', 'medicines expire') . ' within 30 days.', 'href' => 'Health_and_Sanitation/Medicines.php'];
+			}
+			$low = (int) $one("SELECT COUNT(*) FROM inventory_drugs WHERE drug_Qnty <= 10");
+			if ($low > 0) {
+				$alerts[] = ['level' => 'warning', 'text' => $plural($low, 'medicine is', 'medicines are') . ' low on stock (10 or fewer).', 'href' => 'Health_and_Sanitation/Medicines.php'];
+			}
+			$due = (int) $one("SELECT COUNT(*) FROM resident_pregnant WHERE preg_Labor BETWEEN CURDATE() AND CURDATE() + INTERVAL 14 DAY");
+			if ($due > 0) {
+				$alerts[] = ['level' => 'info', 'text' => $plural($due, 'expected delivery', 'expected deliveries') . ' within the next 14 days.', 'href' => 'Health_and_Sanitation/Records.php?tab=pregnancies'];
+			}
+		}
+
+		// Most urgent first.
+		$rank = ['danger' => 0, 'warning' => 1, 'info' => 2];
+		usort($alerts, function ($a, $b) use ($rank) {
+			return $rank[$a['level']] <=> $rank[$b['level']];
+		});
+		return $alerts;
+	}
+}
