@@ -49,8 +49,51 @@ $r = http('GET', "$base/Clearance_and_Forms/Clearances/BarangayClearance.php?res
 check('printed clearance not wrapped', $r['code'] === 200 && shell_count($r['body']) === 0);
 mysqli_query($db, "DELETE FROM form_release WHERE release_ID > $lastRelease AND res_ID = $rid");
 
-$r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'T', 'crc' => 'T', 'labuleh' => 1], $jar);
-check('clearance routing redirect still sent', strpos($r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");
+// Issuing takes a real OR number when a booklet is set up, so only test it when none is.
+$realBooklet = count_rows("SELECT COUNT(*) FROM or_booklet") > 0;
+if (!$realBooklet) {
+	$r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'T', 'crc' => 'T', 'labuleh' => 1], $jar);
+	check('clearance routing redirect still sent', strpos($r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");
+
+	echo "Automatic OR numbers\n";
+	$orPage = http('GET', "$base/Clearance_and_Forms/ORSettings.php", null, $jar)['body'];
+	preg_match('/name="token" value="([0-9a-f]+)"/', $orPage, $m);
+	$otok = $m[1] ?? '';
+	$orPost = function ($fields) use ($base, $jar, $otok) {
+		return http('POST', "$base/Clearance_and_Forms/ORSettings.php", $fields + ['token' => $otok], $jar);
+	};
+	$orPost(['action' => 'add', 'first' => '990000003', 'last' => '990000001']);
+	check('booklet with last before first is refused', count_rows("SELECT COUNT(*) FROM or_booklet WHERE first_no >= 990000000") === 0);
+	$orPost(['action' => 'add', 'first' => '990000001', 'last' => '990000003']);
+	$bid = count_rows("SELECT id FROM or_booklet WHERE first_no = 990000001 AND last_no = 990000003 AND next_no = 990000001");
+	check('booklet added', $bid > 0);
+	$orPost(['action' => 'add', 'first' => '990000002', 'last' => '990000009']);
+	check('overlapping booklet is refused', count_rows("SELECT COUNT(*) FROM or_booklet WHERE first_no >= 990000000") === 1);
+	$issue = function () use ($base, $jar, $rid) {
+		return http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'crc' => 'ZZCTC', 'labuleh' => 1], $jar);
+	};
+	$page = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
+	check('issue popup shows the next OR, filled in automatically', strpos($page, 'value="990000001" readonly') !== false && strpos($page, 'Automatic') !== false);
+	$r = $issue();
+	check('first issue gets the first OR of the booklet', strpos($r['redirect'], 'or=990000001') !== false, $r['redirect']);
+	$r = $issue();
+	check('next issue gets the next OR', strpos($r['redirect'], 'or=990000002') !== false, $r['redirect']);
+	$orPost(['action' => 'delete', 'id' => (string) $bid]);
+	check('booklet already used cannot be deleted', count_rows("SELECT COUNT(*) FROM or_booklet WHERE id = $bid") === 1);
+	$orPost(['action' => 'next', 'id' => (string) $bid, 'next' => '990000004']);
+	check('next number can be moved past a spoiled receipt (here: to used up)', count_rows("SELECT next_no FROM or_booklet WHERE id = $bid") === 990000004);
+	$r = $issue();
+	check('when every booklet is used up, issuing stops with a message', $r['redirect'] === '' && strpos($r['body'], 'OR booklet is used up') !== false);
+	$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL LIMIT 1");
+	if ($blockedRid > 0) {
+		$orPost(['action' => 'next', 'id' => (string) $bid, 'next' => '990000003']);
+		http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $blockedRid, 'crc' => 'ZZCTC', 'labuleh' => 1], $jar);
+		check('a resident with an open case does not use up an OR', count_rows("SELECT next_no FROM or_booklet WHERE id = $bid") === 990000003);
+	}
+	mysqli_query($db, "DELETE FROM or_booklet WHERE first_no >= 990000000 AND last_no <= 990000009");
+} else {
+	echo "  SKIP  issuing tests: an OR booklet is in use, and issuing would use up real OR numbers\n";
+}
 
 echo "Every sidebar link, for every role\n";
 $accounts = ['admin', 'captain', 'infrastructure', 'Peace', 'Treasurer', 'Chairman', 'healthworker'];

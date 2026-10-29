@@ -308,8 +308,12 @@ check('Peace and Order: incident prints as a PDF', strncmp($r['body'], '%PDF', 4
 
 echo "Clearances\n";
 $rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL) LIMIT 1");
-$r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'OR1', 'crc' => 'CTC1', 'labuleh' => 1], $jar);
-check('clearance request redirects to the form', strpos((string) $r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");
+if (count_rows("SELECT COUNT(*) FROM or_booklet") === 0) {
+	$r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'OR1', 'crc' => 'CTC1', 'labuleh' => 1], $jar);
+	check('clearance request redirects to the form', strpos((string) $r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");
+} else {
+	echo "  SKIP  clearance request: an OR booklet is in use, and issuing would use up a real OR number\n";
+}
 $offset = log_size();
 $lastRelease = count_rows("SELECT COALESCE(MAX(release_ID), 0) FROM form_release");
 $r = http('GET', "$base/Clearance_and_Forms/Clearances/BarangayClearance.php?res_ID=$rid&or=OR1&crc=CTC1", null, $jar);

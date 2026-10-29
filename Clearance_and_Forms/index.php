@@ -2,6 +2,7 @@
 session_start();
 include("session.php");
 include 'connection.php';
+require_once __DIR__ . '/or_numbers.php';
 $s1="";
 $s2="";
 $s3="";
@@ -40,91 +41,68 @@ if (isset($_POST['verify_Res'])){
 
   }
 }
+// Printout for each form name. ctc: name of the CTC parameter the page reads;
+// resident: false for forms that may be issued without choosing a resident.
+function clearance_route($form) {
+  $routes = [
+    ['Clearances/BarangayClearance.php', 'crc', true, ['Barangay Clearance']],
+    ['Creator/CreateBuildingPermit.php', 'ctc', true, ['Building Permit', 'Barangay Building Permit']],
+    ['Creator/CreateBusinessPermit.php', 'ctc', true, ['Business Permit', 'Barangay Business Permit']],
+    ['Clearances/CertificateOfIndigency.php', 'crc', true, ['Certificate of Indigency', 'Indigency']],
+    ['Clearances/CuttingTrees.php', 'crc', true, ['Barangay Logging', 'Logging Permit', 'Logging', 'Tree Cutting', 'Cutting Trees']],
+    ['Clearances/ElectricalPermit.php', 'crc', true, ['Electrical Permit', 'Barangay Electrical Permit']],
+    ['Creator/CreateFencingPermit.php', 'ctc', true, ['Barangay Fencing', 'Fencing', 'Fencing Permit', 'Barangay Fencing Permit']],
+    ['Creator/CreateWorkingPermit.php', 'crc', false, ['Working Permit', 'Barangay Working Permit']],
+    ['Creator/CreateFilmMakingPermit.php', 'crc', false, ['Film Making', 'Film Making Permit', 'Shooting Permit', 'Barangay Film Making', 'Barangay Film Making Permit']],
+    ['Creator/CreateTransientInformation.php', 'ctc', false, ['Transient Information', 'Barangay Transient Information', 'Barangay Transient']],
+  ];
+  foreach ($routes as $r) {
+    if (in_array($form, $r[3], true)) {
+      return $r;
+    }
+  }
+  return null;
+}
+
 if (isset($_POST['labuleh'])) {
-$var_id = $_POST['a1'];
-$var_or = $_POST['or'];
-$var_crc = $_POST['crc'];
-if(empty($var_or) || empty($var_crc)){
-  $s2 = "Please input CTC or OR no.";
-}
-else{
-  if(empty($var_id)){
-    $var_id = $_POST['a1'];
-    $var_forms = $_POST['forms'];
+  $var_id = trim($_POST['a1'] ?? '');
+  $var_forms = $_POST['forms'] ?? '';
+  $var_crc = trim($_POST['crc'] ?? '');
+  $route = clearance_route($var_forms);
+  $autoOr = (bool) or_automatic($db);
+  if ($var_crc === '') {
+    $s2 = "Please input the CTC no.";
+  } elseif (!$autoOr && trim($_POST['or'] ?? '') === '') {
+    $s2 = "Please input the OR no.";
+  } elseif (!$route) {
+    $s3 = "template not available!! ";
+  } elseif ($var_id === '' && $route[2]) {
     $s2 = "Please Search & Select resident!";
-    if(empty($var_or) && $var_forms=="Film Making Permit" || $var_forms=="Film Making" || $var_forms=="Barangay Film Making" || $var_forms=="Barangay Film Making Permit"){
-      $var_or = $_POST['or'];
-      $var_crc = $_POST['crc'];
-      header("Location:Creator/CreateFilmMakingPermit.php?or=$var_or&crc=$var_crc");
+  } else {
+    $blocked = false;
+    if ($var_id !== '') {
+      $st = $db->prepare("SELECT 1 FROM ms_incident msi JOIN ms_incident_offender mso ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID = ? LIMIT 1");
+      $rid = (int) $var_id;
+      $st->bind_param('i', $rid);
+      $st->execute();
+      $blocked = (bool) $st->get_result()->fetch_row();
     }
-    $var_or = $_POST['or'];
-    $var_crc = $_POST['crc'];
-    if(empty($var_id) && $var_forms=="Barangay Transient Information" || $var_forms=="Transient Information" || $var_forms=="Barangay Transient"){
-      header("Location:Creator/CreateTransientInformation.php?or=$var_or&ctc=$var_crc");
+    if ($blocked) {
+      $s1 = "Can't Issue Clearance!! Please Check the Blotter Records";
+    } else {
+      // The OR number comes from the booklet in use (OR numbering); typed only when none is set up.
+      $var_or = $autoOr ? or_take($db) : trim($_POST['or']);
+      if ($var_or === null) {
+        $s2 = "The OR booklet is used up. Add the next booklet in Clearance & Forms > OR numbering.";
+      } else {
+        $params = $route[0] === 'Creator/CreateTransientInformation.php'
+          ? ['or' => $var_or, $route[1] => $var_crc]
+          : ['res_ID' => $var_id, 'or' => $var_or, $route[1] => $var_crc];
+        header('Location: ' . $route[0] . '?' . http_build_query($params));
+        exit;
+      }
     }
-    if(empty($var_id) && $var_forms=="Working Permit" || $var_forms=="Barangay Working Permit"){
-      header("Location:Creator/CreateWorkingPermit.php?res_ID=$var_id&or=$var_or&crc=$var_crc");
-
   }
-  }
-  else{
-
-    $var_forms = $_POST['forms'];
-    $var_or = $_POST['or'];
-    $var_crc = $_POST['crc'];
-
-    $sql_blot =  "SELECT * FROM ms_incident msi
-                  LEFT JOIN ms_incident_offender mso ON msi.incident_id = mso.incident_id
-                  WHERE msi.status!=5 AND mso.res_ID='$var_id'";
-
-    $result1 = mysqli_query($db, $sql_blot);
-    $resultCheck1 = mysqli_num_rows($result1);
-
-        if($resultCheck1 > 0){
-              $s1 = "Can't Issue Clearance!! Please Check the Blotter Records";
-        }
-        else{
-
-                  if($var_forms=="Barangay Clearance"){
-                    header("Location:Clearances/BarangayClearance.php?res_ID=$var_id&or=$var_or&crc=$var_crc");
-                  }
-                  else if($var_forms=="Building Permit" || $var_forms=="Barangay Building Permit" ){
-                    header("Location:Creator/CreateBuildingPermit.php?res_ID=$var_id&or=$var_or&ctc=$var_crc");
-                  }
-                  else if($var_forms=="Barangay Business Permit" || $var_forms=="Business Permit"){
-
-                    header("Location:Creator/CreateBusinessPermit.php?res_ID=$var_id&or=$var_or&ctc=$var_crc");
-                  }
-                  else if($var_forms=="Certificate of Indigency" || $var_forms=="Indigency"){
-                    header("Location:Clearances/CertificateOfIndigency.php?res_ID=$var_id&or=$var_or&crc=$var_crc");
-                  }
-                  else if($var_forms=="Barangay Logging" || $var_forms=="Logging Permit" ||$var_forms=="Logging" || $var_forms=="Tree Cutting" || $var_forms=="Cutting Trees"){
-                    header("Location:Clearances/CuttingTrees.php?res_ID=$var_id&or=$var_or&crc=$var_crc");
-                  }
-                  else if($var_forms=="Electrical Permit" || $var_forms=="Barangay Electrical Permit"){
-                    header("Location:Clearances/ElectricalPermit.php?res_ID=$var_id&or=$var_or&crc=$var_crc");
-                  }
-                  else if($var_forms=="Barangay Fencing" || $var_forms=="Fencing" || $var_forms=="Fencing Permit" || $var_forms=="Barangay Fencing Permit"){
-                    header("Location:Creator/CreateFencingPermit.php?res_ID=$var_id&or=$var_or&ctc=$var_crc");
-                  }
-                  else if($var_forms=="Working Permit" || $var_forms=="Barangay Working Permit"){
-                    header("Location:Creator/CreateWorkingPermit.php?res_ID=$var_id&or=$var_or&crc=$var_crc");
-                  }
-                  else if($var_forms=="Film Making" || $var_forms=="Film Making Permit" || $var_forms=="Shooting Permit"){
-                    header("Location:Creator/CreateFilmMakingPermit.php?res_ID=$var_id&or=$var_or&crc=$var_crc");
-                  }
-                  else if($var_forms=="Barangay Transient Information" || $var_forms=="Transient Information" || $var_forms=="Barangay Transient"){
-                    header("Location:Creator/CreateTransientInformation.php?or=$var_or&ctc=$var_crc");
-                  }
-
-
-                  else{$s3 = "template not available!! ";}
-              }
-
-
-  }
-}
-
 }?>
 <?php
 $e = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
@@ -317,7 +295,17 @@ if ($searched) {
             </fieldset>
 
             <div class="row g-2">
-              <div class="col-6"><label class="form-label required" for="or">OR number</label><input class="form-control" type="number" id="or" name="or" required value="<?php echo $e($_POST['or'] ?? ''); ?>"></div>
+<?php $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($db); ?>
+<?php if ($orAuto && $orNext === null) { ?>
+              <div class="col-6"><label class="form-label" for="or">OR number</label><input class="form-control is-invalid" id="or" value="Used up" readonly aria-describedby="orHelp">
+                <div class="form-text text-danger" id="orHelp">Every OR booklet is used up. <a href="ORSettings.php">Add the next booklet</a>.</div></div>
+<?php } elseif ($orAuto) { ?>
+              <div class="col-6"><label class="form-label" for="or">OR number</label><input class="form-control fw-semibold" id="or" value="<?php echo $e($orNext); ?>" readonly aria-describedby="orHelp">
+                <div class="form-text<?php echo $orLeft <= OR_LOW_WARNING ? ' text-danger' : ''; ?>" id="orHelp">Automatic · <?php echo $orLeft; ?> left<?php echo $orLeft <= OR_LOW_WARNING ? ' — add the next booklet soon' : ''; ?></div></div>
+<?php } else { ?>
+              <div class="col-6"><label class="form-label required" for="or">OR number</label><input class="form-control" type="number" id="or" name="or" required value="<?php echo $e($_POST['or'] ?? ''); ?>" aria-describedby="orHelp">
+                <div class="form-text" id="orHelp"><a href="ORSettings.php">Set up OR numbering</a> to fill this in automatically.</div></div>
+<?php } ?>
               <div class="col-6"><label class="form-label required" for="crc">CTC number</label><input class="form-control" type="number" id="crc" name="crc" required value="<?php echo $e($_POST['crc'] ?? ''); ?>"></div>
             </div>
           </div>
