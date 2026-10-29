@@ -17,7 +17,7 @@ function external_assets($body) {
 $jar = login('admin', 'admin');
 
 echo "Pages inside the shell\n";
-foreach (['Finance/Collection.php', 'Health_and_Sanitation/view.php', 'Peace_and_Order/incident.php'] as $p) {
+foreach (['Finance/Transactions.php', 'Health_and_Sanitation/view.php', 'Peace_and_Order/incident.php'] as $p) {
 	$r = http('GET', "$base/$p", null, $jar);
 	check("$p has one sidebar", $r['code'] === 200 && shell_count($r['body']) === 1, "HTTP {$r['code']}, sidebars " . shell_count($r['body']));
 	$ext = external_assets($r['body']);
@@ -36,7 +36,7 @@ check('resident export has no hardcoded barangay name left (Excel and PDF varian
 check('resident Excel export shows this barangay', strpos($r['body'], "BARANGAY $brgyName") !== false && stripos($r['body'], 'CALUMPANG') === false, substr(strip_tags($r['body']), 0, 120));
 $r = http('GET', "$base/Report/printFundOperation.php?year=" . date('Y') . '&month=1', null, $jar);
 check('PDF report still a PDF', strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 100));
-$r = http('GET', "$base/Finance/Collection.php", null, $jar, ['Sec-Fetch-Dest' => 'iframe']);
+$r = http('GET', "$base/Finance/Transactions.php", null, $jar, ['Sec-Fetch-Dest' => 'iframe']);
 check('page loaded in an iframe not wrapped', $r['code'] === 200 && shell_count($r['body']) === 0);
 $anon = tempnam(sys_get_temp_dir(), 'bmis');
 $r = http('GET', "$base/Clearance_and_Forms/index.php", null, $anon);

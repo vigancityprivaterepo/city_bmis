@@ -88,7 +88,7 @@ check('logout link present', strpos($html, '/BMIS-master/accountLogout.php') !==
 check('no external asset URLs', !preg_match('#(src|href)="https?://#', $html) && strpos($html, '//fonts.') === false);
 
 $treasurer = ['id' => 2, 'position' => 'Barangay Treasurer', 'committee' => 'None', 'fullname' => 'T'];
-$html = bmis_render_shell(['session' => $treasurer, 'path' => 'Finance/Collection.php'] + $page);
+$html = bmis_render_shell(['session' => $treasurer, 'path' => 'Finance/Transactions.php'] + $page);
 check('Treasurer shell has no residents link', strpos($html, 'Resident_Profiling/resident.php') === false);
 $sk = ['id' => 3, 'position' => 'SK Chairman', 'committee' => 'None', 'fullname' => 'SK'];
 $html = bmis_render_shell(['session' => $sk, 'path' => 'Special_Projects/index.php'] + $page);

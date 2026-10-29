@@ -27,6 +27,8 @@ function form_case($name, $path, $fields, $countSql) {
 
 function cleanup() {
 	global $db;
+	mysqli_query($db, "DELETE FROM finance_collection WHERE collection_particular IN ('ZZTEST', 'Zztest')");
+	mysqli_query($db, "DELETE FROM finance_disbursement WHERE disbursement_particular IN ('ZZTEST', 'Zztest')");
 	mysqli_query($db, "DELETE s FROM finance_clearance_set s JOIN finance_clearance_list l ON l.clearance_id = s.clearance_id WHERE l.clearance_form LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM finance_clearance_list WHERE clearance_form LIKE 'ZZTEST%'");
 	$ids = [];
@@ -98,9 +100,34 @@ form_case('Health: drug inventory', 'Health_and_Sanitation/view.php', [
 	'new' => 1, 'name' => 'ZZTEST', 'description' => 'Test', 'quantity' => 5, 'exp' => date('Y-m-d', strtotime('+1 year')), 'submit' => 'Submit',
 ], "SELECT COUNT(*) FROM inventory_drugs WHERE drug_Name = 'ZZTEST'");
 
-form_case('Finance: collection', 'Finance/CollectionInsertion.php', [
-	'col1' => date('Y-m-d'), 'col2' => 'ZZTEST', 'col3' => '1,250',
-], "SELECT COUNT(*) FROM finance_collection WHERE collection_particular = 'Zztest'");
+echo "Finance transactions
+";
+$page = http('GET', "$base/Finance/Transactions.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$ftok = $m[1] ?? '';
+check('transactions page loads', $page['code'] === 200 && $ftok !== '', "HTTP {$page['code']}");
+$tx = function ($fields) use ($base, $jar, $ftok) {
+	return http('POST', "$base/Finance/Transactions.php", $fields + ['token' => $ftok, 'action' => 'save', 'id' => '0'], $jar);
+};
+$tx(['kind' => 'collection', 'date' => date('Y-m-d'), 'particular' => 'ZZTEST', 'amount' => '1,250.50']);
+$colId = count_rows("SELECT collection_id FROM finance_collection WHERE collection_particular = 'ZZTEST' AND collection_amount = 1250.5 AND col = '" . date('Y-m') . "'");
+check('collection added with amount and month key', $colId > 0);
+$tx(['kind' => 'collection', 'date' => date('Y-m-d'), 'particular' => 'ZZTEST', 'amount' => '5']);
+check('same particular twice in a month is refused', count_rows("SELECT COUNT(*) FROM finance_collection WHERE collection_particular = 'ZZTEST'") === 1);
+$tx(['kind' => 'disbursement', 'date' => date('Y-m-d'), 'particular' => 'ZZTEST', 'amount' => '0']);
+check('zero amount is refused', count_rows("SELECT COUNT(*) FROM finance_disbursement WHERE disbursement_particular = 'ZZTEST'") === 0);
+$tx(['kind' => 'disbursement', 'date' => date('Y-m-d'), 'particular' => 'ZZTEST', 'amount' => '300']);
+check('disbursement added', count_rows("SELECT COUNT(*) FROM finance_disbursement WHERE disbursement_particular = 'ZZTEST' AND disbursement_amount = 300") === 1);
+$lastMonth = date('Y-m-d', strtotime('first day of last month'));
+$tx(['kind' => 'collection', 'id' => (string) $colId, 'date' => $lastMonth, 'particular' => 'ZZTEST', 'amount' => '99']);
+check('editing a collection also moves its month key', count_rows("SELECT COUNT(*) FROM finance_collection WHERE collection_id = $colId AND collection_amount = 99 AND col = '" . substr($lastMonth, 0, 7) . "'") === 1);
+$list = http('GET', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n'), null, $jar)['body'];
+check('month list shows the disbursement and the totals', strpos($list, 'ZZTEST') !== false && strpos($list, 'id="totalSpent"') !== false);
+http('POST', "$base/Finance/Transactions.php", ['token' => $ftok, 'action' => 'delete', 'kind' => 'collection', 'id' => (string) $colId], $jar);
+check('collection deleted', count_rows("SELECT COUNT(*) FROM finance_collection WHERE collection_id = $colId") === 0);
+http('POST', "$base/Finance/Transactions.php", ['token' => 'wrong', 'action' => 'delete', 'kind' => 'disbursement', 'id' => (string) count_rows("SELECT disbursement_id FROM finance_disbursement WHERE disbursement_particular = 'ZZTEST'")], $jar);
+check('delete without the page token is refused', count_rows("SELECT COUNT(*) FROM finance_disbursement WHERE disbursement_particular = 'ZZTEST'") === 1);
+check('old collection page redirects to Transactions', strpos(http('GET', "$base/Finance/Collection.php", null, $jar)['redirect'], 'Transactions.php') !== false);
 
 $anyResident = count_rows("SELECT res_ID FROM resident_detail ORDER BY res_ID LIMIT 1");
 form_case('Barangay Officials: add official', 'Barangay_Officials/add.php', [

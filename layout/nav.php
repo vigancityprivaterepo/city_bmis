@@ -30,9 +30,8 @@ if (!function_exists('bmis_nav_modules')) {
 				$item('Incidents', 'Peace_and_Order/incident.php'),
 				$item('New incident report', 'Peace_and_Order/add_blotter.php'),
 			]],
-			['key' => 'finance', 'label' => 'Finance', 'icon' => 'cash-coin', 'href' => 'Finance/printButton.php', 'items' => [
-				$item('Collections', 'Finance/Collection.php'),
-				$item('Disbursements', 'Finance/DIsbursement.php'),
+			['key' => 'finance', 'label' => 'Finance', 'icon' => 'cash-coin', 'href' => 'Finance/Transactions.php', 'items' => [
+				$item('Transactions', 'Finance/Transactions.php'),
 				$item('Income', 'Finance/IncomeFundOperation.php', 'Fund operations'),
 				$item('Personal services', 'Finance/ServiceFundOperation.php', 'Fund operations'),
 				$item('MOOE', 'Finance/MOOEFundOperation.php', 'Fund operations'),
