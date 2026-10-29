@@ -97,6 +97,29 @@ $main = substr($po, $mainStart, strpos($po, '</main>') - $mainStart);
 check('Peace & Order: content area tags balanced', preg_match_all('#<div\b#i', $main) === preg_match_all('#</div>#i', $main) && preg_match_all('#</nav>#i', $main) === preg_match_all('#<nav\b#i', $main));
 check('Peace & Order: page title is not "Document"', strpos($po, '<h1 class="bmis-page-title">Document</h1>') === false);
 
+echo "Peace & Order matches the green theme\n";
+$poPages = ['incident.php', 'add_blotter.php'];
+foreach ($poPages as $p) {
+	$body = http('GET', "$base/Peace_and_Order/$p", null, $jar)['body'];
+	check("Peace & Order $p loads the green theme", strpos($body, 'assets/css/bmis-bs4-theme.css') !== false);
+}
+// Old Peace & Order pages: fileblotter.php never saved (no script loaded), view.php and
+// opening.php duplicated the incident list. They now redirect to the working pages.
+foreach (['fileblotter.php' => 'add_blotter.php', 'view.php' => 'incident.php', 'opening.php' => 'incident.php'] as $old => $new) {
+	$r = http('GET', "$base/Peace_and_Order/$old", null, $jar);
+	check("Peace & Order $old redirects to $new", str_ends_with($r['redirect'], "/Peace_and_Order/$new"), "redirect: {$r['redirect']}");
+}
+$poItems = array_column(bmis_nav_modules()[4]['items'], 'href');
+check('Peace & Order sidebar lists only working pages', $poItems === ['Peace_and_Order/incident.php', 'Peace_and_Order/add_blotter.php'], implode(', ', $poItems));
+$poCss = (string) @file_get_contents(BMIS_ROOT . '/assets/css/bmis-bs4-theme.css');
+check('Bootstrap 4 theme makes primary buttons green', (bool) preg_match('#\.btn-primary\b[^{]*\{[^}]*background-color:\s*\#14aa6c#i', $poCss));
+check('Bootstrap 4 theme overrides the module font', (bool) preg_match('#body[^{]*\{[^}]*font-family:[^;]*Segoe UI[^;]*!important#i', $poCss));
+foreach (['add_blotter.php', 'update_incident.php', 'edit_person.php', 'new_person.php'] as $p) {
+	$src = file_get_contents(BMIS_ROOT . "/Peace_and_Order/$p");
+	check("$p: no <font> tags or inline-styled headings", stripos($src, '<font') === false && !preg_match('#<h6 style=#i', $src));
+	check("$p: sections use section-title headings", strpos($src, 'class="section-title"') !== false);
+}
+
 echo "Old per-module menus removed\n";
 $oldMenus = [
 	'Clearance_and_Forms/index.php' => '<nav style="background: #14aa6c">',

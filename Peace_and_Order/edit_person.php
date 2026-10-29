@@ -182,19 +182,18 @@ if(isset($_GET['id']) && $_GET['id'] !== ""){
                                 <div class="complainant_form col-sm-12 col-md-12">
                                     <div class="row">
                                         <div class="col-md-12">
-                                            <h6>
+                                            <h6 class="section-title">
                                                 Reporting Person/Complainant
                                                 
                                                 <a href="" data-toggle="modal" data-target="#residentList">                    
-                                                    <span id="show-resident" class="float-right text-danger"  <?php if($complainant_type == 2){ echo 'style="display:none"'; }?> >
+                                                    <span id="show-resident" class="float-right small font-weight-normal"  <?php if($complainant_type == 2){ echo 'style="display:none"'; }?> >
                                                         Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
                                                     </span>
                                                 </a>
                                                 
                                             </h6>
-                                            <hr>
                                         </div>
-                                        <div class="col-md-4">
+                                        <div class="col-md-3">
                                             <div class="form-group">
                                                 <label>Complainant Type</label>
                                                 <select class="form-control" id="complainanttype">
@@ -203,7 +202,7 @@ if(isset($_GET['id']) && $_GET['id'] !== ""){
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="col-md-9 col-sm-12">
+                                        <div class="col-md-6 col-sm-12">
                                             <div class="form-group">
                                                 <label>Name</label>
                                                 <input type="hidden" name="case_id" value="<?php echo $_GET['case']; ?>">
@@ -252,19 +251,18 @@ if(isset($_GET['id']) && $_GET['id'] !== ""){
                                 <div class="offender_form col-sm-12 col-md-12">
                                     <div class="row">
                                         <div class="col-md-12">
-                                            <h6 style="margin-top:30px;">
+                                            <h6 class="section-title">
                                                 Offenders
                                                 
                                                 <a href="" data-toggle="modal" data-target="#residentListOffender">                    
-                                                    <span id="show-off-resident" class="float-right text-danger"   <?php if($offender_type == 2){ echo 'style="display:none"'; }?>>
+                                                    <span id="show-off-resident" class="float-right small font-weight-normal"   <?php if($offender_type == 2){ echo 'style="display:none"'; }?>>
                                                         Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
                                                     </span>
                                                 </a>
                                                 
                                             </h6>
-                                            <hr>
                                         </div>
-                                        <div class="col-md-4">
+                                        <div class="col-md-3">
                                             <div class="form-group">
                                                 <label>Offender Type</label>
                                                 <select class="form-control" id="offendertype">
@@ -273,7 +271,7 @@ if(isset($_GET['id']) && $_GET['id'] !== ""){
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="col-md-9 col-sm-12">
+                                        <div class="col-md-6 col-sm-12">
                                             <div class="form-group">
                                                 <label>Name</label>
                                                 

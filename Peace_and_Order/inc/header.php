@@ -26,6 +26,8 @@
     <!-- data table -->
     <link rel="stylesheet" href="assets/css/dataTables.bootstrap4.min.css">
     <!-- <link rel="stylesheet" href="https://cdn.datatables.net/1.10.16/css/dataTables.bootstrap4.min.css"> -->
+    <!-- Green theme shared with the rest of BMIS -->
+    <link rel="stylesheet" href="../assets/css/bmis-bs4-theme.css">
 
     <style>
         .user-panel .user-image img{

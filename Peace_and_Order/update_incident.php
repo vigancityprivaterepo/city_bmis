@@ -183,17 +183,16 @@
                         <div class="card-body">
                             <div class="row">
                                 <div class="col-md-12">
-                                    <h6>
+                                    <h6 class="section-title">
                                         Reporting Person/Complainant
                                         <a href="" data-toggle="modal" data-target="#residentList">                    
-                                            <span id="show-resident" class="float-right text-danger">
+                                            <span id="show-resident" class="float-right small font-weight-normal">
                                                 Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
                                             </span>
                                         </a>
                                     </h6>
-                                    <hr>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <div class="form-group">
                                         <label>Blotter Type</label>
                                         <select class="form-control" name="blotter_type">
@@ -202,7 +201,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <div class="form-group">
                                         <label>Complainant Type</label>
                                         <select class="form-control" id="complainanttype">
@@ -253,16 +252,15 @@
                                     </div>       
                                 </div>
                                 <div class="col-md-12">
-                                    <h6 style="margin-top:30px;">Offenders
+                                    <h6 class="section-title">Offenders
                                         <a href="" data-toggle="modal" data-target="#residentListOffender">                    
-                                            <span id="show-off-resident" class="float-right text-danger">
+                                            <span id="show-off-resident" class="float-right small font-weight-normal">
                                                 Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
                                             </span>
                                         </a>
                                         </h6>
-                                    <hr>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="form-group">
                                         <label>Offender Type</label>
                                         <select class="form-control" id="offendertype">
@@ -271,7 +269,7 @@
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-md-9 col-sm-12">
+                                <div class="col-md-6 col-sm-12">
                                     <div class="form-group">
                                         <label>Name</label>
                                         <input type="text" value="<?php echo $offender_name?>" class="form-control" name="offender_name" id="">
@@ -301,10 +299,9 @@
                                 </div>
 
                                 <div class="col-md-12">
-                                    <h6 style="margin-top:30px;">Incident Reported</h6>
-                                    <hr>
+                                    <h6 class="section-title">Incident Reported</h6>
                                 </div>
-                                <div class="col-md-7 col-sm-12">
+                                <div class="col-md-4 col-sm-12">
                                     <div class="form-group">
                                         <label>Case</label>
                                         <div class="">
@@ -315,7 +312,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-md-10 col-sm-12">
+                                <div class="col-md-6 col-sm-12">
                                     <div class="form-group">
                                         <label>Incident title</label>
                                         <input type="text" class="form-control" value="<?php echo $incident_title?>" name="incident_title" id="">

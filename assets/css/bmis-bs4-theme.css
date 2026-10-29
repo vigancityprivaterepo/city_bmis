@@ -1,0 +1,109 @@
+/* Green theme (option C) for legacy pages built on Bootstrap 4 (Peace & Order).
+   Load after the module's bootstrap.min.css and css.compiler.css. Bootstrap 4 has
+   no CSS variables, so colors are set on the components directly. */
+
+body,
+html {
+	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
+	color: #16241e;
+}
+
+a { color: #0f8a57; }
+a:hover { color: #0b6a43; }
+
+/* Buttons */
+.btn { font-weight: 600; border-radius: .5rem; }
+.btn-primary,
+.btn-info,
+.btn-success {
+	color: #fff !important;
+	background-color: #14aa6c;
+	border-color: #14aa6c;
+}
+.btn-primary:hover, .btn-primary:focus,
+.btn-info:hover, .btn-info:focus,
+.btn-success:hover, .btn-success:focus {
+	background-color: #0f8a57;
+	border-color: #0f8a57;
+}
+.btn-primary:not(:disabled):not(.disabled):active,
+.btn-info:not(:disabled):not(.disabled):active,
+.btn-success:not(:disabled):not(.disabled):active {
+	background-color: #0b6a43;
+	border-color: #0b6a43;
+}
+.btn-primary:focus, .btn-info:focus, .btn-success:focus { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3); }
+.btn-secondary,
+.btn-default,
+.btn-outline-primary {
+	color: #0f8a57 !important;
+	background-color: #fff;
+	border-color: #bfe0d0;
+}
+.btn-secondary:hover, .btn-default:hover, .btn-outline-primary:hover {
+	background-color: #e3f5ec;
+	border-color: #14aa6c;
+}
+
+/* Cards */
+.card { border: 1px solid #dbe9e2 !important; border-radius: .5rem; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.card .card-header { font-weight: 700; color: #16241e; }
+.card .card-header h4,
+.card .card-header h5 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+
+/* Forms: one height for inputs and selects, consistent labels and spacing */
+.form-group { margin-bottom: 1rem; }
+.form-group > label,
+.card-body label {
+	display: block;
+	font-size: .85rem;
+	font-weight: 600;
+	color: #3d5a4d;
+	margin-bottom: .25rem;
+}
+.form-control {
+	border-color: #cfe3d9;
+	border-radius: .5rem;
+	font-size: .95rem;
+}
+input.form-control,
+select.form-control { height: calc(2.25rem + 2px); }
+.form-control:focus {
+	border-color: #14aa6c;
+	box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .25);
+}
+.section-title {
+	font-size: .75rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: .06em;
+	color: #0f8a57;
+	margin: 1.5rem 0 .75rem;
+	padding-bottom: .4rem;
+	border-bottom: 1px solid #e3eee8;
+}
+.card-body > .row:first-child .section-title:first-child,
+.card-body .section-title.first { margin-top: 0; }
+
+/* Tables and DataTables */
+.table thead th {
+	font-size: .78rem;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	color: #5b7a6c;
+	font-weight: 600;
+	background: #fafcfb;
+	border-bottom: 1px solid #dbe9e2;
+}
+.table-hover tbody tr:hover { background-color: #f2fbf6; }
+.page-item.active .page-link { background-color: #14aa6c; border-color: #14aa6c; color: #fff; }
+.page-link { color: #0f8a57; }
+.dataTables_wrapper .dataTables_filter input,
+.dataTables_wrapper .dataTables_length select { border: 1px solid #cfe3d9; border-radius: .5rem; }
+
+/* Badges used for case status */
+.badge-primary, .badge-info, .badge-success { background-color: #14aa6c; color: #fff; }
+
+/* Modals */
+.modal-header { border-bottom-color: #e3eee8; }
+.modal-footer { border-top-color: #e3eee8; }

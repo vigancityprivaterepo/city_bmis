@@ -28,9 +28,7 @@ if (!function_exists('bmis_nav_modules')) {
 			]],
 			['key' => 'peace', 'label' => 'Peace & Order', 'icon' => 'shield-check', 'href' => 'Peace_and_Order/incident.php', 'items' => [
 				$item('Incidents', 'Peace_and_Order/incident.php'),
-				$item('File blotter', 'Peace_and_Order/fileblotter.php'),
 				$item('New incident report', 'Peace_and_Order/add_blotter.php'),
-				$item('Blotter cases', 'Peace_and_Order/view.php'),
 			]],
 			['key' => 'finance', 'label' => 'Finance', 'icon' => 'cash-coin', 'href' => 'Finance/printButton.php', 'items' => [
 				$item('Collections', 'Finance/Collection.php'),
