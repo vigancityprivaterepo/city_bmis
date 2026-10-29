@@ -34,7 +34,7 @@
     <script src="assets/plugin/buttons.html5.min.js"></script>
     <script src="assets/plugin/buttons.print.min.js"></script>
 
-    <script src="assets/js/script.js?version=28"></script>
+    <script src="assets/js/script.js?v=<?php echo filemtime(__DIR__ . "/../assets/js/script.js"); ?>"></script>
 
 </body>
 </html>

@@ -186,8 +186,8 @@ if(isset($_GET['id']) && $_GET['id'] !== ""){
                                                 Reporting Person/Complainant
                                                 
                                                 <a href="" data-toggle="modal" data-target="#residentList">                    
-                                                    <span id="show-resident" class="float-right small font-weight-normal"  <?php if($complainant_type == 2){ echo 'style="display:none"'; }?> >
-                                                        Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
+                                                    <span id="show-resident" class="float-right btn btn-sm btn-outline-primary"  <?php if($complainant_type == 2){ echo 'style="display:none"'; }?> >
+                                                        <i class="ti-search"></i> Select resident
                                                     </span>
                                                 </a>
                                                 
@@ -255,8 +255,8 @@ if(isset($_GET['id']) && $_GET['id'] !== ""){
                                                 Offenders
                                                 
                                                 <a href="" data-toggle="modal" data-target="#residentListOffender">                    
-                                                    <span id="show-off-resident" class="float-right small font-weight-normal"   <?php if($offender_type == 2){ echo 'style="display:none"'; }?>>
-                                                        Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
+                                                    <span id="show-off-resident" class="float-right btn btn-sm btn-outline-primary"   <?php if($offender_type == 2){ echo 'style="display:none"'; }?>>
+                                                        <i class="ti-search"></i> Select resident
                                                     </span>
                                                 </a>
                                                 

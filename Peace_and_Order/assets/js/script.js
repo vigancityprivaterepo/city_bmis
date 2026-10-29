@@ -754,6 +754,8 @@ $(function() {
             $("select[name=gender]").attr('disabled','disabled');
             $("input[name=birthday]").attr('disabled','disabled');
             $("input[name=address]").attr('disabled','disabled');
+            // A resident's details come from the resident list, so open it right away.
+            $('#residentList').modal('show');
         }
     });
 
@@ -775,6 +777,7 @@ $(function() {
             $("input[name=offender_name]").attr('disabled','disabled');
             $("select[name=offender_gender]").attr('disabled','disabled');
             $("input[name=offender_address]").attr('disabled','disabled');
+            $('#residentListOffender').modal('show');
         }
 
     });
@@ -835,6 +838,11 @@ $(function() {
         var windowHeight = window.innerHeight
         || document.documentElement.clientHeight
         || document.body.clientHeight;
+        // These elements belonged to the module's old layout; pages inside the
+        // BMIS layout no longer have them.
+        if (!document.getElementById('content-wrapper') || !document.getElementById('navbar')) {
+            return;
+        }
         var contentHeight = document.getElementById('content-wrapper').offsetHeight;
         var navbarHeight = document.getElementById('navbar').offsetHeight;
         var totalHeight = parseFloat(windowHeight) - parseFloat(navbarHeight);

@@ -117,8 +117,7 @@
                                     <h6 class="section-title">
                                         Reporting Person/Complainant
                                         <a href="" data-toggle="modal" data-target="#residentList">                    
-                                            <span id="show-resident" class="float-right small font-weight-normal">
-                                                Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
+                                            <span id="show-resident" class="float-right btn btn-sm btn-outline-primary"><i class="ti-search"></i> Select resident
                                             </span>
                                         </a>
                                     </h6>
@@ -191,8 +190,7 @@
                                     <h6 class="section-title">
                                         Offenders
                                         <a href="" data-toggle="modal" data-target="#residentListOffender">                    
-                                            <span id="show-off-resident" class="float-right small font-weight-normal">
-                                                Show Resident List&nbsp&nbsp&nbsp<i class="ti-arrow-circle-down"></i>
+                                            <span id="show-off-resident" class="float-right btn btn-sm btn-outline-primary"><i class="ti-search"></i> Select resident
                                             </span>
                                         </a>
                                     </h6>
