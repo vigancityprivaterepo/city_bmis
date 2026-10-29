@@ -2,14 +2,14 @@
 session_start();
 require('fpdf/fpdf.php');
   include("dbcon.php");
-  $year=$_GET['year'];
-  $month=$_GET['month'];
+  $year=(int) ($_GET['year'] ?? 0);
+  $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
  
   function fetch_data() 
  {  
   include("dbcon.php");
-  $year=$_GET['year'];
-  $month=$_GET['month'];
+  $year=(int) ($_GET['year'] ?? 0);
+  $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
       $output = '';  
       $res = mysqli_query($db, "SELECT * FROM finance_collection fc WHERE fc.collection_date  like '$year-$month-%'");
       
@@ -32,8 +32,8 @@ require('fpdf/fpdf.php');
   function fetch_data2() 
  {  
   include("dbcon.php");
-  $year=$_GET['year'];
-  $month=$_GET['month'];
+  $year=(int) ($_GET['year'] ?? 0);
+  $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
       $output = '';  
       $res = mysqli_query($db, "SELECT * FROM finance_disbursement fc WHERE fc.disbursement_date  like '$year-$month-%'");
       
@@ -54,8 +54,8 @@ require('fpdf/fpdf.php');
  }
  function fetch_1(){
   include("dbcon.php");
-    $year=$_GET['year'];
-    $month=$_GET['month'];
+    $year=(int) ($_GET['year'] ?? 0);
+    $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
     $out = '';
     $sql1 = "SELECT sum(collection_amount) as collection_sum from finance_collection fc WHERE fc.collection_date LIKE '$year-$month%'";
     $result = mysqli_query($db, $sql1);
@@ -70,8 +70,8 @@ require('fpdf/fpdf.php');
   
  function fetch_t1(){
   include("dbcon.php");
-    $year=$_GET['year'];
-    $month=$_GET['month'];
+    $year=(int) ($_GET['year'] ?? 0);
+    $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
     $out = '';
     $sql1 = "SELECT sum(collection_amount) as collection_sum from finance_collection fc WHERE fc.collection_date LIKE '$year-$month%'";
     $result = mysqli_query($db, $sql1);
@@ -83,8 +83,8 @@ require('fpdf/fpdf.php');
  }
  function fetch_2(){
   include("dbcon.php");
-    $year=$_GET['year'];
-    $month=$_GET['month'];
+    $year=(int) ($_GET['year'] ?? 0);
+    $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
     $out = '';
     $sql2 = "SELECT sum(disbursement_amount) as disbursement_sum from finance_disbursement fd WHERE fd.disbursement_date LIKE '$year-$month%'";
     $result1 = mysqli_query($db, $sql2);
@@ -97,8 +97,8 @@ require('fpdf/fpdf.php');
  }
  function fetch_t2(){
   include("dbcon.php");
-    $year=$_GET['year'];
-    $month=$_GET['month'];
+    $year=(int) ($_GET['year'] ?? 0);
+    $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
     $out = '';
     $sql2 = "SELECT sum(disbursement_amount) as disbursement_sum from finance_disbursement fd WHERE fd.disbursement_date LIKE '$year-$month%'";
     $result1 = mysqli_query($db, $sql2);
@@ -110,8 +110,8 @@ require('fpdf/fpdf.php');
 
  function fetch_tp(){
     include("dbcon.php");
-    $year=$_GET['year'];
-    $month=$_GET['month'];
+    $year=(int) ($_GET['year'] ?? 0);
+    $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
       $out = '';  
       $sql2 = "SELECT sum(disbursement_amount) as disbursement_sum from finance_disbursement fd WHERE fd.disbursement_date LIKE '$year-$month%'";
       $sql1 = "SELECT sum(collection_amount) as collection_sum from finance_collection fc WHERE fc.collection_date LIKE '$year-$month%'";  
@@ -134,7 +134,7 @@ require('fpdf/fpdf.php');
  function fetch_month(){
   include("dbcon.php");
     $mon='';
-    $month=$_GET['month'];
+    $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
     if($month == '01'){
       $mon='For the Month of January';
     }
@@ -189,8 +189,8 @@ function Header()
 {
   require('process.php');
   include("dbcon.php");
-  $year=$_GET['year'];
-  $month=$_GET['month'];
+  $year=(int) ($_GET['year'] ?? 0);
+  $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
 
     // Arial bold 15
     $this->SetFont('Arial','B',11);
@@ -222,8 +222,8 @@ $pdf->AddPage();
 $pdf->SetFont('Arial','',11);
 
 include("dbcon.php");
-  $year=$_GET['year'];
-  $month=$_GET['month'];
+  $year=(int) ($_GET['year'] ?? 0);
+  $month=sprintf('%02d', (int) ($_GET['month'] ?? 0));
  
 
     // Title

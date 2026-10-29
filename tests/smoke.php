@@ -25,6 +25,20 @@ function form_case($name, $path, $fields, $countSql) {
 	check($name, $after === $before + 1 && $fatal === '', $fatal ?: "rows before=$before after=$after, HTTP {$res['code']}");
 }
 
+// Text of an FPDF document (its page streams are zlib-compressed).
+function gzuncompress_pdf_text($pdf) {
+	$text = '';
+	if (preg_match_all('/stream?
+(.*?)?
+endstream/s', $pdf, $m)) {
+		foreach ($m[1] as $stream) {
+			$plain = @gzuncompress($stream);
+			$text .= $plain === false ? $stream : $plain;
+		}
+	}
+	return $text;
+}
+
 function cleanup() {
 	global $db;
 	mysqli_query($db, "DELETE FROM finance_collection WHERE collection_particular IN ('ZZTEST', 'Zztest')");
@@ -186,6 +200,14 @@ if ($nextRows() === 0) {
 ";
 }
 check('old budget page redirects to Budget', strpos(http('GET', "$base/Finance/MOOEFundOperationSet.php", null, $jar)['redirect'], 'Budget.php') !== false);
+
+echo "Finance reports
+";
+$rep = http('GET', "$base/Finance/Reports.php", null, $jar)['body'];
+check('reports page offers both printouts with a two-digit month', strpos($rep, 'action="printCollectionDisbursement.php"') !== false && strpos($rep, 'action="printFundOperation.php"') !== false && strpos($rep, '<option value="03"') !== false);
+$pdf = http('GET', "$base/Finance/printCollectionDisbursement.php?year=2018&month=3", null, $jar)['body'];
+check('month without a leading zero still finds its entries', strncmp($pdf, '%PDF', 4) === 0 && strpos(gzuncompress_pdf_text($pdf), 'Meralco') !== false);
+check('old print page redirects to Reports', strpos(http('GET', "$base/Finance/printButton.php", null, $jar)['redirect'], 'Reports.php') !== false);
 
 $anyResident = count_rows("SELECT res_ID FROM resident_detail ORDER BY res_ID LIMIT 1");
 form_case('Barangay Officials: add official', 'Barangay_Officials/add.php', [

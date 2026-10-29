@@ -33,7 +33,7 @@ if (!function_exists('bmis_nav_modules')) {
 			['key' => 'finance', 'label' => 'Finance', 'icon' => 'cash-coin', 'href' => 'Finance/Transactions.php', 'items' => [
 				$item('Transactions', 'Finance/Transactions.php'),
 				$item('Budget', 'Finance/Budget.php'),
-				$item('Print reports', 'Finance/printButton.php'),
+				$item('Print reports', 'Finance/Reports.php'),
 				$item('Clearance types & amounts', 'Finance/ClearanceSettings.php', 'Settings'),
 			]],
 			['key' => 'health', 'label' => 'Health & Sanitation', 'icon' => 'heart-pulse', 'href' => 'Health_and_Sanitation/index.php', 'items' => [

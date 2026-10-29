@@ -1,7 +1,7 @@
  <?php session_start();
  include('dbcon.php');
  require('fpdf/fpdf.php');
-$year=$_GET['year'];
+$year=(int) ($_GET['year'] ?? 0);
   $sql = mysqli_query($db , "SELECT * FROM accounts where Position = 'Barangay Captain'");
   while($row = mysqli_fetch_assoc($sql))
   {
@@ -11,7 +11,7 @@ $year=$_GET['year'];
 function fi_result()
 {
 	include('dbcon.php');
-	$year=$_GET['year'];
+	$year=(int) ($_GET['year'] ?? 0);
 		
 
 						$res = mysqli_query($db, "SELECT * FROM finance_fundoperation_incomeset fs, finance_fundoperation_income fi WHERE fs.income_id=fi.income_id AND fs.income_year LIKE '%$year%'");
@@ -29,7 +29,7 @@ function fi_result()
 function PS_result()
 {
 	include('dbcon.php');
-	$year=$_GET['year'];
+	$year=(int) ($_GET['year'] ?? 0);
 
 						$ress = mysqli_query($db, "SELECT * FROM finance_fundoperation_psset ps, finance_fundoperation_ps pp WHERE ps.service_id=pp.service_id AND ps.service_year LIKE '%$year%'");
 
@@ -47,7 +47,7 @@ function PS_result()
 function fm_result()
 {
 	include('dbcon.php');
-	$year=$_GET['year'];
+	$year=(int) ($_GET['year'] ?? 0);
 
 
 	$resss = mysqli_query($db, "SELECT * FROM finance_fundoperation_mooeset ms, finance_fundoperation_mooe mm WHERE ms.mooe_id=mm.mooe_id AND ms.mooe_year LIKE '%$year%'");
@@ -64,7 +64,7 @@ function fm_result()
 function fn_result()
 {
 	include('dbcon.php');
-	$year=$_GET['year'];
+	$year=(int) ($_GET['year'] ?? 0);
 
 
 	$ressss = mysqli_query($db, "SELECT * FROM finance_fundoperation_noeset ns, finance_fundoperation_noe nn WHERE ns.noe_id=nn.noe_id AND ns.noe_year LIKE '%$year%'");
@@ -88,7 +88,7 @@ function Header()
 {
     require('process.php');
     include("dbcon.php");
- 	$year=$_GET['year'];
+ 	$year=(int) ($_GET['year'] ?? 0);
    
 
     // Arial bold 15
@@ -123,17 +123,22 @@ $pdf->SetFont('Times','',11);
     $pdf->Cell(400,5,"",0,1,'C');
     $pdf->Cell(400,5,"",0,1,'C');
     $pdf->Cell(400,5,"",0,1,'C');
+    // Place names from Clearance & Forms > Barangay address (were hard-coded to Tambo Malaki, Indang, Cavite).
+    $brgyInfo = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: array('brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => '');
+    $brgyName = $brgyInfo['brgy_Name'];
+    $brgyCity = ucwords(strtolower(str_replace('CITY OF ', '', strtoupper($brgyInfo['citymun_Name']))));
+    $brgyProvince = ucwords(strtolower($brgyInfo['province_Name']));
     $pdf->Cell(300,6,"Barangay Budget Preparation Form No. 454",0,1,'C');
     $pdf->Cell(320,6,"",0,1,'C');
     $pdf->Cell(20,6,"Barangay ",0,0,'C');
      $pdf->Cell(29,6,":",0,0,'C');
-    $pdf->Cell(20,6,"Tambo Malaki",0,1,'C');
+    $pdf->Cell(20,6,$brgyName,0,1,'C');
      $pdf->Cell(30,6,"Municipality of ",0,0,'C');
     $pdf->Cell(9,6,":",0,0,'C');
-    $pdf->Cell(28,6,"Indang",0,1,'C');
+    $pdf->Cell(28,6,$brgyCity,0,1,'C');
     $pdf->Cell(24,6,"Province of ",0,0,'C');
     $pdf->Cell(21,6,":",0,0,'C');
-    $pdf->Cell(15,6,"Cavite",0,1,'C');
+    $pdf->Cell(15,6,$brgyProvince,0,1,'C');
     
     $pdf->Ln(10);
     
