@@ -235,13 +235,15 @@ $price = mysqli_fetch_row(mysqli_query($db, "SELECT s.price FROM finance_clearan
 $saved = mysqli_fetch_assoc(mysqli_query($db, "SELECT COUNT(*) n, MAX(ctc_number) ctc, MAX(amount_paid) amt, MAX(res_ID) res FROM form_release WHERE or_number = '$or'"));
 check('issuing a clearance saves its OR, CTC, resident and amount', (int) $saved['n'] >= 1 && $saved['ctc'] === 'ZZCTC1' && (int) $saved['res'] === $rid && ($price === null ? $saved['amt'] === null : (float) $saved['amt'] === (float) $price), json_encode($saved));
 check('reprinting the same OR does not log it twice', (int) $saved['n'] === 1);
-$listing = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') . '&to=' . date('Y-m-d') . '&group=or&withor=1', null, $jar)['body'];
 $resName = mysqli_fetch_row(mysqli_query($db, "SELECT res_lName FROM resident_detail WHERE res_ID = $rid"))[0];
-check('OR listing shows the receipt with the payor', strpos($listing, ">$or<") !== false && strpos($listing, htmlspecialchars(trim($resName))) !== false && strpos($listing, '>OR listing<') !== false);
-$csv = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') . '&to=' . date('Y-m-d') . '&group=or&withor=1&export=csv', null, $jar)['body'];
-check('OR listing exports to CSV', strpos($csv, "OR no.") !== false && strpos($csv, ",$or,ZZCTC1,") !== false);
-$pdf = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') . '&to=' . date('Y-m-d') . '&group=or&export=pdf', null, $jar)['body'];
-check('OR listing prints as PDF', strncmp($pdf, '%PDF', 4) === 0);
+foreach (['', '&group=month'] as $view) {
+	$page = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') . '&to=' . date('Y-m-d') . $view, null, $jar)['body'];
+	check('report' . ($view ? ' by month' : '') . ' lists each receipt with its OR and requestor', strpos($page, '>Details of receipts<') !== false && strpos($page, ">$or<") !== false && strpos($page, htmlspecialchars(trim($resName))) !== false && strpos($page, 'withor') === false);
+	$csv = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') . '&to=' . date('Y-m-d') . $view . '&export=csv', null, $jar)['body'];
+	check('CSV export' . ($view ? ' by month' : '') . ' has the summary and every receipt (OR, requestor, amount)', strpos($csv, "Summary") !== false && strpos($csv, "Details of receipts") !== false && (bool) preg_match('#,' . $or . ',"?[^,"]*' . preg_quote(trim($resName), '#') . '"?,"?Barangay Clearance"?,[^,]*,ZZCTC1,\d+\.\d\d#', $csv));
+}
+$pdf = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') . '&to=' . date('Y-m-d') . '&export=pdf', null, $jar)['body'];
+check('printed report is a PDF', strncmp($pdf, '%PDF', 4) === 0);
 mysqli_query($db, "DELETE FROM form_release WHERE or_number = '$or'");
 
 echo "Landing page and login\n";
