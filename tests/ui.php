@@ -205,6 +205,15 @@ $setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['search' => "x' 
 check('address search is not open to SQL injection', strpos($setter, 'No barangay matches') !== false);
 $setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['a1' => $addr['brgy_Name'], 'a2' => $addr['citymun_Name'], 'a3' => $addr['province_Name'], 'labuleh' => ''], $jar)['body'];
 check('address page shows the saved address and confirms in a popup', strpos($setter, 'Address saved.') !== false && strpos($setter, 'id="confirmModal"') !== false && strpos($setter, 'id="currentAddress"') !== false);
+$setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['search' => 'Vigan', 'searchbtn' => 'Search'], $jar)['body'];
+check('searching a city without barangays offers to type the address', strpos($setter, 'data-place="CITY OF VIGAN (Capital), ILOCOS SUR"') !== false);
+http('POST', "$base/Clearance_and_Forms/setter.php", ['a1' => 'ZZTEST', 'place' => 'NOWHERE, NO PROVINCE', 'labuleh' => ''], $jar);
+check('typed address with an unknown city is refused', count_rows("SELECT COUNT(*) FROM brgy_address_info WHERE brgy_Name = 'ZZTEST'") === 0);
+http('POST', "$base/Clearance_and_Forms/setter.php", ['a1' => 'ZZTEST', 'place' => 'CITY OF VIGAN (Capital), ILOCOS SUR', 'labuleh' => ''], $jar);
+check('typed address saves the city without "(Capital)"', count_rows("SELECT COUNT(*) FROM brgy_address_info WHERE brgy_Name = 'ZZTEST' AND citymun_Name = 'CITY OF VIGAN' AND province_Name = 'ILOCOS SUR'") === 1);
+$st = $db->prepare("UPDATE brgy_address_info SET brgy_Name = ?, citymun_Name = ?, province_Name = ? WHERE caller_Code = 'setter'");
+$st->bind_param('sss', $addr['brgy_Name'], $addr['citymun_Name'], $addr['province_Name']);
+$st->execute();
 
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
