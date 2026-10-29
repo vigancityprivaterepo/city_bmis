@@ -29,6 +29,8 @@ function cleanup() {
 	global $db;
 	mysqli_query($db, "DELETE FROM finance_collection WHERE collection_particular IN ('ZZTEST', 'Zztest')");
 	mysqli_query($db, "DELETE FROM finance_disbursement WHERE disbursement_particular IN ('ZZTEST', 'Zztest')");
+	mysqli_query($db, "DELETE s FROM finance_fundoperation_mooeset s JOIN finance_fundoperation_mooe a ON a.mooe_id = s.mooe_id WHERE a.mooe_type LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM finance_fundoperation_mooe WHERE mooe_type LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE s FROM finance_clearance_set s JOIN finance_clearance_list l ON l.clearance_id = s.clearance_id WHERE l.clearance_form LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM finance_clearance_list WHERE clearance_form LIKE 'ZZTEST%'");
 	$ids = [];
@@ -128,6 +130,62 @@ check('collection deleted', count_rows("SELECT COUNT(*) FROM finance_collection 
 http('POST', "$base/Finance/Transactions.php", ['token' => 'wrong', 'action' => 'delete', 'kind' => 'disbursement', 'id' => (string) count_rows("SELECT disbursement_id FROM finance_disbursement WHERE disbursement_particular = 'ZZTEST'")], $jar);
 check('delete without the page token is refused', count_rows("SELECT COUNT(*) FROM finance_disbursement WHERE disbursement_particular = 'ZZTEST'") === 1);
 check('old collection page redirects to Transactions', strpos(http('GET', "$base/Finance/Collection.php", null, $jar)['redirect'], 'Transactions.php') !== false);
+
+echo "Finance budget
+";
+$next = (int) date('Y') + 1;
+$bud = function ($fields, $y = null) use ($base, $jar, $ftok, $next) {
+	return http('POST', "$base/Finance/Budget.php?y=" . ($y ?? $next), $fields + ['token' => $ftok], $jar);
+};
+check('budget page loads', http('GET', "$base/Finance/Budget.php", null, $jar)['code'] === 200);
+$bud(['action' => 'save_account', 'cat' => 'mooe', 'account_id' => '0', 'code' => '987654321', 'name' => 'ZZTEST Account']);
+$acct = count_rows("SELECT mooe_id FROM finance_fundoperation_mooe WHERE mooe_type = 'ZZTEST Account' AND mooe_code = 987654321");
+check('account added', $acct > 0);
+$bud(['action' => 'save_account', 'cat' => 'mooe', 'account_id' => '0', 'code' => '987654321', 'name' => 'ZZTEST Other']);
+check('duplicate account code refused', count_rows("SELECT COUNT(*) FROM finance_fundoperation_mooe WHERE mooe_code = 987654321") === 1);
+$bud(['action' => 'save_amount', 'cat' => 'mooe', 'account_id' => (string) $acct, 'set_id' => '0', 'amount' => '25,000.50']);
+$sid = count_rows("SELECT mooe_setid FROM finance_fundoperation_mooeset WHERE mooe_id = $acct AND mooe_year = $next AND mooe_amount = 25000.5");
+check("amount set for $next", $sid > 0);
+$bud(['action' => 'save_amount', 'cat' => 'mooe', 'account_id' => (string) $acct, 'set_id' => '0', 'amount' => '1']);
+check('second amount for the same account and year refused', count_rows("SELECT COUNT(*) FROM finance_fundoperation_mooeset WHERE mooe_id = $acct") === 1);
+$bud(['action' => 'save_amount', 'cat' => 'mooe', 'account_id' => (string) $acct, 'set_id' => '0', 'amount' => '5'], $next - 1);
+check('earlier years are locked', count_rows("SELECT COUNT(*) FROM finance_fundoperation_mooeset WHERE mooe_id = $acct") === 1);
+$bud(['action' => 'save_amount', 'cat' => 'mooe', 'account_id' => (string) $acct, 'set_id' => (string) $sid, 'amount' => '30000']);
+check('amount edited', count_rows("SELECT COUNT(*) FROM finance_fundoperation_mooeset WHERE mooe_setid = $sid AND mooe_amount = 30000") === 1);
+$bud(['action' => 'delete_account', 'cat' => 'mooe', 'account_id' => (string) $acct]);
+check('account with amounts cannot be deleted', count_rows("SELECT COUNT(*) FROM finance_fundoperation_mooe WHERE mooe_id = $acct") === 1);
+$bud(['action' => 'delete_amount', 'cat' => 'mooe', 'set_id' => (string) $sid]);
+check('amount removed', count_rows("SELECT COUNT(*) FROM finance_fundoperation_mooeset WHERE mooe_setid = $sid") === 0);
+$bud(['action' => 'delete_account', 'cat' => 'mooe', 'account_id' => (string) $acct]);
+check('unused account deleted', count_rows("SELECT COUNT(*) FROM finance_fundoperation_mooe WHERE mooe_id = $acct") === 0);
+$bud(['action' => 'delete_account', 'cat' => 'noe', 'account_id' => '7']);
+check('NOE account used by Special Projects cannot be deleted', count_rows("SELECT COUNT(*) FROM finance_fundoperation_noe WHERE noe_id = 7") === 1);
+$psAcct = count_rows("SELECT service_id FROM finance_fundoperation_ps ORDER BY service_id LIMIT 1");
+if ($psAcct > 0) {
+	$bud(['action' => 'save_amount', 'cat' => 'ps', 'account_id' => (string) $psAcct, 'set_id' => '0', 'position' => 'ZZTEST Position', 'amount' => '1200']);
+	check('personal services amount saved per position', count_rows("SELECT COUNT(*) FROM finance_fundoperation_psset WHERE service_position = 'ZZTEST Position' AND service_year = $next") === 1);
+	mysqli_query($db, "DELETE FROM finance_fundoperation_psset WHERE service_position = 'ZZTEST Position'");
+}
+$nextRows = function () use ($next) {
+	return count_rows("SELECT (SELECT COUNT(*) FROM finance_fundoperation_incomeset WHERE income_year = $next) + (SELECT COUNT(*) FROM finance_fundoperation_psset WHERE service_year = $next)
+		+ (SELECT COUNT(*) FROM finance_fundoperation_mooeset WHERE mooe_year = $next) + (SELECT COUNT(*) FROM finance_fundoperation_noeset WHERE noe_year = $next)");
+};
+if ($nextRows() === 0) {
+	$src = count_rows("SELECT MAX(y) FROM (SELECT MAX(income_year) y FROM finance_fundoperation_incomeset WHERE income_year < $next UNION ALL SELECT MAX(service_year) FROM finance_fundoperation_psset WHERE service_year < $next
+		UNION ALL SELECT MAX(mooe_year) FROM finance_fundoperation_mooeset WHERE mooe_year < $next UNION ALL SELECT MAX(noe_year) FROM finance_fundoperation_noeset WHERE noe_year < $next) t");
+	$srcRows = count_rows("SELECT (SELECT COUNT(*) FROM finance_fundoperation_incomeset WHERE income_year = $src) + (SELECT COUNT(*) FROM finance_fundoperation_psset WHERE service_year = $src)
+		+ (SELECT COUNT(*) FROM finance_fundoperation_mooeset WHERE mooe_year = $src) + (SELECT COUNT(*) FROM finance_fundoperation_noeset WHERE noe_year = $src)");
+	$bud(['action' => 'copy_year']);
+	$bud(['action' => 'copy_year']);
+	check("copy fills $next from $src once, without duplicates", $nextRows() === $srcRows, "copied " . $nextRows() . " of $srcRows");
+	foreach (['income' => 'incomeset', 'service' => 'psset', 'mooe' => 'mooeset', 'noe' => 'noeset'] as $col => $t) {
+		mysqli_query($db, "DELETE FROM finance_fundoperation_$t WHERE {$col}_year = $next");
+	}
+} else {
+	echo "  SKIP  copy test: $next already has budget amounts
+";
+}
+check('old budget page redirects to Budget', strpos(http('GET', "$base/Finance/MOOEFundOperationSet.php", null, $jar)['redirect'], 'Budget.php') !== false);
 
 $anyResident = count_rows("SELECT res_ID FROM resident_detail ORDER BY res_ID LIMIT 1");
 form_case('Barangay Officials: add official', 'Barangay_Officials/add.php', [

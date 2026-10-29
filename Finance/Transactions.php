@@ -211,7 +211,7 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
                         </div>
                         <div class="col-sm-7">
                             <label class="form-label required" for="amount">Amount (₱)</label>
-                            <input class="form-control text-end" type="text" inputmode="decimal" id="amount" name="amount" required placeholder="0.00" pattern="[0-9,]+(\.[0-9]{1,2})?">
+                            <input class="form-control text-end" type="text" inputmode="decimal" id="amount" name="amount" required placeholder="0.00" pattern="[0-9,]+(\.[0-9]{1,2})?" title="Numbers only, up to 2 decimals, for example 1,250.50">
                         </div>
                         <div class="col-12">
                             <label class="form-label required" for="particular">Particular</label>
