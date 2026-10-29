@@ -135,7 +135,7 @@ foreach ($oldMenus as $p => $marker) {
 }
 $r = http('GET', "$base/Finance/index.php", null, $jar);
 check('Finance home no longer navigates inside an iframe', stripos($r['body'], '<iframe class="frame"') === false, "HTTP {$r['code']} {$r['redirect']}");
-foreach (['Finance/ViewClearancePurposeAmount.php', 'Health_and_Sanitation/distribute.php', 'Health_and_Sanitation/vaccine.php', 'Health_and_Sanitation/birth.php', 'Health_and_Sanitation/pregnant.php', 'Health_and_Sanitation/death.php'] as $p) {
+foreach (['Finance/ClearanceSettings.php', 'Health_and_Sanitation/distribute.php', 'Health_and_Sanitation/vaccine.php', 'Health_and_Sanitation/birth.php', 'Health_and_Sanitation/pregnant.php', 'Health_and_Sanitation/death.php'] as $p) {
 	$found = bmis_nav_find($p);
 	check("$p is in the sidebar", $found !== null && $found['item'] !== null);
 }

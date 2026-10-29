@@ -27,6 +27,8 @@ function form_case($name, $path, $fields, $countSql) {
 
 function cleanup() {
 	global $db;
+	mysqli_query($db, "DELETE s FROM finance_clearance_set s JOIN finance_clearance_list l ON l.clearance_id = s.clearance_id WHERE l.clearance_form LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM finance_clearance_list WHERE clearance_form LIKE 'ZZTEST%'");
 	$ids = [];
 	$r = mysqli_query($db, "SELECT res_ID FROM resident_detail WHERE res_fName = 'ZZTEST'");
 	while ($r && $row = mysqli_fetch_row($r)) {
@@ -134,6 +136,36 @@ check('release is logged with the issued form', $logged === 1, "matching rows: $
 $r = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar);
 check("today's release appears in Logs", strpos($r['body'], 'Barangay Clearance') !== false);
 mysqli_query($db, "DELETE FROM form_release WHERE release_ID > $lastRelease AND res_ID = $rid");
+
+echo "Clearance settings\n";
+$page = http('GET', "$base/Finance/ClearanceSettings.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$tok = $m[1] ?? '';
+check('clearance settings page loads', $page['code'] === 200 && $tok !== '', "HTTP {$page['code']}");
+$settings = function ($fields) use ($base, $jar, $tok) {
+	return http('POST', "$base/Finance/ClearanceSettings.php", $fields + ['token' => $tok], $jar);
+};
+$settings(['action' => 'save', 'type' => 'ZZTEST Permit', 'purpose' => 'ZZTEST Purpose', 'amount' => '75', 'purpose_id' => '0']);
+$typeId = count_rows("SELECT clearance_id FROM finance_clearance_list WHERE clearance_form = 'ZZTEST Permit'");
+$purposeId = count_rows("SELECT purpose_id FROM finance_clearance_set WHERE clearance_id = $typeId AND purpose = 'ZZTEST Purpose' AND price = 75");
+check('one form adds a new type with its purpose and amount', $typeId > 0 && $purposeId > 0);
+$settings(['action' => 'save', 'type' => 'ZZTEST Permit', 'purpose' => 'ZZTEST Purpose', 'amount' => '75', 'purpose_id' => '0']);
+check('duplicate purpose is refused', count_rows("SELECT COUNT(*) FROM finance_clearance_set WHERE clearance_id = $typeId") === 1);
+$settings(['action' => 'save', 'type' => 'ZZTEST Permit', 'purpose' => 'ZZTEST Edited', 'amount' => '90', 'purpose_id' => (string) $purposeId]);
+check('purpose and amount can be edited', count_rows("SELECT COUNT(*) FROM finance_clearance_set WHERE purpose_id = $purposeId AND purpose = 'ZZTEST Edited' AND price = 90") === 1);
+$settings(['action' => 'rename_type', 'type_id' => (string) $typeId, 'name' => 'ZZTEST Renamed']);
+check('custom type can be renamed', count_rows("SELECT COUNT(*) FROM finance_clearance_list WHERE clearance_id = $typeId AND clearance_form = 'ZZTEST Renamed'") === 1);
+$builtIn = count_rows("SELECT clearance_id FROM finance_clearance_list WHERE clearance_form = 'Barangay Clearance'");
+$settings(['action' => 'delete_type', 'type_id' => (string) $builtIn]);
+check('type with a printable template cannot be deleted', count_rows("SELECT COUNT(*) FROM finance_clearance_list WHERE clearance_id = $builtIn") === 1);
+$settings(['action' => 'delete_type', 'type_id' => (string) $typeId, 'token' => 'wrong']);
+check('request without the page token is refused', count_rows("SELECT COUNT(*) FROM finance_clearance_list WHERE clearance_id = $typeId") === 1);
+$settings(['action' => 'delete_purpose', 'purpose_id' => (string) $purposeId]);
+check('purpose can be deleted', count_rows("SELECT COUNT(*) FROM finance_clearance_set WHERE purpose_id = $purposeId") === 0);
+$settings(['action' => 'delete_type', 'type_id' => (string) $typeId]);
+check('custom type can be deleted', count_rows("SELECT COUNT(*) FROM finance_clearance_list WHERE clearance_id = $typeId") === 0);
+$r = http('GET', "$base/Finance/ClearanceType.php", null, $jar);
+check('old clearance type page redirects to the new page', strpos($r['redirect'], 'ClearanceSettings.php') !== false);
 
 echo "Reports\n";
 $accom = count_rows("SELECT accom_ID FROM report_accomplishsment LIMIT 1");

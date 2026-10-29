@@ -42,9 +42,7 @@ if (!function_exists('bmis_nav_modules')) {
 				$item('MOOE budget', 'Finance/MOOEFundOperationSet.php', 'Budget set-up'),
 				$item('NOE budget', 'Finance/NOEFundOperationSet.php', 'Budget set-up'),
 				$item('Print reports', 'Finance/printButton.php'),
-				$item('Clearance types', 'Finance/ClearanceType.php', 'Settings'),
-				$item('Clearance prices', 'Finance/ClearanceSetPrice.php', 'Settings'),
-				$item('Clearance purposes & amounts', 'Finance/ViewClearancePurposeAmount.php', 'Settings'),
+				$item('Clearance types & amounts', 'Finance/ClearanceSettings.php', 'Settings'),
 			]],
 			['key' => 'health', 'label' => 'Health & Sanitation', 'icon' => 'heart-pulse', 'href' => 'Health_and_Sanitation/index.php', 'items' => [
 				$item('Drug distribution', 'Health_and_Sanitation/distribute.php', 'Records'),
