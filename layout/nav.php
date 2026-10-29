@@ -25,7 +25,7 @@ if (!function_exists('bmis_nav_modules')) {
 				$item('Release logs', 'Clearance_and_Forms/filter.php'),
 				$item('Clearance report', 'Clearance_and_Forms/Report.php'),
 				$item('Barangay address', 'Clearance_and_Forms/setter.php', 'Settings'),
-				$item('OR numbering', 'Clearance_and_Forms/ORSettings.php', 'Settings'),
+				$item('OR & CTC numbering', 'Clearance_and_Forms/ORSettings.php', 'Settings'),
 				$item('Logos', 'Clearance_and_Forms/inputLogo.php', 'Settings'),
 			]],
 			['key' => 'peace', 'label' => 'Peace & Order', 'icon' => 'shield-check', 'href' => 'Peace_and_Order/incident.php', 'items' => [

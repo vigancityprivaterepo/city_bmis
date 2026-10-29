@@ -91,6 +91,29 @@ if (!$realBooklet) {
 		check('a resident with an open case does not use up an OR', count_rows("SELECT next_no FROM or_booklet WHERE id = $bid") === 990000003);
 	}
 	mysqli_query($db, "DELETE FROM or_booklet WHERE first_no >= 990000000 AND last_no <= 990000009");
+
+	echo "Automatic CTC numbers\n";
+	$orPost(['action' => 'add', 'kind' => 'OR', 'first' => '990000011', 'last' => '990000015']);
+	$orPost(['action' => 'add', 'kind' => 'CTC', 'first' => '990000011', 'last' => '990000012']);
+	check('a CTC booklet may reuse numbers an OR booklet has (separate series)', count_rows("SELECT COUNT(*) FROM or_booklet WHERE first_no = 990000011 AND kind IN ('OR', 'CTC')") === 2);
+	$page = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
+	check('issue popup offers a new CTC from the booklet', strpos($page, 'Issue new CTC: <b>990000011</b>') !== false);
+	$issueCtc = function ($fields) use ($base, $jar, $rid) {
+		return http('POST', "$base/Clearance_and_Forms/index.php", $fields + ['forms' => 'Barangay Clearance', 'a1' => $rid, 'labuleh' => 1], $jar);
+	};
+	$r = $issueCtc(['ctc_mode' => 'new']);
+	check('new CTC is taken from the CTC booklet with the OR', strpos($r['redirect'], 'or=990000011') !== false && strpos($r['redirect'], 'crc=990000011') !== false, $r['redirect']);
+	http('GET', $r['redirect'], null, $jar); // open the printout, which logs the release
+	$page = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
+	check('the resident\'s CTC for this year is offered next time', strpos($page, 'On record: <b>990000011</b>') !== false && (bool) preg_match('#id="ctcRecord" value="record" checked#', $page));
+	$r = $issueCtc(['ctc_mode' => 'record']);
+	check('using the CTC on record does not use up another CTC', strpos($r['redirect'], 'crc=990000011') !== false && count_rows("SELECT next_no FROM or_booklet WHERE kind = 'CTC' AND first_no = 990000011") === 990000012, $r['redirect']);
+	$r = $issueCtc(['ctc_mode' => 'own', 'crc' => 'ZZOWN55']);
+	check('resident\'s own CTC is typed', strpos($r['redirect'], 'crc=ZZOWN55') !== false, $r['redirect']);
+	$r = $issueCtc(['ctc_mode' => 'own', 'crc' => '']);
+	check('own CTC left empty is refused', $r['redirect'] === '' && strpos($r['body'], 'Please input the CTC no.') !== false);
+	mysqli_query($db, "DELETE FROM form_release WHERE or_number BETWEEN '990000011' AND '990000015'");
+	mysqli_query($db, "DELETE FROM or_booklet WHERE first_no >= 990000000 AND last_no <= 990000020");
 } else {
 	echo "  SKIP  issuing tests: an OR booklet is in use, and issuing would use up real OR numbers\n";
 }

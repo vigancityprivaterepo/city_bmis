@@ -67,11 +67,20 @@ function clearance_route($form) {
 if (isset($_POST['labuleh'])) {
   $var_id = trim($_POST['a1'] ?? '');
   $var_forms = $_POST['forms'] ?? '';
-  $var_crc = trim($_POST['crc'] ?? '');
   $route = clearance_route($var_forms);
   $autoOr = (bool) or_automatic($db);
-  if ($var_crc === '') {
+  // CTC: the one on record for this resident this year, a new one from the CTC booklet,
+  // or the resident's own (typed).
+  $ctcMode = in_array($_POST['ctc_mode'] ?? '', ['record', 'new', 'own'], true) ? $_POST['ctc_mode'] : 'own';
+  $ctcRecord = $ctcMode === 'record' ? ctc_on_record($db, $var_id) : null;
+  if ($ctcMode === 'own' && trim($_POST['crc'] ?? '') === '') {
     $s2 = "Please input the CTC no.";
+  } elseif ($ctcMode === 'record' && !$ctcRecord) {
+    $s2 = "This resident has no CTC on record for " . date('Y') . ". Issue a new CTC or type theirs.";
+  } elseif ($ctcMode === 'new' && or_preview($db, 'CTC') === null) {
+    $s2 = or_automatic($db, 'CTC') ? "The CTC booklet is used up. Add the next booklet in Clearance & Forms > OR & CTC numbering." : "No CTC booklet is set up. Type the resident's CTC no. instead.";
+  } elseif ($autoOr && or_preview($db) === null) {
+    $s2 = "The OR booklet is used up. Add the next booklet in Clearance & Forms > OR & CTC numbering.";
   } elseif (!$autoOr && trim($_POST['or'] ?? '') === '') {
     $s2 = "Please input the OR no.";
   } elseif (!$route) {
@@ -90,10 +99,12 @@ if (isset($_POST['labuleh'])) {
     if ($blocked) {
       $s1 = "Can't Issue Clearance!! Please Check the Blotter Records";
     } else {
-      // The OR number comes from the booklet in use (OR numbering); typed only when none is set up.
+      // Numbers are taken only now, once the clearance is really being issued.
+      $var_crc = $ctcMode === 'record' ? $ctcRecord['number'] : ($ctcMode === 'new' ? or_take($db, 'CTC') : trim($_POST['crc']));
+      // The OR number comes from the booklet in use; typed only when no OR booklet is set up.
       $var_or = $autoOr ? or_take($db) : trim($_POST['or']);
-      if ($var_or === null) {
-        $s2 = "The OR booklet is used up. Add the next booklet in Clearance & Forms > OR numbering.";
+      if ($var_or === null || $var_crc === null) {
+        $s2 = "A booklet ran out just now. Add the next booklet in Clearance & Forms > OR & CTC numbering.";
       } else {
         $params = $route[0] === 'Creator/CreateTransientInformation.php'
           ? ['or' => $var_or, $route[1] => $var_crc]
@@ -306,7 +317,36 @@ if ($searched) {
               <div class="col-6"><label class="form-label required" for="or">OR number</label><input class="form-control" type="number" id="or" name="or" required value="<?php echo $e($_POST['or'] ?? ''); ?>" aria-describedby="orHelp">
                 <div class="form-text" id="orHelp"><a href="ORSettings.php">Set up OR numbering</a> to fill this in automatically.</div></div>
 <?php } ?>
-              <div class="col-6"><label class="form-label required" for="crc">CTC number</label><input class="form-control" type="number" id="crc" name="crc" required value="<?php echo $e($_POST['crc'] ?? ''); ?>"></div>
+<?php
+  $ctcRec = ctc_on_record($db, $selected['id']);
+  $ctcAuto = or_automatic($db, 'CTC');
+  $ctcNext = or_preview($db, 'CTC');
+  $ctcLeft = or_remaining($db, 'CTC');
+  $ctcPick = $_POST['ctc_mode'] ?? ($ctcRec ? 'record' : ($ctcNext !== null ? 'new' : 'own'));
+?>
+              <fieldset class="col-6" id="ctcChoice">
+                <legend class="form-label required mb-1" style="font-size: .85rem">CTC (cedula)</legend>
+<?php if ($ctcRec) { ?>
+                <div class="form-check js-needs-resident">
+                  <input class="form-check-input" type="radio" name="ctc_mode" id="ctcRecord" value="record"<?php echo $ctcPick === 'record' ? ' checked' : ''; ?>>
+                  <label class="form-check-label" for="ctcRecord">On record: <b><?php echo $e($ctcRec['number']); ?></b> <span class="text-secondary small">(<?php echo $e(date('M j, Y', strtotime($ctcRec['date']))); ?>)</span></label>
+                </div>
+<?php } ?>
+<?php if ($ctcAuto) { ?>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="ctc_mode" id="ctcNew" value="new"<?php echo $ctcPick === 'new' ? ' checked' : ''; ?><?php echo $ctcNext === null ? ' disabled' : ''; ?>>
+                  <label class="form-check-label" for="ctcNew"><?php if ($ctcNext !== null) { ?>Issue new CTC: <b><?php echo $e($ctcNext); ?></b> <span class="small <?php echo $ctcLeft <= OR_LOW_WARNING ? 'text-danger' : 'text-secondary'; ?>">· <?php echo $ctcLeft; ?> left</span><?php } else { ?><span class="text-danger">CTC booklets used up</span> · <a href="ORSettings.php">add the next one</a><?php } ?></label>
+                </div>
+<?php } ?>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="ctc_mode" id="ctcOwn" value="own"<?php echo $ctcPick === 'own' ? ' checked' : ''; ?>>
+                  <label class="form-check-label" for="ctcOwn">Resident's own CTC</label>
+                </div>
+                <input class="form-control mt-1" type="text" inputmode="numeric" id="crc" name="crc" maxlength="30" placeholder="CTC no." aria-label="Resident's own CTC no." value="<?php echo $e($_POST['crc'] ?? ''); ?>">
+<?php if (!$ctcAuto) { ?>
+                <div class="form-text"><a href="ORSettings.php">Add a CTC booklet</a> to number new CTCs automatically.</div>
+<?php } ?>
+              </fieldset>
             </div>
           </div>
           <div class="modal-footer">
@@ -378,7 +418,23 @@ if ($searched) {
             r.disabled = on;
             if (on) r.checked = false;
           });
+          var rec = document.getElementById('ctcRecord');
+          if (on && rec && rec.checked) {
+            var alt = document.getElementById('ctcNew');
+            (alt && !alt.disabled ? alt : document.getElementById('ctcOwn')).checked = true;
+            syncCtc();
+          }
         }
+        // The CTC number box is only for the resident's own CTC.
+        function syncCtc() {
+          var own = document.getElementById('ctcOwn');
+          var box = document.getElementById('crc');
+          box.classList.toggle('d-none', !own.checked);
+          box.required = own.checked;
+        }
+        document.querySelectorAll('input[name=ctc_mode]').forEach(function (r) { r.addEventListener('change', syncCtc); });
+        syncCtc();
+
         document.getElementById('noResidentBtn').addEventListener('click', function () {
           ['a1', 'a2', 'a3', 'a4'].forEach(function (k) { issueForm.elements[k].value = ''; });
           document.getElementById('issueTitle').textContent = 'Form without a resident';

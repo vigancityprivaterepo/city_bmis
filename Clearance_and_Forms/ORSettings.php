@@ -1,7 +1,8 @@
 <?php
-// OR numbering: the pre-printed official receipt booklets Issue clearance takes its
-// OR numbers from. Add a booklet (first and last number), adjust the next number
-// (for example after a spoiled receipt), or delete a booklet nothing was issued from.
+// OR & CTC numbering: the pre-printed official receipt (OR) and community tax
+// certificate (CTC) booklets Issue clearance takes its numbers from. Add a booklet
+// (kind, first and last number), adjust the next number (for example after a spoiled
+// form), or delete a booklet nothing was issued from.
 require_once __DIR__ . '/../layout/app.php';
 app_require_module('clearance');
 require_once __DIR__ . '/or_numbers.php';
@@ -18,7 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'add') {
         $firstRaw = trim($_POST['first'] ?? '');
         $lastRaw = trim($_POST['last'] ?? '');
-        $old = ['form' => 'add', 'first' => $firstRaw, 'last' => $lastRaw];
+        $kind = or_kind($_POST['kind'] ?? 'OR');
+        $old = ['form' => 'add', 'kind' => $kind, 'first' => $firstRaw, 'last' => $lastRaw];
         if (!preg_match('/^\d{1,15}$/', $firstRaw) || !preg_match('/^\d{1,15}$/', $lastRaw)) {
             app_redirect($self, false, 'Enter the first and last OR numbers printed on the booklet, digits only.', $old);
         }
@@ -30,22 +32,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($last - $first >= 10000) {
             app_redirect($self, false, 'That is more than 10,000 receipts. Check the numbers; add one booklet at a time.', $old);
         }
-        $overlap = one_row($db, 'SELECT first_no, last_no, digits FROM or_booklet WHERE first_no <= ? AND last_no >= ?', 'ii', $last, $first);
+        $overlap = one_row($db, 'SELECT first_no, last_no, digits FROM or_booklet WHERE kind = ? AND first_no <= ? AND last_no >= ?', 'sii', $kind, $last, $first);
         if ($overlap) {
-            app_redirect($self, false, 'These numbers overlap the booklet ' . or_format($overlap['first_no'], $overlap['digits']) . '–' . or_format($overlap['last_no'], $overlap['digits']) . '.', $old);
+            app_redirect($self, false, "These numbers overlap the $kind booklet " . or_format($overlap['first_no'], $overlap['digits']) . '–' . or_format($overlap['last_no'], $overlap['digits']) . '.', $old);
         }
         // Keep leading zeros as printed (e.g. 0012345).
         $digits = strlen($firstRaw) > strlen((string) $first) ? strlen($firstRaw) : 0;
         $by = $_SESSION['fullname'] ?? ($_SESSION['position'] ?? null);
-        run($db, 'INSERT INTO or_booklet (first_no, last_no, next_no, digits, created_by) VALUES (?, ?, ?, ?, ?)', 'iiiis', $first, $last, $first, $digits, $by);
-        app_redirect($self, true, 'Added the booklet ' . or_format($first, $digits) . '–' . or_format($last, $digits) . ' (' . ($last - $first + 1) . ' receipts).');
+        run($db, 'INSERT INTO or_booklet (kind, first_no, last_no, next_no, digits, created_by) VALUES (?, ?, ?, ?, ?, ?)', 'siiiis', $kind, $first, $last, $first, $digits, $by);
+        app_redirect($self, true, "Added the $kind booklet " . or_format($first, $digits) . '–' . or_format($last, $digits) . ' (' . ($last - $first + 1) . ' forms).');
     }
 
     $b = one_row($db, 'SELECT * FROM or_booklet WHERE id = ?', 'i', $id);
     if (!$b) {
         app_redirect($self, false, 'That booklet no longer exists.');
     }
-    $range = or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits']);
+    $range = $b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits']);
 
     if ($action === 'next') {
         $nextRaw = trim($_POST['next'] ?? '');
@@ -54,13 +56,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             app_redirect($self, false, "Enter a number from the booklet $range.", $old);
         }
         run($db, 'UPDATE or_booklet SET next_no = ? WHERE id = ?', 'ii', (int) $nextRaw, $id);
-        $msg = (int) $nextRaw > (int) $b['last_no'] ? "Marked the booklet $range as used up." : 'The next OR from this booklet is now ' . or_format((int) $nextRaw, $b['digits']) . '.';
+        $msg = (int) $nextRaw > (int) $b['last_no'] ? "Marked the booklet $range as used up." : "The next {$b['kind']} from this booklet is now " . or_format((int) $nextRaw, $b['digits']) . '.';
         app_redirect($self, true, $msg);
     }
 
     if ($action === 'delete') {
         if ((int) $b['next_no'] !== (int) $b['first_no']) {
-            app_redirect($self, false, "Receipts were already issued from the booklet $range, so it is kept for the records.");
+            app_redirect($self, false, "Forms were already issued from the booklet $range, so it is kept for the records.");
         }
         run($db, 'DELETE FROM or_booklet WHERE id = ?', 'i', $id);
         app_redirect($self, true, "Deleted the booklet $range.");
@@ -69,54 +71,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $flash = app_take_flash();
 $reopen = ($flash && !$flash[0] && $flash[2]) ? $flash[2] : null;
-$booklets = all_rows($db, 'SELECT * FROM or_booklet ORDER BY id');
-$current = or_current_booklet($db);
-$remaining = or_remaining($db);
-$preview = or_preview($db);
+$booklets = all_rows($db, 'SELECT * FROM or_booklet ORDER BY kind DESC, id');
+$summary = [];
+foreach (array_keys(BOOKLET_KINDS) as $k) {
+    $summary[$k] = ['current' => or_current_booklet($db, $k), 'left' => or_remaining($db, $k), 'next' => or_preview($db, $k),
+                    'any' => count(array_filter($booklets, function ($b) use ($k) { return $b['kind'] === $k; })) > 0];
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <?php echo app_head('OR numbering'); ?>
+    <?php echo app_head('OR & CTC numbering'); ?>
 </head>
 <body>
     <?php echo app_alert($flash); ?>
 
-    <div class="row g-3 mb-3">
-        <div class="col-md-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Next OR number</div>
-            <div class="fs-3 fw-bold" id="nextOr"><?php echo $preview !== null ? e($preview) : '&mdash;'; ?></div>
-            <div class="small text-secondary"><?php echo $preview !== null ? 'Filled in automatically on Issue clearance.' : ($booklets ? 'Every booklet is used up. Issuing is paused until the next booklet is added.' : 'No booklet yet. Staff type the OR by hand until one is added.'); ?></div>
-        </div></div></div>
-        <div class="col-md-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Receipts left</div>
-            <div class="fs-3 fw-bold<?php echo $remaining <= OR_LOW_WARNING ? ' text-danger' : ''; ?>"><?php echo number_format($remaining); ?></div>
-            <div class="small text-secondary">In all booklets<?php echo $current ? ', ' . number_format((int) $current['last_no'] - (int) $current['next_no'] + 1) . ' in the one in use' : ''; ?>.</div>
-        </div></div></div>
-        <div class="col-md-4 d-flex align-items-stretch">
-            <button class="btn btn-primary w-100 js-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add booklet</button>
-        </div>
+    <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-primary js-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add booklet</button>
     </div>
-<?php if ($remaining > 0 && $remaining <= OR_LOW_WARNING) { ?>
-    <div class="alert alert-warning" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Only <?php echo $remaining; ?> receipts left. Add the next booklet before it runs out.</div>
+    <div class="row g-3 mb-3">
+<?php foreach (BOOKLET_KINDS as $k => $label) { $sm = $summary[$k]; ?>
+        <div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body d-flex flex-wrap gap-4">
+            <div>
+                <div class="text-secondary small">Next <?php echo $k; ?> number</div>
+                <div class="fs-3 fw-bold" id="next<?php echo $k; ?>"><?php echo $sm['next'] !== null ? e($sm['next']) : '&mdash;'; ?></div>
+            </div>
+            <div>
+                <div class="text-secondary small"><?php echo $k; ?> forms left</div>
+                <div class="fs-3 fw-bold<?php echo $sm['any'] && $sm['left'] <= OR_LOW_WARNING ? ' text-danger' : ''; ?>"><?php echo number_format($sm['left']); ?></div>
+            </div>
+            <div class="small text-secondary w-100"><?php
+                if ($sm['next'] !== null) {
+                    echo e($label) . ' numbers fill in automatically on Issue clearance.' . ($sm['left'] <= OR_LOW_WARNING ? ' <span class="text-danger">Add the next booklet soon.</span>' : '');
+                } elseif ($sm['any']) {
+                    echo '<span class="text-danger">Every ' . $k . ' booklet is used up. Issuing ' . ($k === 'OR' ? 'is paused' : 'new CTCs is paused') . ' until the next booklet is added.</span>';
+                } else {
+                    echo 'No ' . $k . ' booklet yet. ' . ($k === 'OR' ? 'Staff type the OR by hand until one is added.' : 'Staff type the CTC by hand until one is added.');
+                } ?></div>
+        </div></div></div>
 <?php } ?>
+    </div>
 
     <div class="card shadow-sm">
-        <div class="card-header">OR booklets <span class="fw-normal text-secondary">· used in the order they were added</span></div>
+        <div class="card-header">Booklets <span class="fw-normal text-secondary">· each kind is used in the order it was added</span></div>
 <?php if (!$booklets) { ?>
-        <div class="card-body text-secondary">No booklets yet. Add the booklet in use with its first and last OR number, and Issue clearance will number receipts automatically.</div>
+        <div class="card-body text-secondary">No booklets yet. Add the OR and CTC booklets in use with their first and last numbers, and Issue clearance will number them automatically.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table align-middle mb-0">
-                <thead><tr><th>Booklet</th><th>Status</th><th>Next OR</th><th class="text-end">Issued</th><th class="text-end">Left</th><th class="text-end">Actions</th></tr></thead>
+                <thead><tr><th>Kind</th><th>Booklet</th><th>Status</th><th>Next</th><th class="text-end">Issued</th><th class="text-end">Left</th><th class="text-end">Actions</th></tr></thead>
                 <tbody>
 <?php foreach ($booklets as $b) {
         $total = (int) $b['last_no'] - (int) $b['first_no'] + 1;
         $left = max(0, (int) $b['last_no'] - (int) $b['next_no'] + 1);
         $issued = $total - $left;
-        $inUse = $current && (int) $current['id'] === (int) $b['id'];
+        $cur = $summary[$b['kind']]['current'] ?? null;
+        $inUse = $cur && (int) $cur['id'] === (int) $b['id'];
         $status = $left === 0 ? ['Used up', 'text-bg-light border'] : ($inUse ? ['In use', 'text-bg-success'] : ['Waiting', 'text-bg-light border']); ?>
                     <tr>
+                        <td><span class="badge text-bg-light border"><?php echo e($b['kind']); ?></span></td>
                         <td class="fw-semibold text-nowrap"><?php echo e(or_format($b['first_no'], $b['digits']) . ' – ' . or_format($b['last_no'], $b['digits'])); ?>
                             <div class="small text-secondary fw-normal">Added <?php echo e(date('M j, Y', strtotime($b['created_at']))); ?><?php echo $b['created_by'] ? ' by ' . e($b['created_by']) : ''; ?></div></td>
                         <td><span class="badge <?php echo $status[1]; ?>"><?php echo $status[0]; ?></span></td>
@@ -124,9 +137,9 @@ $preview = or_preview($db);
                         <td class="text-end"><?php echo number_format($issued); ?></td>
                         <td class="text-end"><?php echo number_format($left); ?></td>
                         <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-next" type="button" data-id="<?php echo (int) $b['id']; ?>" data-next="<?php echo e(or_format($b['next_no'], $b['digits'])); ?>" data-range="<?php echo e(or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits'])); ?>">Change next</button>
+                            <button class="btn btn-sm btn-outline-primary js-next" type="button" data-id="<?php echo (int) $b['id']; ?>" data-next="<?php echo e(or_format($b['next_no'], $b['digits'])); ?>" data-range="<?php echo e($b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits'])); ?>">Change next</button>
 <?php if ($issued === 0) { ?>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $b['id']; ?>" data-range="<?php echo e(or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits'])); ?>" aria-label="Delete booklet"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $b['id']; ?>" data-range="<?php echo e($b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits'])); ?>" aria-label="Delete booklet"><i class="bi bi-trash" aria-hidden="true"></i></button>
 <?php } ?>
                         </td>
                     </tr>
@@ -136,13 +149,13 @@ $preview = or_preview($db);
         </div>
 <?php } ?>
     </div>
-    <p class="small text-secondary mt-2 mb-0">A spoiled or cancelled receipt: use "Change next" to move past it. Numbers already in the release log are skipped automatically.</p>
+    <p class="small text-secondary mt-2 mb-0">A spoiled or cancelled form: use "Change next" to move past it. Numbers already in the release log are skipped automatically.</p>
 
     <div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <form method="post" action="<?php echo e($self); ?>" class="modal-content" id="addForm">
                 <div class="modal-header">
-                    <h2 class="modal-title h5" id="addTitle">Add OR booklet</h2>
+                    <h2 class="modal-title h5" id="addTitle">Add booklet</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -151,14 +164,23 @@ $preview = or_preview($db);
 <?php } ?>
                     <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
                     <input type="hidden" name="action" value="add">
-                    <p class="text-secondary small">Type the first and last OR numbers printed on the booklet (Accountable Form No. 51).</p>
+                    <fieldset class="mb-3">
+                        <legend class="form-label">Kind</legend>
+<?php foreach (BOOKLET_KINDS as $k => $label) { ?>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="kind" id="kind<?php echo $k; ?>" value="<?php echo $k; ?>"<?php echo $k === 'OR' ? ' checked' : ''; ?>>
+                            <label class="form-check-label" for="kind<?php echo $k; ?>"><?php echo e($label); ?></label>
+                        </div>
+<?php } ?>
+                    </fieldset>
+                    <p class="text-secondary small">Type the first and last numbers printed on the booklet.</p>
                     <div class="row g-2">
                         <div class="col-6">
-                            <label class="form-label required" for="first">First OR no.</label>
+                            <label class="form-label required" for="first">First no.</label>
                             <input class="form-control" id="first" name="first" inputmode="numeric" pattern="[0-9]{1,15}" title="Digits only" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label required" for="last">Last OR no.</label>
+                            <label class="form-label required" for="last">Last no.</label>
                             <input class="form-control" id="last" name="last" inputmode="numeric" pattern="[0-9]{1,15}" title="Digits only" required>
                         </div>
                     </div>
@@ -176,7 +198,7 @@ $preview = or_preview($db);
         <div class="modal-dialog modal-dialog-centered">
             <form method="post" action="<?php echo e($self); ?>" class="modal-content" id="nextForm">
                 <div class="modal-header">
-                    <h2 class="modal-title h5" id="nextTitle">Change next OR number</h2>
+                    <h2 class="modal-title h5" id="nextTitle">Change next number</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -187,9 +209,9 @@ $preview = or_preview($db);
                     <input type="hidden" name="action" value="next">
                     <input type="hidden" name="id">
                     <p class="mb-2">Booklet <span class="fw-semibold" id="nextRange"></span></p>
-                    <label class="form-label required" for="next">Next OR no. to use</label>
+                    <label class="form-label required" for="next">Next number to use</label>
                     <input class="form-control" id="next" name="next" inputmode="numeric" pattern="[0-9]{1,15}" title="Digits only" required>
-                    <div class="form-text">For example, type the number after a spoiled receipt. One past the last number marks the booklet as used up.</div>
+                    <div class="form-text">For example, type the number after a spoiled form. One past the last number marks the booklet as used up.</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -230,12 +252,13 @@ $preview = or_preview($db);
     // Show how many receipts the typed range holds.
     function count() {
         var a = parseInt(add.first.value, 10), b = parseInt(add.last.value, 10);
-        document.getElementById('addCount').textContent = a >= 0 && b >= a ? (b - a + 1) + ' receipts' : '';
+        document.getElementById('addCount').textContent = a >= 0 && b >= a ? (b - a + 1) + ' forms' : '';
     }
     add.first.addEventListener('input', count);
     add.last.addEventListener('input', count);
 
     function openAdd(v) {
+        document.getElementById('kind' + (v.kind || 'OR')).checked = true;
         add.first.value = v.first || '';
         add.last.value = v.last || '';
         count();
