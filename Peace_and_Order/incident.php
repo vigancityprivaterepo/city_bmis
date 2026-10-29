@@ -3,7 +3,7 @@
 
     <section class="content">
         <div class="row">
-            <div class="" style="padding: 0px 15px;">
+            <div class="col-12">
                 <div class="card">
                     <div class="card-header">
                         <h5>PEACE & ORDER (List of Incident) <a class="btn btn-primary btn-sm float-right" href="add_blotter.php">New Incident Report</a></h5>     

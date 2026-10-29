@@ -95,6 +95,7 @@ $po = http('GET', "$base/Peace_and_Order/incident.php", null, $jar)['body'];
 $mainStart = strpos($po, '<main');
 $main = substr($po, $mainStart, strpos($po, '</main>') - $mainStart);
 check('Peace & Order: content area tags balanced', preg_match_all('#<div\b#i', $main) === preg_match_all('#</div>#i', $main) && preg_match_all('#</nav>#i', $main) === preg_match_all('#<nav\b#i', $main));
+check('Incidents list spans the full content width', strpos($po, '<div class="" style="padding: 0px 15px;">') === false && (bool) preg_match('#<section class="content">\s*<div class="row">\s*<div class="col-12">#', $po));
 check('Peace & Order: page title is not "Document"', strpos($po, '<h1 class="bmis-page-title">Document</h1>') === false);
 
 echo "Peace & Order matches the green theme\n";
