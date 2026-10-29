@@ -23,6 +23,7 @@ if (!function_exists('bmis_nav_modules')) {
 			['key' => 'clearance', 'label' => 'Clearance & Forms', 'icon' => 'file-earmark-check', 'href' => 'Clearance_and_Forms/index.php', 'items' => [
 				$item('Issue clearance', 'Clearance_and_Forms/index.php'),
 				$item('Release logs', 'Clearance_and_Forms/filter.php'),
+				$item('Clearance report', 'Clearance_and_Forms/Report.php'),
 				$item('Barangay address', 'Clearance_and_Forms/setter.php', 'Settings'),
 				$item('Logos', 'Clearance_and_Forms/inputLogo.php', 'Settings'),
 			]],

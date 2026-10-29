@@ -215,6 +215,20 @@ $st = $db->prepare("UPDATE brgy_address_info SET brgy_Name = ?, citymun_Name = ?
 $st->bind_param('sss', $addr['brgy_Name'], $addr['citymun_Name'], $addr['province_Name']);
 $st->execute();
 
+echo "Clearance report\n";
+$bc = count_rows("SELECT clearance_id FROM finance_clearance_list WHERE clearance_form = 'Barangay Clearance'");
+$expect = count_rows("SELECT COUNT(*) FROM form_release WHERE form_ID = $bc AND release_Date >= '2000-01-01'");
+$rep = http('GET', "$base/Clearance_and_Forms/Report.php?from=2000-01-01&to=" . date('Y-m-d') . "&type=$bc", null, $jar)['body'];
+check('report counts the releases of one clearance type', (bool) preg_match('#id="totalCount">' . number_format($expect) . '<#', $rep), "expected $expect");
+$all = count_rows("SELECT COUNT(*) FROM form_release WHERE release_Date >= '2000-01-01'");
+$rep = http('GET', "$base/Clearance_and_Forms/Report.php?from=2000-01-01&to=" . date('Y-m-d') . "&group=month", null, $jar)['body'];
+check('report by month totals every release', (bool) preg_match('#id="totalCount">' . number_format($all) . '<#', $rep) && strpos($rep, '>By month<') !== false);
+$csv = http('GET', "$base/Clearance_and_Forms/Report.php?from=2000-01-01&to=" . date('Y-m-d') . "&export=csv", null, $jar);
+check('report exports CSV with a total line', strpos($csv['content_type'], 'text/csv') === 0 && (bool) preg_match('#\nTotal,,' . $all . ',#', $csv['body']));
+$pdf = http('GET', "$base/Clearance_and_Forms/Report.php?from=2000-01-01&to=" . date('Y-m-d') . "&export=pdf", null, $jar)['body'];
+check('report prints as PDF', strncmp($pdf, '%PDF', 4) === 0);
+check('report is in the sidebar', bmis_nav_find('Clearance_and_Forms/Report.php')['item'] !== null);
+
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
 check('Secretary lands on the Dashboard', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");
