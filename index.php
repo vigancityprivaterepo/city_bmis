@@ -14,7 +14,7 @@ if (isset($_SESSION['id'])) {
 <link rel="shortcut icon" href="Icon/indang logo.png">
 <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
-<link rel="stylesheet" href="assets/css/bmis-theme.css">
+<link rel="stylesheet" href="assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . "/assets/css/bmis-theme.css"); ?>">
 <style>
 	.login-page { min-height: 100vh; display: flex; }
 	.login-brand {

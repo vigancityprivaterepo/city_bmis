@@ -359,7 +359,7 @@ $res_trabaho="";
     <title>Edit resident</title>
     <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="../assets/css/bmis-theme.css" rel="stylesheet">
+    <link href="../assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . "/../assets/css/bmis-theme.css"); ?>" rel="stylesheet">
     <script src="../assets/vendor/jquery/jquery-3.3.1.min.js"></script>
 </head>
 <body>              

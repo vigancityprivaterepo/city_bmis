@@ -6,6 +6,13 @@ require_once __DIR__ . '/nav.php';
 
 if (!function_exists('bmis_render_shell')) {
 
+	// Last-modified time of a project file, used as ?v= so browsers fetch
+	// stylesheets again after they change instead of using a stale cache.
+	function bmis_asset_version($path) {
+		$file = dirname(__DIR__) . '/' . $path;
+		return is_file($file) ? filemtime($file) : 0;
+	}
+
 	function bmis_e($s) {
 		return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 	}
@@ -74,7 +81,7 @@ if (!function_exists('bmis_render_shell')) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>' . bmis_e($title !== '' ? $title . ' · BMIS' : 'BMIS') . '</title>
 <link rel="stylesheet" href="' . bmis_e($base) . 'assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
-<link rel="stylesheet" href="' . bmis_e($base) . 'assets/css/bmis-shell.css">
+<link rel="stylesheet" href="' . bmis_e($base) . 'assets/css/bmis-shell.css?v=' . bmis_asset_version('assets/css/bmis-shell.css') . '">
 ' . $page['head'] . '
 </head>
 <body class="bmis-shell">

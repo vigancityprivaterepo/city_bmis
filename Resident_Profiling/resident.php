@@ -330,7 +330,7 @@ res_fName, res_mName,res_lName,suffix_ID, gender_ID, res_Bday, marital_ID,religi
 
     <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="../assets/css/bmis-theme.css" rel="stylesheet">
+    <link href="../assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . "/../assets/css/bmis-theme.css"); ?>" rel="stylesheet">
     <script src="../assets/vendor/jquery/jquery-3.3.1.min.js"></script>
       </head>
   <body>

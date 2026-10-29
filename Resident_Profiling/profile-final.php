@@ -170,7 +170,7 @@ death_Date) VALUES('$did','$death_id','$cause','$ddate') ");
 <title>Resident profile</title>
 <link href="../assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
-<link href="../assets/css/bmis-theme.css" rel="stylesheet">
+<link href="../assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . "/../assets/css/bmis-theme.css"); ?>" rel="stylesheet">
 <script src="../assets/vendor/jquery/jquery-1.11.1.min.js"></script>
 <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <!------ Include the above in your HEAD tag ---------->

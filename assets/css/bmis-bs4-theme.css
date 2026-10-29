@@ -11,38 +11,38 @@ html {
 a { color: #0f8a57; }
 a:hover { color: #0b6a43; }
 
-/* Buttons */
+/* Buttons (!important: the module stylesheet forces its own colors with !important) */
 .btn { font-weight: 600; border-radius: .5rem; }
 .btn-primary,
 .btn-info,
 .btn-success {
 	color: #fff !important;
-	background-color: #14aa6c;
-	border-color: #14aa6c;
+	background-color: #14aa6c !important;
+	border-color: #14aa6c !important;
 }
 .btn-primary:hover, .btn-primary:focus,
 .btn-info:hover, .btn-info:focus,
 .btn-success:hover, .btn-success:focus {
-	background-color: #0f8a57;
-	border-color: #0f8a57;
+	background-color: #0f8a57 !important;
+	border-color: #0f8a57 !important;
 }
 .btn-primary:not(:disabled):not(.disabled):active,
 .btn-info:not(:disabled):not(.disabled):active,
 .btn-success:not(:disabled):not(.disabled):active {
-	background-color: #0b6a43;
-	border-color: #0b6a43;
+	background-color: #0b6a43 !important;
+	border-color: #0b6a43 !important;
 }
-.btn-primary:focus, .btn-info:focus, .btn-success:focus { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3); }
+.btn-primary:focus, .btn-info:focus, .btn-success:focus { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3) !important; }
 .btn-secondary,
 .btn-default,
 .btn-outline-primary {
 	color: #0f8a57 !important;
-	background-color: #fff;
-	border-color: #bfe0d0;
+	background-color: #fff !important;
+	border-color: #bfe0d0 !important;
 }
 .btn-secondary:hover, .btn-default:hover, .btn-outline-primary:hover {
-	background-color: #e3f5ec;
-	border-color: #14aa6c;
+	background-color: #e3f5ec !important;
+	border-color: #14aa6c !important;
 }
 
 /* Cards */
