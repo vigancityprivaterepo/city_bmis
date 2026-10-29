@@ -124,6 +124,58 @@ if (!function_exists('bmis_render_shell')) {
 		if (ev.key === "Escape" && body.classList.contains("bmis-menu-open")) setOpen(false);
 	});
 })();
+
+// Wide screens with a mouse: pointing at a module slides its submodules open as a
+// preview; they slide shut again when the mouse leaves. The current module stays open.
+(function () {
+	var hoverable = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 901px)");
+	var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+	function slide(section, open) {
+		var items = section.querySelector(".bmis-nav-items");
+		if (section.bmisAnim) section.bmisAnim.cancel();
+		section.bmisClosing = !open;
+		if (reduceMotion.matches || !items.animate) {
+			section.open = open;
+			section.bmisClosing = false;
+			return;
+		}
+		section.open = true;
+		var height = items.scrollHeight + "px";
+		var frames = [{ height: "0px", opacity: 0 }, { height: height, opacity: 1 }];
+		var anim = items.animate(open ? frames : frames.slice().reverse(), { duration: 220, easing: "cubic-bezier(.2, .7, .3, 1)" });
+		section.bmisAnim = anim;
+		anim.onfinish = function () {
+			section.bmisAnim = null;
+			if (!open) section.open = false;
+			section.bmisClosing = false;
+		};
+	}
+
+	document.querySelectorAll("#bmis-sidebar details.bmis-nav-section").forEach(function (section) {
+		var timer;
+		section.addEventListener("mouseenter", function () {
+			if (!hoverable.matches) return;
+			clearTimeout(timer);
+			// A short pause so sweeping the mouse past the menu does not open everything.
+			timer = setTimeout(function () {
+				if (!section.open || section.bmisClosing) {
+					section.dataset.preview = "1";
+					slide(section, true);
+				}
+			}, 120);
+		});
+		section.addEventListener("mouseleave", function () {
+			clearTimeout(timer);
+			if (section.dataset.preview !== "1") return;
+			timer = setTimeout(function () {
+				if (section.contains(document.activeElement)) return;
+				delete section.dataset.preview;
+				slide(section, false);
+			}, 250);
+		});
+	});
+})();
 </script>
 </body>
 </html>';

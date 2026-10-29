@@ -98,6 +98,7 @@ check('logo shown when given', strpos($html, 'src="data:image/png;base64,AAAA"')
 $html = bmis_render_shell(['body' => '<b>x</b>', 'title' => 'A & B'] + $page);
 check('title is escaped', strpos($html, 'A &amp; B') !== false);
 check('shell stylesheet link carries a version so browsers refetch it after changes', (bool) preg_match('#href="/BMIS-master/assets/css/bmis-shell\.css\?v=\d+"#', $html));
+check('pointing at a module previews its submodules (mouse only, respects reduced motion)', strpos($html, 'addEventListener("mouseenter"') !== false && strpos($html, '(hover: hover) and (pointer: fine)') !== false && strpos($html, 'prefers-reduced-motion: reduce') !== false);
 check('<html> carries the shell class', strpos($html, '<html lang="en" class="bmis-html">') !== false);
 $css = file_get_contents(BMIS_ROOT . '/assets/css/bmis-shell.css');
 // Old pages (e.g. Peace & Order) use !important on body/html background, body font and "aside a" colors.

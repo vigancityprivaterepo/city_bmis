@@ -71,8 +71,7 @@ body.bmis-shell {
 	pointer-events: none;
 }
 #bmis-sidebar details.bmis-nav-section[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
-#bmis-sidebar .bmis-nav-items { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px; }
-#bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 6px 10px 6px 38px; border-radius: 8px; }
+#bmis-sidebar .bmis-nav-items { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px; overflow: hidden; }#bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 6px 10px 6px 38px; border-radius: 8px; }
 #bmis-sidebar .bmis-nav-item:hover { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-item.is-active { background: #14aa6c; color: #fff; font-weight: 600; }
 #bmis-sidebar .bmis-nav-group {
