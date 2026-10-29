@@ -1,6 +1,7 @@
 <?php
 // Clearance report: how many of each clearance or form were released in a period,
-// and the amount they represent, by type (with purposes) or by month.
+// and the amount they represent, by type (with purposes), by month, or as an OR listing
+// (each receipt with its payor, for City Treasury reporting).
 // Export as CSV or print as PDF for reporting and compliance.
 require_once __DIR__ . '/../layout/app.php';
 app_require_module('clearance');
@@ -16,7 +17,8 @@ if ($to < $from) {
     [$from, $to] = [$to, $from];
 }
 $type = (int) ($_GET['type'] ?? 0);
-$group = ($_GET['group'] ?? '') === 'month' ? 'month' : 'type';
+$group = in_array($_GET['group'] ?? '', ['month', 'or'], true) ? $_GET['group'] : 'type';
+$withOr = !empty($_GET['withor']);
 $export = $_GET['export'] ?? '';
 
 $types = all_rows($db, 'SELECT clearance_id, clearance_form FROM finance_clearance_list ORDER BY clearance_form');
@@ -30,15 +32,19 @@ if ($typeName === '') {
     $type = 0;
 }
 
-// Every release in the period. The amount is the purpose's current price
-// (the release log does not store the price paid at the time).
-$releases = all_rows($db, "SELECT r.release_ID, r.res_ID, r.release_Date, l.clearance_id, l.clearance_form, s.purpose, s.price
+// Every release in the period. The amount is what was recorded as paid; releases
+// logged before amounts were kept use their purpose's current price.
+$withOrFlag = $withOr ? 1 : 0;
+$releases = all_rows($db, "SELECT r.release_ID, r.res_ID, r.release_Date, r.or_number, r.ctc_number, r.amount_paid,
+                                  l.clearance_id, l.clearance_form, s.purpose, s.price, rd.res_fName, rd.res_mName, rd.res_lName
                            FROM form_release r
                            LEFT JOIN finance_clearance_list l ON l.clearance_id = r.form_ID
                            LEFT JOIN finance_clearance_set s ON s.purpose_id = r.purpose_ID
+                           LEFT JOIN resident_detail rd ON rd.res_ID = r.res_ID
                            WHERE r.release_Date >= ? AND r.release_Date < DATE_ADD(?, INTERVAL 1 DAY)
                              AND (? = 0 OR r.form_ID = ?)
-                           ORDER BY r.release_Date", 'ssii', $from, $to, $type, $type);
+                             AND (? = 0 OR (r.or_number IS NOT NULL AND r.or_number <> ''))
+                           ORDER BY r.release_Date, r.or_number", 'ssiii', $from, $to, $type, $type, $withOrFlag);
 
 $unknownType = 'Unknown type (older releases)';
 $total = ['count' => 0, 'amount' => 0.0, 'unpriced' => 0];
@@ -48,7 +54,7 @@ $residents = [];
 foreach ($releases as $r) {
     $name = $r['clearance_form'] ?? $unknownType;
     $purpose = $r['purpose'] ?? 'No purpose recorded';
-    $amount = $r['price'] !== null ? (float) $r['price'] : 0.0;
+    $amount = $r['amount_paid'] !== null ? (float) $r['amount_paid'] : ($r['price'] !== null ? (float) $r['price'] : 0.0);
     $month = substr($r['release_Date'], 0, 7);
 
     $byType[$name] = $byType[$name] ?? ['count' => 0, 'amount' => 0.0, 'purposes' => []];
@@ -65,7 +71,7 @@ foreach ($releases as $r) {
 
     $total['count']++;
     $total['amount'] += $amount;
-    if ($r['price'] === null) {
+    if ($r['amount_paid'] === null && $r['price'] === null) {
         $total['unpriced']++;
     }
     if ($r['res_ID']) {
@@ -95,6 +101,16 @@ foreach ($byType as $name => $t) {
 }
 $monthLabel = function ($ym) { return date('F Y', strtotime($ym . '-01')); };
 
+function release_payor($r) {
+    $name = trim(preg_replace('/\s+/', ' ', ($r['res_fName'] ?? '') . ' ' . ($r['res_mName'] ?? '') . ' ' . ($r['res_lName'] ?? '')));
+    return $name !== '' ? $name : 'No resident recorded';
+}
+
+function release_amount($r) {
+    return $r['amount_paid'] !== null ? (float) $r['amount_paid'] : (float) ($r['price'] ?? 0);
+}
+$orCount = count(array_filter($releases, function ($r) { return (string) $r['or_number'] !== ''; }));
+
 // ---- CSV export ----
 if ($export === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
@@ -103,7 +119,15 @@ if ($export === 'csv') {
     fwrite($out, "\xEF\xBB\xBF"); // Excel reads UTF-8 (₱, ñ) correctly with a BOM
     fputcsv($out, ['Clearance report', $periodLabel, $typeName ?: 'All clearances and forms']);
     fputcsv($out, []);
-    if ($group === 'month') {
+    if ($group === 'or') {
+        fputcsv($out, ['Date', 'OR no.', 'CTC no.', 'Payor', 'Clearance / form', 'Purpose', 'Amount (PHP)']);
+        foreach ($releases as $r) {
+            fputcsv($out, [substr($r['release_Date'], 0, 10), $r['or_number'], $r['ctc_number'], release_payor($r), $r['clearance_form'] ?? $unknownType,
+                $r['purpose'], number_format(release_amount($r), 2, '.', '')]);
+        }
+        fputcsv($out, ['Total', '', '', '', '', $total['count'] . ' receipts', number_format($total['amount'], 2, '.', '')]);
+        exit;
+    } elseif ($group === 'month') {
         fputcsv($out, ['Month', 'Released', 'Amount (PHP)']);
         foreach ($byMonth as $ym => $m) {
             fputcsv($out, [$monthLabel($ym), $m['count'], number_format($m['amount'], 2, '.', '')]);
@@ -131,9 +155,17 @@ if ($export === 'pdf') {
 
     $html = '<div style="text-align:center; line-height:1.35; color:#000000;">Republic of the Philippines<br>Province of ' . $h($tc($place['province_Name'])) . '<br>'
         . $h(stripos($city, 'City') === 0 ? $city : 'Municipality of ' . $city) . '<br><b>BARANGAY ' . $h(strtoupper($place['brgy_Name'])) . '</b><br><br>'
-        . '<span style="font-size:13pt;"><b>REPORT OF CLEARANCES AND FORMS RELEASED</b></span><br>' . $h($periodLabel) . ($typeName ? ' · ' . $h($typeName) : '') . '</div><br>';
+        . '<span style="font-size:13pt;"><b>' . ($group === 'or' ? 'LIST OF OFFICIAL RECEIPTS ISSUED' : 'REPORT OF CLEARANCES AND FORMS RELEASED') . '</b></span><br>'
+        . ($group === 'or' ? 'Barangay clearances, certifications and permits<br>' : '') . $h($periodLabel) . ($typeName ? ' · ' . $h($typeName) : '') . '</div><br>';
     $html .= '<table border="0.4" cellpadding="4" style="color:#000000;"><tr style="background-color:#e3f5ec; font-weight:bold;">';
-    if ($group === 'month') {
+    if ($group === 'or') {
+        $html .= '<th width="12%">OR no.</th><th width="12%">Date</th><th width="28%">Payor</th><th width="34%">Nature of collection</th><th width="14%" align="right">Amount</th></tr>';
+        foreach ($releases as $r) {
+            $nature = ($r['clearance_form'] ?? $unknownType) . ($r['purpose'] !== null ? ' – ' . $r['purpose'] : '');
+            $html .= '<tr><td width="12%">' . $h($r['or_number'] ?: '—') . '</td><td width="12%">' . $h(date('m/d/Y', strtotime($r['release_Date']))) . '</td><td width="28%">' . $h(release_payor($r))
+                . '</td><td width="34%">' . $h($nature) . '</td><td width="14%" align="right">' . number_format(release_amount($r), 2) . '</td></tr>';
+        }
+    } elseif ($group === 'month') {
         $html .= '<th width="50%">Month</th><th width="20%" align="right">Released</th><th width="30%" align="right">Amount</th></tr>';
         foreach ($byMonth as $ym => $m) {
             $html .= '<tr><td width="50%">' . $h($monthLabel($ym)) . '</td><td width="20%" align="right">' . $m['count'] . '</td><td width="30%" align="right">' . number_format($m['amount'], 2) . '</td></tr>';
@@ -152,12 +184,25 @@ if ($export === 'pdf') {
         }
     }
     if (!$releases) {
-        $html .= '<tr><td colspan="4" align="center">No clearances or forms were released in this period.</td></tr>';
+        $html .= '<tr><td colspan="' . ($group === 'or' ? 5 : 4) . '" align="center">No clearances or forms were released in this period.</td></tr>';
     }
-    $html .= '<tr style="font-weight:bold;"><td width="' . ($group === 'month' ? 50 : 70) . '%" align="right">TOTAL</td><td width="' . ($group === 'month' ? 20 : 12) . '%" align="right">' . $total['count'] . '</td><td width="' . ($group === 'month' ? 30 : 18) . '%" align="right">' . number_format($total['amount'], 2) . '</td></tr></table>';
-    $html .= '<p style="font-size:8pt; color:#444444;">Residents served: ' . count($residents) . '. Amounts use each purpose\'s current price' . ($total['unpriced'] ? '; ' . $total['unpriced'] . ' releases had no purpose and no amount' : '') . '. Generated ' . date('M j, Y g:i A') . '.</p><br><br>';
-    $html .= '<table cellpadding="2" style="color:#000000;"><tr><td width="50%">Prepared by:<br><br><br><b>' . $h($secretary['Fullname'] ?? '') . '</b><br>Barangay Secretary</td>'
-        . '<td width="50%">Noted by:<br><br><br><b>' . $h($captain['Fullname'] ?? '') . '</b><br>Punong Barangay</td></tr></table>';
+    if ($group === 'or') {
+        $html .= '<tr style="font-weight:bold;"><td width="86%" align="right">TOTAL (' . $total['count'] . ' ' . ($total['count'] === 1 ? 'receipt' : 'receipts') . ')</td><td width="14%" align="right">' . number_format($total['amount'], 2) . '</td></tr></table>';
+    } else {
+        $html .= '<tr style="font-weight:bold;"><td width="' . ($group === 'month' ? 50 : 70) . '%" align="right">TOTAL</td><td width="' . ($group === 'month' ? 20 : 12) . '%" align="right">' . $total['count'] . '</td><td width="' . ($group === 'month' ? 30 : 18) . '%" align="right">' . number_format($total['amount'], 2) . '</td></tr></table>';
+    }
+    $notes = $group === 'or'
+        ? ($total['count'] - $orCount > 0 ? ($total['count'] - $orCount) . ' releases have no OR number (logged before OR numbers were kept). ' : '')
+        : 'Residents served: ' . count($residents) . '. ';
+    $html .= '<p style="font-size:8pt; color:#444444;">' . $notes . 'Releases logged before amounts were kept use their purpose\'s current price' . ($total['unpriced'] ? '; ' . $total['unpriced'] . ' had no purpose and no amount' : '') . '. Generated ' . date('M j, Y g:i A') . '.</p><br><br>';
+    if ($group === 'or') {
+        $treasurer = one_row($db, "SELECT Fullname FROM accounts WHERE Position = 'Barangay Treasurer' LIMIT 1");
+        $html .= '<table cellpadding="2" style="color:#000000;"><tr><td width="50%">Prepared by:<br><br><br><b>' . $h($secretary['Fullname'] ?? '') . '</b><br>Barangay Secretary</td>'
+            . '<td width="50%">Certified correct:<br><br><br><b>' . $h($treasurer['Fullname'] ?? '') . '</b><br>Barangay Treasurer</td></tr></table>';
+    } else {
+        $html .= '<table cellpadding="2" style="color:#000000;"><tr><td width="50%">Prepared by:<br><br><br><b>' . $h($secretary['Fullname'] ?? '') . '</b><br>Barangay Secretary</td>'
+            . '<td width="50%">Noted by:<br><br><br><b>' . $h($captain['Fullname'] ?? '') . '</b><br>Punong Barangay</td></tr></table>';
+    }
 
     require_once __DIR__ . '/../Health_and_Sanitation/tcpdf/tcpdf.php';
     $pdf = new TCPDF('P', 'mm', 'A4', true, 'UTF-8', false);
@@ -175,8 +220,8 @@ if ($export === 'pdf') {
 }
 
 // ---- Page ----
-$query = function ($changes) use ($from, $to, $type, $group) {
-    $q = array_merge(['from' => $from, 'to' => $to, 'type' => $type ?: null, 'group' => $group === 'month' ? 'month' : null], $changes);
+$query = function ($changes) use ($from, $to, $type, $group, $withOr) {
+    $q = array_merge(['from' => $from, 'to' => $to, 'type' => $type ?: null, 'group' => $group === 'type' ? null : $group, 'withor' => $withOr ? 1 : null], $changes);
     return 'Report.php?' . http_build_query(array_filter($q, function ($v) { return $v !== null && $v !== ''; }));
 };
 $presets = [
@@ -220,7 +265,12 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
                     <select class="form-select" id="group" name="group">
                         <option value="">By clearance type</option>
                         <option value="month"<?php echo $group === 'month' ? ' selected' : ''; ?>>By month</option>
+                        <option value="or"<?php echo $group === 'or' ? ' selected' : ''; ?>>OR listing (each receipt)</option>
                     </select>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="withor" name="withor" value="1"<?php echo $withOr ? ' checked' : ''; ?>>
+                    <label class="form-check-label" for="withor">Only with an OR number</label>
                 </div>
                 <button class="btn btn-primary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Show</button>
                 <div class="ms-auto d-flex gap-2">
@@ -261,10 +311,29 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
     <div class="card shadow-sm">
         <div class="card-header d-flex flex-wrap justify-content-between gap-2">
             <span><?php echo $typeName ? e($typeName) : 'All clearances and forms'; ?> · <?php echo e($periodLabel); ?></span>
-            <span class="fw-normal text-secondary"><?php echo $group === 'month' ? 'By month' : 'By clearance type'; ?></span>
+            <span class="fw-normal text-secondary"><?php echo ['month' => 'By month', 'or' => 'OR listing', 'type' => 'By clearance type'][$group]; ?></span>
         </div>
 <?php if (!$releases) { ?>
         <div class="card-body text-secondary">No clearances or forms were released in this period.</div>
+<?php } elseif ($group === 'or') { ?>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Date</th><th>OR no.</th><th>Payor</th><th>Clearance / form</th><th>CTC no.</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+<?php foreach ($releases as $r) { ?>
+                    <tr>
+                        <td class="text-nowrap"><?php echo e(date('M j, Y g:i A', strtotime($r['release_Date']))); ?></td>
+                        <td class="fw-semibold text-nowrap"><?php echo (string) $r['or_number'] !== '' ? e($r['or_number']) : '<span class="text-secondary fw-normal">&mdash;</span>'; ?></td>
+                        <td><?php echo e(release_payor($r)); ?></td>
+                        <td><?php echo e($r['clearance_form'] ?? $unknownType); ?><?php echo $r['purpose'] !== null ? '<div class="small text-secondary">' . e($r['purpose']) . '</div>' : ''; ?></td>
+                        <td class="text-nowrap"><?php echo (string) $r['ctc_number'] !== '' ? e($r['ctc_number']) : '<span class="text-secondary">&mdash;</span>'; ?></td>
+                        <td class="text-end text-nowrap"><?php echo peso(release_amount($r)); ?></td>
+                    </tr>
+<?php } ?>
+                </tbody>
+                <tfoot><tr class="fw-bold"><td colspan="5" class="text-end">Total · <?php echo number_format($total['count']); ?> <?php echo $total['count'] === 1 ? 'receipt' : 'receipts'; ?></td><td class="text-end text-nowrap"><?php echo peso($total['amount']); ?></td></tr></tfoot>
+            </table>
+        </div>
 <?php } elseif ($group === 'month') { ?>
         <div class="table-responsive">
             <table class="table align-middle mb-0">
@@ -314,6 +383,6 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
         </div>
 <?php } ?>
     </div>
-    <p class="small text-secondary mt-2 mb-0">Amounts use each purpose's current price in Finance → Clearance types &amp; amounts<?php echo $total['unpriced'] ? '; ' . number_format($total['unpriced']) . ' releases in this period have no purpose and are counted without an amount' : ''; ?>.<?php echo isset($byType[$unknownType]) ? ' "Unknown type" covers older releases whose clearance type was not recorded or was deleted.' : ''; ?></p>
+    <p class="small text-secondary mt-2 mb-0"><?php echo $total['count'] - $orCount > 0 ? number_format($total['count'] - $orCount) . ' releases in this period have no OR number (logged before OR numbers were kept). ' : ''; ?>Amounts are what was recorded as paid; releases logged before that use their purpose's current price in Finance → Clearance types &amp; amounts<?php echo $total['unpriced'] ? '; ' . number_format($total['unpriced']) . ' releases in this period have no purpose and are counted without an amount' : ''; ?>.<?php echo isset($byType[$unknownType]) ? ' "Unknown type" covers older releases whose clearance type was not recorded or was deleted.' : ''; ?></p>
 </body>
 </html>

@@ -26,6 +26,9 @@
         <div class="qwe">
           <div class="input-container">
             <form action="../Clearances/WorkingPermit.php" method="POST" enctype="multipart/form-data">
+              <!-- Receipt numbers from the Issue clearance page, kept for the release log. -->
+              <input type="hidden" name="orNo" value="<?php echo htmlspecialchars($_GET['or'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+              <input type="hidden" name="ctcNo" value="<?php echo htmlspecialchars($_GET['crc'] ?? $_GET['ctc'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                               <div class = "perBox">
                                   <div class="titele center borderNow">
                                     Picture
