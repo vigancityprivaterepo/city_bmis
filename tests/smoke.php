@@ -43,6 +43,8 @@ endstream/s', $pdf, $m)) {
 
 function cleanup() {
 	global $db;
+	mysqli_query($db, "DELETE FROM annual_project WHERE program LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM youth_investment WHERE programs LIKE 'ZZTEST%' OR issues = 'ZZTEST'");
 	mysqli_query($db, "DELETE r FROM inventory_drugs_release r JOIN inventory_drugs d ON d.drug_ID = r.drug_ID WHERE d.drug_Name = 'ZZTEST'");
 	mysqli_query($db, "DELETE FROM inventory_drugs WHERE drug_Name = 'ZZTEST'");
 	mysqli_query($db, "DELETE FROM resident_vaccinated WHERE vac_Name LIKE 'ZZTEST%'");
@@ -103,20 +105,37 @@ form_case('Resident Profiling: add resident without photo', 'Resident_Profiling/
 	'res_occupation' => 'Barangay Official', 'res_purokno' => 'Purok 1', 'res_address' => 'Permanent',
 ], "SELECT COUNT(*) FROM resident_detail WHERE res_fName = 'ZZTEST'");
 
-form_case('Special Projects: annual investment program', 'Special_Projects/insert_annual.php', [
-	'new' => 1, 'year' => date('Y'), 'aip' => 1, 'program' => 'ZZTEST', 'department' => 'Test',
-	'start' => date('Y-m-d'), 'end' => date('Y-m-d'), 'amount' => 1000, 'submit' => 'SUBMIT',
-	'source' => 'Barangay Development Fund', 'status' => 'On-Going', 'e_output' => 'Test output',
-], "SELECT COUNT(*) FROM annual_project WHERE program = 'ZZTEST'");
-
-form_case('Special Projects: youth investment', 'Special_Projects/insert_youth.php', [
-	'new' => 1, 'year' => date('Y'), 'issues' => 'ZZTEST', 'programs' => 'Test', 'result' => 'Test',
-	'amount' => 500, 'start' => date('Y-m-d'), 'end' => date('Y-m-d'), 'submit' => 'Submit', 'status' => 'On-Going',
-], "SELECT COUNT(*) FROM youth_investment WHERE issues = 'ZZTEST'");
-
-form_case('Special Projects: procurement plan', 'Special_Projects/insert_procurement.php', [
-	'new' => 1, 'item' => 'ZZTEST', 'description' => 'Test', 'unit' => 'pc', 'ucost' => '5', 'quantity' => '2', 'total' => '10',
-], "SELECT COUNT(*) FROM annual_procurement WHERE item = 'ZZTEST'");
+echo "Special Projects\n";
+$page = http('GET', "$base/Special_Projects/Projects.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$ptok = $m[1] ?? '';
+check('projects page loads', $page['code'] === 200 && $ptok !== '', "HTTP {$page['code']}");
+$sp = function ($path, $fields) use ($base, $jar, $ptok) {
+	return http('POST', "$base/Special_Projects/$path", $fields + ['token' => $ptok, 'id' => '0', 'action' => 'save'], $jar);
+};
+$proj = ['year' => date('Y'), 'aip' => '1', 'program' => 'ZZTEST', 'department' => 'Test', 'e_output' => 'Test output', 'fund' => 'bdf',
+	'start' => date('Y-m-d'), 'end' => date('Y-m-d', strtotime('+1 month')), 'amount' => '1,000', 'status' => 'On-Going'];
+$sp('Projects.php', $proj);
+$pid = count_rows("SELECT project_id FROM annual_project WHERE program = 'ZZTEST' AND source = 'Barangay Development Fund' AND amount = 1000");
+check('project added under its fund', $pid > 0);
+$sp('Projects.php', ['program' => 'ZZTEST bad dates', 'end' => date('Y-m-d', strtotime('-1 day'))] + $proj);
+check('completion before start is refused', count_rows("SELECT COUNT(*) FROM annual_project WHERE program = 'ZZTEST bad dates'") === 0);
+$sp('Projects.php', ['id' => (string) $pid, 'fund' => 'sk', 'status' => 'Completed', 'amount' => '2500'] + $proj);
+check('project edited (fund, status, cost)', count_rows("SELECT COUNT(*) FROM annual_project WHERE project_id = $pid AND source = 'Sangguniang Kabataan Fund' AND status = 'Completed' AND amount = 2500") === 1);
+$list = http('GET', "$base/Special_Projects/Projects.php?y=" . date('Y') . '&f=sk', null, $jar)['body'];
+check('fund filter shows the project', strpos($list, 'ZZTEST') !== false);
+$list = http('GET', "$base/Special_Projects/Projects.php?y=" . date('Y') . '&f=bdf', null, $jar)['body'];
+check('other funds do not', strpos($list, '>ZZTEST<') === false);
+http('POST', "$base/Special_Projects/Projects.php", ['token' => $ptok, 'action' => 'delete', 'id' => (string) $pid], $jar);
+check('project deleted', count_rows("SELECT COUNT(*) FROM annual_project WHERE project_id = $pid") === 0);
+$sp('Youth.php', ['year' => date('Y'), 'issues' => 'ZZTEST', 'programs' => 'ZZTEST program', 'result' => 'Test', 'start' => date('Y-m-d'), 'end' => date('Y-m-d'), 'amount' => '500', 'status' => 'On-Going']);
+$yid = count_rows("SELECT youth_id FROM youth_investment WHERE programs = 'ZZTEST program' AND source = 'Youth Investment Plan'");
+check('youth program added against the Youth Investment Plan fund', $yid > 0);
+http('POST', "$base/Special_Projects/Youth.php", ['token' => $ptok, 'action' => 'delete', 'id' => (string) $yid], $jar);
+check('youth program deleted', count_rows("SELECT COUNT(*) FROM youth_investment WHERE youth_id = $yid") === 0);
+$sp('Procurement.php', ['item' => 'ZZTEST', 'description' => 'Test', 'unit' => 'pc', 'ucost' => '12.50', 'quantity' => '4']);
+check('procurement item added with total = unit cost x quantity', count_rows("SELECT COUNT(*) FROM annual_procurement WHERE item = 'ZZTEST' AND total = 50.00") === 1);
+check('old fund page redirects to Projects', strpos(http('GET', "$base/Special_Projects/viewbdf.php", null, $jar)['redirect'], 'Projects.php') !== false);
 
 echo "Health & Sanitation\n";
 $page = http('GET', "$base/Health_and_Sanitation/Medicines.php", null, $jar);
@@ -349,9 +368,10 @@ foreach ($pdfPages as $label => $path) {
 }
 if (extension_loaded('gd')) {
 	// The print page uses the total that the list page stores in the session.
-	http('GET', "$base/Special_Projects/view.php", null, $jar);
-	$r = http('POST', "$base/Special_Projects/view_tblprint.php", array('print' => 'All'), $jar);
-	check('Special Projects print (TCPDF + GD) is a PDF', strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 120));
+	foreach (array('projects&y=2018', 'projects&y=2018&f=bdf', 'youth&y=2018', 'procurement') as $q) {
+		$r = http('GET', "$base/Special_Projects/print.php?list=$q", null, $jar);
+		check("Special Projects printout ($q) is a PDF", strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 120));
+	}
 } else {
 	echo "  SKIP  Special Projects / blotter PDFs need the PHP GD extension\n";
 }

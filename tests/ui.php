@@ -126,7 +126,7 @@ echo "Old per-module menus removed\n";
 $oldMenus = [
 	'Clearance_and_Forms/index.php' => '<nav style="background: #14aa6c">',
 	'Communication/index.php' => '>SMS LOG</a>',
-	'Special_Projects/view.php' => 'class="navbar"',
+	'Special_Projects/Projects.php' => 'class="navbar"',
 	'Barangay_Officials/chart.php' => 'id="lia"',
 	'Health_and_Sanitation/Records.php' => '<div class="nav">',
 ];
