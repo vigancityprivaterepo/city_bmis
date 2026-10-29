@@ -313,6 +313,68 @@ $pdf = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') 
 check('printed report is a PDF', strncmp($pdf, '%PDF', 4) === 0);
 mysqli_query($db, "DELETE FROM form_release WHERE or_number = '$or'");
 
+echo "Logos (JPG, JPEG, PNG)\n";
+if (function_exists('imagecreatetruecolor')) {
+	// Keep the real logos and put them back afterwards.
+	$saved = [];
+	$res = mysqli_query($db, "SELECT logo_Name, logo_img FROM ref_logo WHERE logo_Name IN ('Barangay Logo', 'Municipal Logo')");
+	while ($row = mysqli_fetch_assoc($res)) {
+		$saved[$row['logo_Name']] = $row['logo_img'];
+	}
+	$makeImage = function ($type, $w, $h) {
+		$im = imagecreatetruecolor($w, $h);
+		imagefill($im, 0, 0, imagecolorallocate($im, 15, 122, 76));
+		$path = tempnam(sys_get_temp_dir(), 'logo') . ($type === 'png' ? '.png' : '.jpg');
+		$type === 'png' ? imagepng($im, $path) : imagejpeg($im, $path);
+		return $path;
+	};
+	$logoPage = http('GET', "$base/Clearance_and_Forms/inputLogo.php", null, $jar)['body'];
+	preg_match('/name="token" value="([0-9a-f]+)"/', $logoPage, $m);
+	$ltok = $m[1] ?? '';
+	check('logo page accepts JPG, JPEG and PNG files', strpos($logoPage, 'accept=".jpg,.jpeg,.png,image/jpeg,image/png"') !== false);
+	$upload = function ($name, $path, $mime) use ($base, $jar, $ltok) {
+		return http('POST', "$base/Clearance_and_Forms/inputLogo.php", ['token' => $ltok, 'logo_type' => $name, 'logo' => new CURLFile($path, $mime, basename($path))], $jar);
+	};
+	$stored = function ($name) use ($db) {
+		$r = mysqli_fetch_row(mysqli_query($db, "SELECT logo_img FROM ref_logo WHERE logo_Name = '$name'"));
+		return $r ? getimagesizefromstring((string) $r[0]) : false;
+	};
+	$png = $makeImage('png', 200, 200);
+	$upload('Barangay Logo', $png, 'image/png');
+	$info = $stored('Barangay Logo');
+	check('PNG logo is saved as PNG', $info && $info['mime'] === 'image/png' && $info[0] === 200);
+	$jpg = $makeImage('jpg', 160, 120);
+	$upload('Municipal Logo', $jpg, 'image/jpeg');
+	$info = $stored('Municipal Logo');
+	check('JPEG logo is saved as JPEG', $info && $info['mime'] === 'image/jpeg' && $info[0] === 160);
+	$big = $makeImage('png', 1500, 1200);
+	$upload('Barangay Logo', $big, 'image/png');
+	$info = $stored('Barangay Logo');
+	check('a large logo is scaled down to fit 600 x 600 and stays PNG', $info && $info['mime'] === 'image/png' && $info[0] === 600 && $info[1] === 480);
+	$fake = tempnam(sys_get_temp_dir(), 'logo') . '.png';
+	file_put_contents($fake, 'not really an image');
+	$upload('Barangay Logo', $fake, 'image/png');
+	$info = $stored('Barangay Logo');
+	check('a file that is not a real JPG/PNG is refused (logo unchanged)', $info && $info[0] === 600);
+	$page = http('GET', "$base/Clearance_and_Forms/inputLogo.php", null, $jar)['body'];
+	check('logos are shown with their real type', strpos($page, 'src="data:image/png;base64,') !== false && strpos($page, 'src="data:image/jpeg;base64,') !== false);
+	$print = http('GET', "$base/Clearance_and_Forms/logs.php?startd=" . date('Y-m-d') . '&endd=' . date('Y-m-d'), null, $jar)['body'];
+	check('printouts label each logo with its real type', strpos($print, 'data:image/png;base64,') !== false && strpos($print, 'data:image/jpeg;base64,') !== false);
+	check('old logo pages lead to the Logos page', strpos(http('GET', "$base/Report/changelogo.php?id=1", null, $jar)['redirect'], 'Clearance_and_Forms/inputLogo.php') !== false);
+	$put = $db->prepare('UPDATE ref_logo SET logo_img = ? WHERE logo_Name = ?');
+	foreach ($saved as $name => $bytes) {
+		$put->bind_param('ss', $bytes, $name);
+		$put->execute();
+	}
+	foreach ([$png, $jpg, $big, $fake] as $f) {
+		@unlink($f);
+	}
+	$restored = mysqli_fetch_row(mysqli_query($db, "SELECT MD5(logo_img) FROM ref_logo WHERE logo_Name = 'Barangay Logo'"))[0];
+	check('the real logos are restored after the test', $restored === md5((string) ($saved['Barangay Logo'] ?? '')));
+} else {
+	echo "  SKIP  logo tests need the GD extension\n";
+}
+
 echo "Records-office design\n";
 $acc = http('GET', "$base/account.php", null, $jar)['body'];
 check('accounts list does not show password hashes', strpos($acc, '$2y$') === false && strpos($acc, '<th> Password </th>') === false);

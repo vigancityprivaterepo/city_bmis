@@ -34,6 +34,21 @@ if (!defined('BMIS_ROOT')) {
 		return $types[$info[2] ?? 0] ?? 'png';
 	}
 
+	// 'image/jpeg' or 'image/png' when the bytes really are a JPEG or PNG image, else null.
+	// Checks the file's contents, not its name or the browser-reported type.
+	function bmis_logo_mime($bytes) {
+		$info = $bytes ? @getimagesizefromstring($bytes) : false;
+		$types = [IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_PNG => 'image/png'];
+		return $types[$info[2] ?? 0] ?? null;
+	}
+
+	// data: URL for showing stored image bytes (a logo) in an <img>, with its real type.
+	function bmis_image_data_uri($bytes) {
+		$info = $bytes ? @getimagesizefromstring($bytes) : false;
+		$mime = $info['mime'] ?? 'image/png';
+		return 'data:' . $mime . ';base64,' . base64_encode((string) $bytes);
+	}
+
 	// Contents of an uploaded file, or '' when nothing valid was uploaded.
 	// PHP 8 throws on file_get_contents('') when an optional upload is left empty.
 	function bmis_upload_contents($field) {

@@ -1121,7 +1121,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID";
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="105" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="105" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -1133,7 +1133,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID";
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="90" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="90" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -1239,7 +1239,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'M
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -1251,7 +1251,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'M
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -1350,7 +1350,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'F
       $content .= ' <br>
 <br>
                        <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -1362,7 +1362,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'F
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -1476,7 +1476,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -1488,7 +1488,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -1603,7 +1603,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -1615,7 +1615,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -1731,7 +1731,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -1743,7 +1743,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -1859,7 +1859,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -1871,7 +1871,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -1988,7 +1988,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -2000,7 +2000,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -2105,7 +2105,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
       $content .= ' <br>
 <br>
                        <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -2117,7 +2117,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -2221,7 +2221,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
       $content .=' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -2233,7 +2233,7 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -2320,7 +2320,7 @@ LEFT JOIN ref_gender rg ON resident_detail.gender_ID = rg.gender_ID";
       $content .= ' <br>
 <br>
                        <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -2332,7 +2332,7 @@ LEFT JOIN ref_gender rg ON resident_detail.gender_ID = rg.gender_ID";
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>
@@ -2414,7 +2414,7 @@ INNER JOIN resident_detail ON resident_pregnant.res_ID= resident_detail.res_ID";
       $content .= ' <br>
 <br>
                         <center> 
-                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
+                                   <table><tr> &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;<td width="20%"> <img src="'.bmis_image_data_uri($roww['logo_img']).'" height="80" width="100" class="img-circle img-responsive"/>  </td>
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
@@ -2426,7 +2426,7 @@ INNER JOIN resident_detail ON resident_pregnant.res_ID= resident_detail.res_ID";
                        
                         
                         
-                       <td width="20%"> <img src="data:image/jpeg;base64,'.base64_encode($roww2['logo_img'] ).'" height="80" width="100" class="img-circle img-responsive "/>  
+                       <td width="20%"> <img src="'.bmis_image_data_uri($roww2['logo_img']).'" height="80" width="100" class="img-circle img-responsive "/>  
                                        </td> 
 
                     </tr></table> </center>

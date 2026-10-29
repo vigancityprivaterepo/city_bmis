@@ -121,12 +121,12 @@ $resultnc = mysqli_query($db, $ncsql);
 
       <div class="logo-holder">
         <?php
-          echo '<img src="data:image/jpeg;base64,'.base64_encode( $resultlogo['logo_img'] ).'"/>';
+          echo '<img src="'.bmis_image_data_uri($resultlogo['logo_img']).'"/>';
         ?>
       </div>
       <div class="logo-holder1">
         <?php
-          echo '<img src="data:image/jpeg;base64,'.base64_encode( $resultlogo1['logo_img'] ).'"/>';
+          echo '<img src="'.bmis_image_data_uri($resultlogo1['logo_img']).'"/>';
         ?>
       </div>
 
