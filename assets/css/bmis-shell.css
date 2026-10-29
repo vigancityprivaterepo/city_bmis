@@ -156,16 +156,74 @@ html.bmis-html body.bmis-shell { background-color: #f3f7f5 !important; }
 #bmis-topbar { background-color: #fff !important; color: #16241e !important; }
 #bmis-footer { background-color: #fff !important; color: #5b7a6c !important; }
 
-/* Narrow screens: sidebar on top */
+/* Hamburger menu: hidden on wide screens */
+.bmis-menu-toggle,
+#bmis-sidebar .bmis-menu-close {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border-radius: 8px;
+	cursor: pointer;
+	font-size: 22px;
+	line-height: 1;
+}
+.bmis-menu-toggle { border: 1px solid #bfe0d0 !important; background: #fff !important; color: #0f8a57 !important; }
+.bmis-menu-toggle:hover { background: #e3f5ec !important; }
+#bmis-sidebar .bmis-menu-close {
+	position: absolute;
+	top: 14px;
+	right: 10px;
+	border: 0 !important;
+	background: transparent !important;
+	color: #e6f4ed !important;
+	font-size: 18px;
+}
+.bmis-menu-toggle:focus-visible,
+#bmis-sidebar .bmis-menu-close:focus-visible { outline: 2px solid #7fd1ab; outline-offset: 2px; }
+.bmis-backdrop { position: fixed; inset: 0; background: rgba(8, 30, 22, .45); z-index: 1040; }
+.bmis-backdrop[hidden] { display: none; }
+
+/* Narrow screens: sidebar becomes a slide-in menu */
 @media (max-width: 900px) {
-	body.bmis-shell { flex-direction: column; }
-	#bmis-sidebar { position: static; width: 100%; flex-basis: auto; min-height: 0; max-height: none; }
-	#bmis-topbar { flex-wrap: wrap; padding: 10px 16px; }
+	#bmis-sidebar {
+		position: fixed;
+		top: 0;
+		left: 0;
+		bottom: 0;
+		width: 280px;
+		max-width: 85vw;
+		height: 100vh;
+		height: 100dvh;
+		min-height: 0;
+		max-height: none;
+		overflow-y: auto;
+		z-index: 1045;
+		transform: translateX(-100%);
+		visibility: hidden;
+		transition: transform .2s ease, visibility .2s;
+		box-shadow: 4px 0 24px rgba(0, 0, 0, .25);
+	}
+	body.bmis-menu-open #bmis-sidebar { transform: none; visibility: visible; }
+	body.bmis-menu-open { overflow: hidden; }
+	.bmis-menu-toggle,
+	#bmis-sidebar .bmis-menu-close { display: inline-flex; }
+	#bmis-topbar { padding: 10px 16px; gap: 10px; }
+	#bmis-breadcrumb { flex: 1; min-width: 0; flex-wrap: wrap; }
 	#bmis-content { padding: 16px; }
+}
+@media (max-width: 600px) {
+	#bmis-topbar .bmis-user-role,
+	#bmis-topbar .bmis-user-name { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+	#bmis-sidebar { transition: none; }
 }
 
 @media print {
-	#bmis-sidebar, #bmis-topbar, #bmis-footer, #bmis-content > .bmis-page-title { display: none; }
+	#bmis-sidebar, #bmis-topbar, #bmis-footer, #bmis-content > .bmis-page-title, .bmis-backdrop { display: none !important; }
 	body.bmis-shell { display: block; background: #fff; }
 	#bmis-content { padding: 0; }
 }

@@ -86,11 +86,14 @@ if (!function_exists('bmis_render_shell')) {
 </head>
 <body class="bmis-shell">
 <aside id="bmis-sidebar" aria-label="Main menu">
+<button type="button" class="bmis-menu-close" aria-label="Close menu"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
 <a class="bmis-brand" href="' . bmis_e($base) . 'home.php">' . $logo . '<span>BMIS</span></a>
 <nav class="bmis-nav">' . $nav . '</nav>
 </aside>
+<div class="bmis-backdrop" hidden></div>
 <div class="bmis-frame">
 <header id="bmis-topbar">
+<button type="button" class="bmis-menu-toggle" aria-label="Open menu" aria-controls="bmis-sidebar" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
 <nav id="bmis-breadcrumb" aria-label="Breadcrumb">' . $crumbs . '</nav>
 <div class="bmis-user"><span class="bmis-user-name">' . bmis_e($session['fullname'] ?? '') . '</span>'
 			. '<span class="bmis-user-role">' . bmis_e($session['position'] ?? '') . '</span>'
@@ -102,6 +105,26 @@ if (!function_exists('bmis_render_shell')) {
 </main>
 <footer id="bmis-footer">Copyright © 2026 - All Rights Reserved | Management Information System Vigan</footer>
 </div>
+<script>
+// Narrow screens: the sidebar slides in from the hamburger button.
+(function () {
+	var body = document.body;
+	var toggle = document.querySelector(".bmis-menu-toggle");
+	var backdrop = document.querySelector(".bmis-backdrop");
+	function setOpen(open) {
+		body.classList.toggle("bmis-menu-open", open);
+		backdrop.hidden = !open;
+		toggle.setAttribute("aria-expanded", open ? "true" : "false");
+		if (open) document.querySelector("#bmis-sidebar .bmis-menu-close").focus(); else toggle.focus();
+	}
+	toggle.addEventListener("click", function () { setOpen(true); });
+	document.querySelector(".bmis-menu-close").addEventListener("click", function () { setOpen(false); });
+	backdrop.addEventListener("click", function () { setOpen(false); });
+	document.addEventListener("keydown", function (ev) {
+		if (ev.key === "Escape" && body.classList.contains("bmis-menu-open")) setOpen(false);
+	});
+})();
+</script>
 </body>
 </html>';
 	}

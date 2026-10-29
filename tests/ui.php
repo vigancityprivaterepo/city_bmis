@@ -23,6 +23,7 @@ foreach (['Finance/Collection.php', 'Health_and_Sanitation/view.php', 'Peace_and
 	$ext = external_assets($r['body']);
 	check("$p loads no external CSS/JS", !$ext, implode(' ', array_slice($ext, 0, 3)));
 }
+check('shell has a hamburger button that controls the sidebar', (bool) preg_match('#<button[^>]*class="bmis-menu-toggle"[^>]*aria-controls="bmis-sidebar"[^>]*aria-expanded="false"#', $r['body']) && strpos($r['body'], 'class="bmis-menu-close"') !== false);
 
 echo "Responses left untouched\n";
 $r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", ['function' => 'getViolation'], $jar, ['X-Requested-With' => 'XMLHttpRequest']);
