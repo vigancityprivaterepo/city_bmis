@@ -14,8 +14,8 @@ body.bmis-shell {
 
 /* Sidebar */
 #bmis-sidebar {
-	flex: 0 0 248px;
-	width: 248px;
+	flex: 0 0 264px;
+	width: 264px;
 	min-height: 100vh;
 	position: sticky;
 	top: 0;
@@ -26,7 +26,7 @@ body.bmis-shell {
 	color: #bfe3d3;
 	padding: 16px 12px 24px;
 	box-sizing: border-box;
-	font-size: 14px;
+	font-size: 15px;
 	line-height: 1.4;
 }
 #bmis-sidebar * { box-sizing: border-box; }
@@ -46,17 +46,19 @@ body.bmis-shell {
 #bmis-sidebar .bmis-brand-name { font-family: Georgia, "Times New Roman", Times, serif; font-weight: 700; font-size: 20px; line-height: 1.1; letter-spacing: .02em; }
 #bmis-sidebar .bmis-brand-sub { font-size: 12px; color: #bfe3d3; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; }
 #bmis-sidebar .bmis-brand-dot { width: 32px; height: 32px; border-radius: 50%; background: #0f7a4c; display: inline-block; }
-#bmis-sidebar .bmis-nav { display: flex; flex-direction: column; gap: 2px; }
+/* Rows sized for quick, sure clicks at the counter: 42px modules, 36px submodules. */
+#bmis-sidebar .bmis-nav { display: flex; flex-direction: column; gap: 4px; }
 #bmis-sidebar .bmis-nav-module {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	color: #e6f4ed;
 	font-weight: 600;
-	padding: 8px 10px;
+	padding: 10px 12px;
+	min-height: 42px;
 	border-radius: 4px;
 }
-#bmis-sidebar .bmis-nav-module .bi { font-size: 16px; width: 18px; text-align: center; color: #7fd1ab; }
+#bmis-sidebar .bmis-nav-module .bi { font-size: 17px; width: 20px; text-align: center; color: #7fd1ab; }
 #bmis-sidebar .bmis-nav-module:hover { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-module.is-active { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-module[aria-current="page"] { background: #0f7a4c; }
@@ -74,14 +76,15 @@ body.bmis-shell {
 	pointer-events: none;
 }
 #bmis-sidebar details.bmis-nav-section[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
-#bmis-sidebar .bmis-nav-items { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px; overflow: hidden; }#bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 6px 10px 6px 38px; border-radius: 4px; }
+#bmis-sidebar .bmis-nav-items { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 10px; overflow: hidden; }
+#bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 8px 12px 8px 44px; min-height: 36px; display: flex; align-items: center; border-radius: 4px; font-size: 14.5px; }
 #bmis-sidebar .bmis-nav-item:hover { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-item.is-active { background: #0f7a4c; color: #fff; font-weight: 600; }
 #bmis-sidebar .bmis-nav-group {
 	font-size: 12px;
 	font-style: italic;
 	color: #9cc9b4;
-	padding: 8px 10px 2px 38px;
+	padding: 10px 12px 2px 44px;
 }
 #bmis-sidebar a:focus-visible,
 #bmis-topbar a:focus-visible,
@@ -223,6 +226,8 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 		box-shadow: 4px 0 24px rgba(0, 0, 0, .25);
 	}
 	body.bmis-menu-open #bmis-sidebar { transform: none; visibility: visible; }
+	#bmis-sidebar .bmis-nav-module { min-height: 44px; }
+	#bmis-sidebar .bmis-nav-item { min-height: 44px; }
 	body.bmis-menu-open { overflow: hidden; }
 	.bmis-menu-toggle,
 	#bmis-sidebar .bmis-menu-close { display: inline-flex; }
