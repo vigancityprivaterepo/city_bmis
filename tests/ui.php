@@ -190,6 +190,12 @@ check('submit keeps name labuleh', (bool) preg_match('#<(button|input)[^>]*name=
 check('step bar shows the 4 steps', preg_match_all('#class="step[ "]#', $issue) === 4);
 check('preselected resident clear: green result box', (bool) preg_match('#class="alert alert-success[^"]*"[^>]*>[^<]*(<[^>]+>[^<]*)*Resident is clear!#', $issue));
 check('resident search still posts searchbtn', strpos($issue, 'name="searchbtn"') !== false);
+check('clear resident: form choice opens in a popup', strpos($issue, 'id="issueModal"') !== false && strpos($issue, 'issueModal.show()') !== false);
+$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL LIMIT 1");
+if ($blockedRid > 0) {
+	$blocked = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$blockedRid", null, $jar)['body'];
+	check('unsettled case: red popup lists the open case', strpos($blocked, 'blockedModal.show()') !== false && strpos($blocked, 'Peace_and_Order/update_incident.php?edit=') !== false);
+}
 $logs = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar)['body'];
 check('logs page uses Bootstrap 5 and keeps FROM/TO/SEARCH/PRINT', strpos($logs, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false
 	&& strpos($logs, 'name="from"') !== false && strpos($logs, 'name="to"') !== false && strpos($logs, 'name="search"') !== false && strpos($logs, 'name="print"') !== false);
