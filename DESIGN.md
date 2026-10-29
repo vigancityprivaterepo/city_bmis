@@ -62,3 +62,8 @@ only as stamp marks.
 
 Hover and focus states only, plus the sidebar's hover preview of submodules (it
 answers the pointer, it never loops). Respect reduced-motion settings.
+
+## Exceptions chosen by the owner
+
+- The Dashboard keeps its coloured resident panels and the population pie chart
+  (2026-10-29). Leave them as they are when restyling other pages.
