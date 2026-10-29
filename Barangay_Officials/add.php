@@ -24,8 +24,8 @@ body {
       text-align: center;
       color: WHITE;
       font-weight: bold;
-      background: #14aa6c;
-      border: #14aa6c solid 1px;
+      background: #0f7a4c;
+      border: #0f7a4c solid 1px;
       font-family: calibri; 
 }
 
@@ -55,11 +55,11 @@ input[type=password]{
 input[type=text]:focus {
   cursor:pointer;
   background-color: white;
-  border-color:#14aa6c;
+  border-color:#0f7a4c;
   border-style: solid;
 }
 input[type=submit]:hover {
-  background-color: #14aa6c;
+  background-color: #0f7a4c;
   border: none;
   color: white;
   -webkit-transition:background 0.5s ease-in-out;
@@ -81,7 +81,7 @@ input[type=submit] {
 input[type=password]:focus {
   cursor:pointer;
   background-color: white;
-  border-color:#14aa6c;
+  border-color:#0f7a4c;
   border-style: solid;
 
 }

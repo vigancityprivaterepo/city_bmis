@@ -19,7 +19,8 @@ if (!function_exists('bmis_render_shell')) {
 
 	/**
 	 * $page keys: title, body (HTML), head (extra <head> HTML), path (from project root),
-	 * session (array), base (URL path to project root ending in /), logo_src (?string).
+	 * session (array), base (URL path to project root ending in /), logo_src (?string),
+	 * office (optional ['brgy' => ..., 'place' => ...]: the barangay heading every page).
 	 */
 	function bmis_render_shell(array $page) {
 		$base = $page['base'];
@@ -73,6 +74,11 @@ if (!function_exists('bmis_render_shell')) {
 		$logo = $page['logo_src']
 			? '<img class="bmis-brand-logo" src="' . bmis_e($page['logo_src']) . '" alt="">'
 			: '<span class="bmis-brand-dot" aria-hidden="true"></span>';
+		// The barangay heads every page, like the header of its printed forms.
+		$office = $page['office'] ?? null;
+		$brgy = $office && $office['brgy'] !== '' ? 'Barangay ' . $office['brgy'] : '';
+		$brandSub = $brgy !== '' ? '<span class="bmis-brand-sub">' . bmis_e($brgy) . '</span>' : '';
+		$officeLine = $brgy !== '' ? '<p class="bmis-office">' . bmis_e($brgy . ($office['place'] !== '' ? ' · ' . $office['place'] : '')) . '</p>' : '';
 
 		return '<!DOCTYPE html>
 <html lang="en" class="bmis-html">
@@ -87,7 +93,7 @@ if (!function_exists('bmis_render_shell')) {
 <body class="bmis-shell">
 <aside id="bmis-sidebar" aria-label="Main menu">
 <button type="button" class="bmis-menu-close" aria-label="Close menu"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-<a class="bmis-brand" href="' . bmis_e($base) . 'home.php">' . $logo . '<span>BMIS</span></a>
+<a class="bmis-brand" href="' . bmis_e($base) . 'home.php">' . $logo . '<span class="bmis-brand-text"><span class="bmis-brand-name">BMIS</span>' . $brandSub . '</span></a>
 <nav class="bmis-nav">' . $nav . '</nav>
 </aside>
 <div class="bmis-backdrop" hidden></div>
@@ -100,7 +106,7 @@ if (!function_exists('bmis_render_shell')) {
 			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountLogout.php"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout</a></div>
 </header>
 <main id="bmis-content">
-<h1 class="bmis-page-title">' . bmis_e($title) . '</h1>
+<header class="bmis-page-head">' . $officeLine . '<h1 class="bmis-page-title">' . bmis_e($title) . '</h1></header>
 ' . $page['body'] . '
 </main>
 <footer id="bmis-footer">Copyright © 2026 - All Rights Reserved | Management Information System Vigan</footer>

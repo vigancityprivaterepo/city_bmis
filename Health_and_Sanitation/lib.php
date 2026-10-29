@@ -105,7 +105,7 @@ function health_give_modal($self, $drugs, $residents, $reopen, $error) {
                         <select class="form-select" id="g_drug" name="drug" required>
                             <option value="">Choose a medicine</option>
 <?php foreach ($drugs as $d) { ?>
-                            <option value="<?php echo (int) $d['drug_ID']; ?>"><?php echo e($d['drug_Name'] . ' — ' . $d['drug_Qnty'] . ' in stock' . ($d['drug_Expiration_Date'] && $d['drug_Expiration_Date'] < date('Y-m-d') ? ' (expired)' : '')); ?></option>
+                            <option value="<?php echo (int) $d['drug_ID']; ?>"><?php echo e($d['drug_Name'] . ': ' . $d['drug_Qnty'] . ' in stock' . ($d['drug_Expiration_Date'] && $d['drug_Expiration_Date'] < date('Y-m-d') ? ' (expired)' : '')); ?></option>
 <?php } ?>
                         </select>
                     </div>

@@ -119,7 +119,7 @@ function picker_value($r) {
 }
 
 function show_date($d) {
-    return $d ? e(date('M j, Y', strtotime($d))) : '<span class="text-secondary">&mdash;</span>';
+    return $d ? e(date('M j, Y', strtotime($d))) : '<span class="text-secondary">&ndash;</span>';
 }
 ?>
 <!DOCTYPE html>

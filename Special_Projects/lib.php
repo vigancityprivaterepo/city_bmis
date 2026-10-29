@@ -50,7 +50,7 @@ function fund_tile($label, $allotted, $planned, $href = null, $active = false) {
 }
 
 function show_date($d) {
-    return $d && $d !== '0000-00-00' ? e(date('M j, Y', strtotime($d))) : '<span class="text-secondary">&mdash;</span>';
+    return $d && $d !== '0000-00-00' ? e(date('M j, Y', strtotime($d))) : '<span class="text-secondary">&ndash;</span>';
 }
 
 function valid_date($s) {

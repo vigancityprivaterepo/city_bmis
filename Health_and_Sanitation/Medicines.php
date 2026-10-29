@@ -141,7 +141,7 @@ $low = count(array_filter($allDrugs, function ($d) { return (int) $d['drug_Qnty'
 <?php } ?>
                         </td>
                         <td class="text-nowrap">
-                            <?php echo $exp ? e(date('M j, Y', strtotime($exp))) : '<span class="text-secondary">&mdash;</span>'; ?>
+                            <?php echo $exp ? e(date('M j, Y', strtotime($exp))) : '<span class="text-secondary">&ndash;</span>'; ?>
 <?php if ($isExpired) { ?>
                             <span class="badge text-bg-danger ms-1">Expired</span>
 <?php } elseif ($isSoon) { ?>

@@ -1,126 +1,216 @@
-/* BMIS green theme (option C) on top of Bootstrap 5.3. Used by redesigned pages
-   and the login page. Load after assets/vendor/bootstrap/css/bootstrap.min.css. */
+/* BMIS theme on top of Bootstrap 5.3: the "official records office" direction in
+   DESIGN.md. Screens read like the barangay's printed forms: paper, ink-green rules,
+   serif titles, ledger tables, stamp-style statuses. Used by redesigned pages and
+   the login page. Load after assets/vendor/bootstrap/css/bootstrap.min.css. */
 
 :root,
 [data-bs-theme="light"] {
-	--bs-primary: #14aa6c;
-	--bs-primary-rgb: 20, 170, 108;
-	--bs-success: #14aa6c;
-	--bs-success-rgb: 20, 170, 108;
-	--bs-link-color: #0f8a57;
-	--bs-link-color-rgb: 15, 138, 87;
+	/* Action green #0f7a4c carries text (white on it is 5.4:1, AA); the original
+	   #14aa6c (3.0:1 with white) is kept for marks without text. */
+	--bmis-ink: #0e3b2c;
+	--bmis-action: #0f7a4c;
+	--bmis-action-hover: #0b6a43;
+	--bmis-signal: #14aa6c;
+	--bmis-paper: #f7f6f1;
+	--bmis-rule: #d9d6cb;
+	--bmis-muted: #4f6359;
+	--bmis-serif: Georgia, "Times New Roman", Times, serif;
+
+	--bs-primary: #0f7a4c;
+	--bs-primary-rgb: 15, 122, 76;
+	--bs-success: #0f7a4c;
+	--bs-success-rgb: 15, 122, 76;
+	--bs-link-color: #0f7a4c;
+	--bs-link-color-rgb: 15, 122, 76;
 	--bs-link-hover-color: #0b6a43;
 	--bs-link-hover-color-rgb: 11, 106, 67;
-	--bs-body-bg: #f3f7f5;
+	--bs-body-bg: #f7f6f1;
 	--bs-body-color: #16241e;
-	--bs-border-color: #dbe9e2;
-	--bs-secondary-color: #5b7a6c;
+	--bs-border-color: #d9d6cb;
+	--bs-secondary-color: #4f6359;
 	--bs-body-font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-	--bs-border-radius: .5rem;
-	--bs-focus-ring-color: rgba(20, 170, 108, .3);
+	/* Documents are square: small radius everywhere. */
+	--bs-border-radius: .25rem;
+	--bs-border-radius-sm: .2rem;
+	--bs-border-radius-lg: .375rem;
+	--bs-focus-ring-color: rgba(20, 170, 108, .35);
 }
 
+/* Titles are set like the printouts (serif); body text stays in the system face. */
+h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .modal-title, .card-header {
+	font-family: var(--bmis-serif);
+}
+.modal-title { color: var(--bmis-ink); }
+
+/* Ledger figures: amounts, OR/CTC numbers and counts line up in columns. */
+.table, .fs-3, .fs-4, .fs-5, .text-end { font-variant-numeric: tabular-nums; }
+
+/* Buttons */
 .btn-primary {
-	--bs-btn-bg: #14aa6c;
-	--bs-btn-border-color: #14aa6c;
-	--bs-btn-hover-bg: #0f8a57;
-	--bs-btn-hover-border-color: #0f8a57;
-	--bs-btn-active-bg: #0b6a43;
-	--bs-btn-active-border-color: #0b6a43;
-	--bs-btn-disabled-bg: #14aa6c;
-	--bs-btn-disabled-border-color: #14aa6c;
+	--bs-btn-bg: #0f7a4c;
+	--bs-btn-border-color: #0f7a4c;
+	--bs-btn-hover-bg: #0b6a43;
+	--bs-btn-hover-border-color: #0b6a43;
+	--bs-btn-active-bg: #095a38;
+	--bs-btn-active-border-color: #095a38;
+	--bs-btn-disabled-bg: #0f7a4c;
+	--bs-btn-disabled-border-color: #0f7a4c;
 	font-weight: 600;
 }
 .btn-outline-primary {
-	--bs-btn-color: #0f8a57;
-	--bs-btn-border-color: #bfe0d0;
-	--bs-btn-hover-bg: #e3f5ec;
+	--bs-btn-color: #0f7a4c;
+	--bs-btn-border-color: #9fc9b4;
+	--bs-btn-hover-bg: #eaf4ee;
 	--bs-btn-hover-color: #0b6a43;
-	--bs-btn-hover-border-color: #14aa6c;
-	--bs-btn-active-bg: #d2efe0;
+	--bs-btn-hover-border-color: #0f7a4c;
+	--bs-btn-active-bg: #dcede3;
 	--bs-btn-active-color: #0b6a43;
-	--bs-btn-active-border-color: #14aa6c;
+	--bs-btn-active-border-color: #0f7a4c;
 	font-weight: 600;
 	background: #fff;
 }
+.btn-outline-secondary { --bs-btn-color: #4f6359; --bs-btn-border-color: #bdb9ad; background: #fff; }
 
+/* Fields */
+.form-control, .form-select { border-color: #cfcbbf; background-color: #fff; }
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {
-	border-color: #14aa6c;
-	box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .25);
+	border-color: var(--bmis-signal);
+	box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3);
 }
-.form-check-input:checked { background-color: #14aa6c; border-color: #14aa6c; }
-.form-label { font-size: .85rem; font-weight: 600; color: #3d5a4d; margin-bottom: .25rem; }
-.required::after { content: " *"; color: #c0392b; }
+.form-control[readonly] { background-color: var(--bmis-paper); }
+.form-check-input:checked { background-color: #0f7a4c; border-color: #0f7a4c; }
+.form-label { font-size: .85rem; font-weight: 600; color: #34473e; margin-bottom: .25rem; }
+.required::after { content: " *"; color: #a3322a; }
+.form-text { color: var(--bmis-muted); }
 
-.card { border-color: #dbe9e2; }
-.card-header { background: #fff; border-bottom-color: #e3eee8; font-weight: 700; }
-.section-title {
-	font-size: .75rem;
+/* Sheets: white documents lying flat on the paper. No shadow; popups keep theirs
+   because they really sit above the page. */
+.card { border-color: var(--bmis-rule); }
+.card.shadow-sm, .card.shadow { box-shadow: none !important; }
+.card-header {
+	background: #fff;
+	border-bottom: 1px solid var(--bmis-rule);
 	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: .06em;
-	color: #0f8a57;
-	margin-bottom: .75rem;
+	color: var(--bmis-ink);
 }
-
-.table { --bs-table-hover-bg: #f2fbf6; }
-.table > thead th {
-	font-size: .78rem;
-	text-transform: uppercase;
-	letter-spacing: .04em;
-	color: #5b7a6c;
-	font-weight: 600;
-	border-bottom-color: #dbe9e2;
-	background: #fafcfb;
+/* Only the header's title is serif; filters, buttons and notes inside it are not. */
+.card-header :is(form, label, input, select, button, .btn, .form-text, .small, small, .fw-normal, .badge, p, a) {
+	font-family: var(--bs-body-font-family);
 }
+.section-title {
+	font-family: var(--bmis-serif);
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--bmis-ink);
+	margin-bottom: .6rem;
+}
+.text-secondary { color: var(--bmis-muted) !important; }
 
+/* Ledger tables: ink rule under the heads, thin ruling between rows, totals under
+   a double rule. */
+.table {
+	--bs-table-hover-bg: #f4f8f5;
+	--bs-table-border-color: #e6e3da;
+}
+.table > thead th,
+.table > thead td {
+	font-size: .82rem;
+	color: var(--bmis-ink);
+	font-weight: 700;
+	background: #fff;
+	border-bottom: 2px solid var(--bmis-ink);
+	text-transform: none;
+	letter-spacing: 0;
+}
+.table > tfoot td,
+.table > tfoot th {
+	border-top: 3px double var(--bmis-ink);
+	border-bottom: 0;
+	background: #fff;
+}
+.table-light { --bs-table-bg: #f3f1ea; }
+
+/* Status stamps: outlined, square-cornered, in caps, like a rubber stamp on a form.
+   Counters (rounded-pill) stay plain. */
+.badge:not(.rounded-pill) {
+	background: transparent !important;
+	border: 1.5px solid currentColor;
+	border-radius: 2px;
+	text-transform: uppercase;
+	letter-spacing: .05em;
+	font-size: .68rem;
+	font-weight: 700;
+	padding: .28em .5em;
+}
+.badge.text-bg-success:not(.rounded-pill) { color: #0f7a4c !important; }
+.badge.text-bg-danger:not(.rounded-pill) { color: #a3322a !important; }
+.badge.text-bg-warning:not(.rounded-pill) { color: #8a5a00 !important; }
+.badge.text-bg-primary:not(.rounded-pill),
+.badge.text-bg-light:not(.rounded-pill),
+.badge.text-bg-secondary:not(.rounded-pill) { color: var(--bmis-muted) !important; border-color: #bdb9ad; }
+.badge.rounded-pill.text-bg-light { background: #f3f1ea !important; color: #34473e !important; border: 1px solid var(--bmis-rule); }
+
+/* Quick-pick filters (report periods): square tabs, not pills. */
 .chip {
 	display: inline-flex;
 	align-items: center;
-	border: 1px solid #cfe3d9;
+	border: 1px solid #cfcbbf;
 	background: #fff;
-	color: #3d5a4d;
-	border-radius: 999px;
-	padding: .25rem .8rem;
+	color: #34473e;
+	border-radius: .25rem;
+	padding: .25rem .75rem;
 	font-size: .85rem;
 	cursor: pointer;
 	user-select: none;
 }
-.chip:hover { border-color: #14aa6c; }
+.chip:hover { border-color: #0f7a4c; color: #0b6a43; }
 .chip.active,
-.btn-check:checked + .chip { background: #e3f5ec; border-color: #14aa6c; color: #0b6a43; font-weight: 600; }
+.btn-check:checked + .chip { background: #eaf4ee; border-color: #0f7a4c; color: #0b6a43; font-weight: 600; }
+.chip:focus-visible { outline: 2px solid var(--bmis-signal); outline-offset: 2px; }
 
-.alert-success { --bs-alert-bg: #e3f5ec; --bs-alert-color: #0f6a44; --bs-alert-border-color: #b6e3cc; }
-.alert-danger { --bs-alert-bg: #fff1ee; --bs-alert-color: #9b2c1d; --bs-alert-border-color: #f4c9bf; }
+.alert { border-radius: .25rem; }
+.alert-success { --bs-alert-bg: #eaf4ee; --bs-alert-color: #0b5a38; --bs-alert-border-color: #b9d9c6; }
+.alert-danger { --bs-alert-bg: #fbefec; --bs-alert-color: #8a2a23; --bs-alert-border-color: #ebc3bb; }
+.alert-warning { --bs-alert-bg: #fbf5e6; --bs-alert-color: #6b4600; --bs-alert-border-color: #e9d6a6; }
+
+.progress { background-color: #e6e3da; border-radius: 2px; }
+.progress-bar.bg-success { background-color: var(--bmis-signal) !important; }
+
+.nav-tabs { --bs-nav-tabs-border-color: var(--bmis-rule); --bs-nav-tabs-link-active-border-color: var(--bmis-rule) var(--bmis-rule) #fff; }
+.nav-tabs .nav-link { color: #34473e; }
+.nav-tabs .nav-link.active { font-weight: 700; color: var(--bmis-ink); }
 
 /* Step bar used by the clearance flow */
 .steps { display: flex; gap: .5rem; flex-wrap: wrap; }
 .steps .step {
 	flex: 1 1 140px;
 	padding: .5rem .75rem;
-	border-radius: .5rem;
+	border-radius: .25rem;
 	background: #fff;
-	border: 1px solid #dbe9e2;
-	color: #5b7a6c;
+	border: 1px solid var(--bmis-rule);
+	color: var(--bmis-muted);
 	font-weight: 600;
 	font-size: .9rem;
 }
-.steps .step.done { border-color: #14aa6c; color: #0f8a57; }
-.steps .step.current { background: #14aa6c; border-color: #14aa6c; color: #fff; }
+.steps .step.done { border-color: #0f7a4c; color: #0f7a4c; }
+.steps .step.current { background: #0f7a4c; border-color: #0f7a4c; color: #fff; }
 
 /* Selectable cards (radio) */
 .choice-card {
 	display: block;
-	border: 1px solid #dbe9e2;
-	border-radius: .5rem;
+	border: 1px solid var(--bmis-rule);
+	border-radius: .25rem;
 	background: #fff;
 	padding: .75rem;
 	cursor: pointer;
 	height: 100%;
 }
-.choice-card:hover { border-color: #14aa6c; }
-.btn-check:checked + .choice-card { border: 2px solid #14aa6c; background: #f2fbf6; }
-.btn-check:focus-visible + .choice-card { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3); }
-.choice-card .choice-meta { display: block; color: #5b7a6c; font-size: .85rem; }
+.choice-card:hover { border-color: #0f7a4c; }
+.btn-check:checked + .choice-card { border: 2px solid #0f7a4c; background: #f4f8f5; }
+.btn-check:focus-visible + .choice-card { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .35); }
+.choice-card .choice-meta { display: block; color: var(--bmis-muted); font-size: .85rem; }
+
+.modal-content { border-radius: .375rem; border-color: var(--bmis-rule); }
+.modal-header { border-bottom: 3px double var(--bmis-rule); }

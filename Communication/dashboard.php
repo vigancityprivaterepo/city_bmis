@@ -49,8 +49,8 @@
                <h6>Category Option</h6></button></a></strong>
                </h2><br><br><br><br> -->
             <div class="address-bar">
-               <h1><font color="#14aa6c">Announcements</font></h1>
-               <h3><font color="#14aa6c">Let you see our important announcements</font></h3>
+               <h1><font color="#0f7a4c">Announcements</font></h1>
+               <h3><font color="#0f7a4c">Let you see our important announcements</font></h3>
             </div>
             <?php
                include("connection.php");

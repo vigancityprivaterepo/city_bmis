@@ -79,8 +79,8 @@ if (isset($_POST['search'])) {
               <td class="text-nowrap"><?php echo $e(date('M j, Y g:i A', strtotime($row['release_Date']))); ?></td>
               <td class="fw-semibold"><?php echo $name !== '' ? $e($name) : '<span class="text-secondary fw-normal">No resident</span>'; ?></td>
               <td><?php echo $e($row['clearance_form']); ?></td>
-              <td><?php echo $row['purpose'] !== null ? $e($row['purpose']) : '<span class="text-secondary">&mdash;</span>'; ?></td>
-              <td class="text-end text-nowrap"><?php echo $row['price'] !== null ? '₱' . $e(number_format($row['price'], 2)) : '<span class="text-secondary">&mdash;</span>'; ?></td>
+              <td><?php echo $row['purpose'] !== null ? $e($row['purpose']) : '<span class="text-secondary">&ndash;</span>'; ?></td>
+              <td class="text-end text-nowrap"><?php echo $row['price'] !== null ? '₱' . $e(number_format($row['price'], 2)) : '<span class="text-secondary">&ndash;</span>'; ?></td>
             </tr>
 <?php } ?>
           </tbody>

@@ -152,7 +152,7 @@ $total = array_sum(array_column($rows, 'amount'));
                  'start' => $r['start'] && $r['start'] !== '0000-00-00' ? $r['start'] : '', 'end' => $r['end'] && $r['end'] !== '0000-00-00' ? $r['end'] : '',
                  'e_output' => $r['e_output'], 'fund' => (string) $r['fund_key'], 'amount' => (string) $r['amount'], 'status' => strcasecmp($r['status'], 'Completed') === 0 ? 'Completed' : 'On-Going']; ?>
                     <tr>
-                        <td class="text-secondary"><?php echo (int) $r['aip'] ?: '&mdash;'; ?></td>
+                        <td class="text-secondary"><?php echo (int) $r['aip'] ?: '&ndash;'; ?></td>
                         <td>
                             <div class="fw-semibold"><?php echo e($r['program']); ?></div>
                             <div class="small text-secondary"><?php echo e($r['department']); ?> · <?php echo e($r['e_output']); ?></div>

@@ -196,7 +196,7 @@ if ($export === 'pdf') {
         . '<thead><tr ' . $th . '><td width="13%">OR no.</td><td width="12%">Date</td><td width="28%">Requestor</td><td width="33%">Clearance / form</td><td width="14%" align="right">Amount</td></tr></thead>';
     foreach ($releases as $r) {
         $nature = ($r['clearance_form'] ?? $unknownType) . ($r['purpose'] !== null ? ' – ' . $r['purpose'] : '');
-        $html .= '<tr nobr="true"><td width="13%">' . $h((string) $r['or_number'] !== '' ? $r['or_number'] : '—') . '</td><td width="12%">' . $h(date('m/d/Y', strtotime($r['release_Date'])))
+        $html .= '<tr nobr="true"><td width="13%">' . $h((string) $r['or_number'] !== '' ? $r['or_number'] : '–') . '</td><td width="12%">' . $h(date('m/d/Y', strtotime($r['release_Date'])))
             . '</td><td width="28%">' . $h(release_requestor($r)) . '</td><td width="33%">' . $h($nature) . '</td><td width="14%" align="right">' . number_format(release_amount($r), 2) . '</td></tr>';
     }
     $html .= '<tr style="font-weight:bold;"><td width="86%" align="right">TOTAL (' . $total['count'] . ' ' . ($total['count'] === 1 ? 'receipt' : 'receipts') . ')</td><td width="14%" align="right">' . number_format($total['amount'], 2) . '</td></tr></table>';
@@ -299,7 +299,7 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
         </div></div></div>
         <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
             <div class="text-secondary small">Most released</div>
-            <div class="fs-6 fw-bold text-truncate" title="<?php echo e($topType); ?>"><?php echo $topType !== '' ? e($topType) : '&mdash;'; ?></div>
+            <div class="fs-6 fw-bold text-truncate" title="<?php echo e($topType); ?>"><?php echo $topType !== '' ? e($topType) : '&ndash;'; ?></div>
 <?php if ($topType !== '') { ?>
             <div class="small text-secondary"><?php echo $byType[$topType]['count']; ?> released</div>
 <?php } ?>
@@ -352,7 +352,7 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
                         <td class="ps-4 text-secondary"><?php echo e($purpose); ?><?php echo $p['price'] !== null ? ' · ' . peso($p['price']) . ' each' : ''; ?></td>
                         <td></td>
                         <td class="text-end"><?php echo number_format($p['count']); ?></td>
-                        <td class="text-end text-nowrap"><?php echo $p['amount'] > 0 || $p['price'] !== null ? peso($p['amount']) : '<span class="text-secondary">&mdash;</span>'; ?></td>
+                        <td class="text-end text-nowrap"><?php echo $p['amount'] > 0 || $p['price'] !== null ? peso($p['amount']) : '<span class="text-secondary">&ndash;</span>'; ?></td>
                     </tr>
 <?php } ?>
                 </tbody>
@@ -378,10 +378,10 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
 <?php foreach ($releases as $r) { ?>
                     <tr>
                         <td class="text-nowrap"><?php echo e(date('M j, Y g:i A', strtotime($r['release_Date']))); ?></td>
-                        <td class="fw-semibold text-nowrap"><?php echo (string) $r['or_number'] !== '' ? e($r['or_number']) : '<span class="text-secondary fw-normal">&mdash;</span>'; ?></td>
+                        <td class="fw-semibold text-nowrap"><?php echo (string) $r['or_number'] !== '' ? e($r['or_number']) : '<span class="text-secondary fw-normal">&ndash;</span>'; ?></td>
                         <td><?php echo e(release_requestor($r)); ?></td>
                         <td><?php echo e($r['clearance_form'] ?? $unknownType); ?><?php echo $r['purpose'] !== null ? '<div class="small text-secondary">' . e($r['purpose']) . '</div>' : ''; ?></td>
-                        <td class="text-nowrap"><?php echo (string) $r['ctc_number'] !== '' ? e($r['ctc_number']) : '<span class="text-secondary">&mdash;</span>'; ?></td>
+                        <td class="text-nowrap"><?php echo (string) $r['ctc_number'] !== '' ? e($r['ctc_number']) : '<span class="text-secondary">&ndash;</span>'; ?></td>
                         <td class="text-end text-nowrap"><?php echo peso(release_amount($r)); ?></td>
                     </tr>
 <?php } ?>

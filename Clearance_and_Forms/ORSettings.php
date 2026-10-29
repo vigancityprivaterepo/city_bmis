@@ -94,7 +94,7 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
         <div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body d-flex flex-wrap gap-4">
             <div>
                 <div class="text-secondary small">Next <?php echo $k; ?> number</div>
-                <div class="fs-3 fw-bold" id="next<?php echo $k; ?>"><?php echo $sm['next'] !== null ? e($sm['next']) : '&mdash;'; ?></div>
+                <div class="fs-3 fw-bold" id="next<?php echo $k; ?>"><?php echo $sm['next'] !== null ? e($sm['next']) : '&ndash;'; ?></div>
             </div>
             <div>
                 <div class="text-secondary small"><?php echo $k; ?> forms left</div>
@@ -133,7 +133,7 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
                         <td class="fw-semibold text-nowrap"><?php echo e(or_format($b['first_no'], $b['digits']) . ' – ' . or_format($b['last_no'], $b['digits'])); ?>
                             <div class="small text-secondary fw-normal">Added <?php echo e(date('M j, Y', strtotime($b['created_at']))); ?><?php echo $b['created_by'] ? ' by ' . e($b['created_by']) : ''; ?></div></td>
                         <td><span class="badge <?php echo $status[1]; ?>"><?php echo $status[0]; ?></span></td>
-                        <td class="text-nowrap"><?php echo $left ? e(or_format($b['next_no'], $b['digits'])) : '<span class="text-secondary">&mdash;</span>'; ?></td>
+                        <td class="text-nowrap"><?php echo $left ? e(or_format($b['next_no'], $b['digits'])) : '<span class="text-secondary">&ndash;</span>'; ?></td>
                         <td class="text-end"><?php echo number_format($issued); ?></td>
                         <td class="text-end"><?php echo number_format($left); ?></td>
                         <td class="text-end text-nowrap">

@@ -4,6 +4,19 @@ session_start();
 if (isset($_SESSION['id'])) {
 	header('location:home.php');
 }
+
+// The sign-in page is the barangay's letterhead: its seal, name and place come from
+// Clearance & Forms > Barangay address and Logos.
+require_once __DIR__ . '/db.php';
+$office = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: ['brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => ''];
+$titleCase = function ($s) { return str_replace([' Of ', ' De ', ' Del '], [' of ', ' de ', ' del '], ucwords(strtolower(trim(str_replace('(Capital)', '', (string) $s))))); };
+$place = trim($titleCase($office['citymun_Name']) . ', ' . $titleCase($office['province_Name']), ', ');
+$sealRow = mysqli_fetch_assoc(mysqli_query($db, "SELECT logo_img FROM ref_logo WHERE logo_Name = 'Barangay Logo' LIMIT 1"));
+$seal = '';
+if ($sealRow && $sealRow['logo_img'] && ($info = @getimagesizefromstring($sealRow['logo_img']))) {
+	$seal = 'data:' . $info['mime'] . ';base64,' . base64_encode($sealRow['logo_img']);
+}
+$h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -26,32 +39,45 @@ if (isset($_SESSION['id'])) {
 		justify-content: center;
 		padding: 3rem;
 	}
-	.login-brand h1 { font-size: 3rem; font-weight: 800; letter-spacing: .06em; color: #fff; margin: 0; }
-	.login-brand p { color: #bfe3d3; max-width: 26rem; margin-top: .75rem; }
+	/* Letterhead: Republic line, barangay, place, double rule, then the system name. */
+	.login-brand .republic { color: #bfe3d3; margin: 0 0 .35rem; font-size: .95rem; }
+	.login-brand h1 { font-family: Georgia, "Times New Roman", Times, serif; font-size: 2.6rem; font-weight: 700; color: #fff; margin: 0; line-height: 1.15; }
+	.login-brand .place { color: #e6f4ed; font-size: 1.1rem; margin: .35rem 0 0; }
+	.login-brand .rule { border: 0; border-top: 3px double rgba(255, 255, 255, .45); opacity: 1; margin: 1.25rem 0; max-width: 28rem; }
+	.login-brand .system { color: #bfe3d3; max-width: 26rem; margin: 0; }
 	.login-form { flex: 1 1 55%; display: flex; align-items: center; justify-content: center; padding: 2rem; }
 	.login-card { width: 100%; max-width: 380px; }
-	.login-logo { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: #fff; border: 3px solid #14aa6c; }
+	.login-logo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: #fff; border: 3px double #0e3b2c; padding: 2px; }
 	@media (max-width: 800px) {
 		.login-page { flex-direction: column; }
 		.login-brand { padding: 2rem; flex-basis: auto; }
-		.login-brand h1 { font-size: 2rem; }
+		.login-brand h1 { font-size: 1.8rem; }
 	}
 </style>
 </head>
 <body>
 <div class="login-page">
 	<section class="login-brand">
+		<p class="republic">Republic of the Philippines</p>
+<?php if ($office['brgy_Name'] !== '') { ?>
+		<h1>Barangay <?php echo $h($office['brgy_Name']); ?></h1>
+		<p class="place"><?php echo $h($place); ?></p>
+<?php } else { ?>
 		<h1>BMIS</h1>
-		<p>Barangay Management Information System</p>
+<?php } ?>
+		<hr class="rule">
+		<p class="system">Barangay Management Information System</p>
 	</section>
 	<main class="login-form">
 		<div class="login-card">
 			<div class="text-center mb-4">
-				<img class="login-logo mb-3" src="Picture/banaba.png" alt="Barangay logo">
+<?php if ($seal !== '') { ?>
+				<img class="login-logo mb-3" src="<?php echo $seal; ?>" alt="Seal of Barangay <?php echo $h($office['brgy_Name']); ?>">
+<?php } ?>
 				<h2 class="h4 fw-bold mb-1">Sign in</h2>
 				<p class="text-secondary mb-0">Use your BMIS account.</p>
 			</div>
-			<form method="POST" class="card card-body shadow-sm">
+			<form method="POST" class="card card-body">
 				<div class="mb-3">
 					<label class="form-label" for="username">Username</label>
 					<input class="form-control" type="text" id="username" name="username" required autofocus autocomplete="username">

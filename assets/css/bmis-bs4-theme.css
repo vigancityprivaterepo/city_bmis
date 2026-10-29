@@ -1,6 +1,7 @@
-/* Green theme (option C) for legacy pages built on Bootstrap 4 (Peace & Order).
-   Load after the module's bootstrap.min.css and css.compiler.css. Bootstrap 4 has
-   no CSS variables, so colors are set on the components directly. */
+/* BMIS theme ("official records office", DESIGN.md) for legacy pages built on
+   Bootstrap 4 (Peace & Order). Load after the module's bootstrap.min.css and
+   css.compiler.css. Bootstrap 4 has no CSS variables, so colors are set on the
+   components directly; !important where the module stylesheet forces its own. */
 
 body,
 html {
@@ -8,48 +9,56 @@ html {
 	color: #16241e;
 }
 
-a { color: #0f8a57; }
+a { color: #0f7a4c; }
 a:hover { color: #0b6a43; }
 
-/* Buttons (!important: the module stylesheet forces its own colors with !important) */
-.btn { font-weight: 600; border-radius: .5rem; }
+/* Titles in the serif of the printed forms. */
+.card .card-header h4,
+.card .card-header h5,
+.modal-title,
+.section-title {
+	font-family: Georgia, "Times New Roman", Times, serif !important;
+}
+
+/* Buttons: #0f7a4c keeps white text at 5.4:1 (WCAG AA). */
+.btn { font-weight: 600; border-radius: .25rem; }
 .btn-primary,
 .btn-info,
 .btn-success {
 	color: #fff !important;
-	background-color: #14aa6c !important;
-	border-color: #14aa6c !important;
+	background-color: #0f7a4c !important;
+	border-color: #0f7a4c !important;
 }
 .btn-primary:hover, .btn-primary:focus,
 .btn-info:hover, .btn-info:focus,
 .btn-success:hover, .btn-success:focus {
-	background-color: #0f8a57 !important;
-	border-color: #0f8a57 !important;
+	background-color: #0b6a43 !important;
+	border-color: #0b6a43 !important;
 }
 .btn-primary:not(:disabled):not(.disabled):active,
 .btn-info:not(:disabled):not(.disabled):active,
 .btn-success:not(:disabled):not(.disabled):active {
-	background-color: #0b6a43 !important;
-	border-color: #0b6a43 !important;
+	background-color: #095a38 !important;
+	border-color: #095a38 !important;
 }
-.btn-primary:focus, .btn-info:focus, .btn-success:focus { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3) !important; }
+.btn-primary:focus, .btn-info:focus, .btn-success:focus { box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .35) !important; }
 .btn-secondary,
 .btn-default,
 .btn-outline-primary {
-	color: #0f8a57 !important;
+	color: #0f7a4c !important;
 	background-color: #fff !important;
-	border-color: #bfe0d0 !important;
+	border-color: #9fc9b4 !important;
 }
 .btn-secondary:hover, .btn-default:hover, .btn-outline-primary:hover {
-	background-color: #e3f5ec !important;
-	border-color: #14aa6c !important;
+	background-color: #eaf4ee !important;
+	border-color: #0f7a4c !important;
 }
 
-/* Cards */
-.card { border: 1px solid #dbe9e2 !important; border-radius: .5rem; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
-.card .card-header { font-weight: 700; color: #16241e; }
+/* Sheets lie flat on the paper: thin border, no shadow. */
+.card { border: 1px solid #d9d6cb !important; border-radius: .25rem; box-shadow: none !important; }
+.card .card-header { font-weight: 700; color: #0e3b2c; background: #fff; border-bottom: 1px solid #d9d6cb; }
 .card .card-header h4,
-.card .card-header h5 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.card .card-header h5 { margin: 0; font-size: 1.2rem; font-weight: 700; color: #0e3b2c; }
 
 /* Forms: one height for inputs and selects, consistent labels and spacing */
 .form-group { margin-bottom: 1rem; }
@@ -58,61 +67,79 @@ a:hover { color: #0b6a43; }
 	display: block;
 	font-size: .85rem;
 	font-weight: 600;
-	color: #3d5a4d;
+	color: #34473e;
 	margin-bottom: .25rem;
 }
 .form-control {
-	border-color: #cfe3d9;
-	border-radius: .5rem;
+	border-color: #cfcbbf;
+	border-radius: .25rem;
 	font-size: .95rem;
 }
 input.form-control,
 select.form-control { height: calc(2.25rem + 2px); }
 .form-control:focus {
 	border-color: #14aa6c;
-	box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .25);
+	box-shadow: 0 0 0 .2rem rgba(20, 170, 108, .3);
 }
 .section-title {
-	font-size: .75rem;
+	font-size: 1rem;
 	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: .06em;
-	color: #0f8a57;
+	color: #0e3b2c;
 	margin: 1.5rem 0 .75rem;
-	padding-bottom: .4rem;
-	border-bottom: 1px solid #e3eee8;
+	padding-bottom: .35rem;
+	border-bottom: 1px solid #d9d6cb;
 }
 .card-body > .row:first-child .section-title:first-child,
 .card-body .section-title.first { margin-top: 0; }
 
-/* Tables and DataTables */
+/* Ledger tables: ink rule under the heads, thin ruling between rows. */
 .table thead th {
-	font-size: .78rem;
-	text-transform: uppercase;
-	letter-spacing: .04em;
-	color: #5b7a6c;
-	font-weight: 600;
-	background: #fafcfb;
-	border-bottom: 1px solid #dbe9e2;
+	font-size: .82rem;
+	color: #0e3b2c;
+	font-weight: 700;
+	background: #fff;
+	border-bottom: 2px solid #0e3b2c;
+	text-transform: none;
+	letter-spacing: 0;
 }
-.table-hover tbody tr:hover { background-color: #f2fbf6; }
-.page-item.active .page-link { background-color: #14aa6c; border-color: #14aa6c; color: #fff; }
-.page-link { color: #0f8a57; }
+.table td { border-top-color: #e6e3da; font-variant-numeric: tabular-nums; }
+.table-hover tbody tr:hover { background-color: #f4f8f5; }
+.page-item.active .page-link { background-color: #0f7a4c; border-color: #0f7a4c; color: #fff; }
+.page-link { color: #0f7a4c; }
 .dataTables_wrapper .dataTables_filter input,
-.dataTables_wrapper .dataTables_length select { border: 1px solid #cfe3d9; border-radius: .5rem; }
+.dataTables_wrapper .dataTables_length select { border: 1px solid #cfcbbf; border-radius: .25rem; }
 
-/* Badges used for case status */
-.badge-primary, .badge-info, .badge-success { background-color: #14aa6c; color: #fff; }
+/* Case status as a stamp: outlined, square, in caps. */
+.badge-primary, .badge-info, .badge-success {
+	background-color: transparent;
+	color: #0f7a4c;
+	border: 1.5px solid currentColor;
+	border-radius: 2px;
+	text-transform: uppercase;
+	letter-spacing: .05em;
+}
 
 /* Modals */
-.modal-header { border-bottom-color: #e3eee8; }
-.modal-footer { border-top-color: #e3eee8; }
+.modal-header { border-bottom: 3px double #d9d6cb; }
+.modal-footer { border-top-color: #e6e3da; }
 
 /* "Select resident" button inside a section heading */
 .section-title .btn {
-	text-transform: none;
-	letter-spacing: 0;
+	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
 	font-size: .8rem;
 	margin-top: -.35rem;
 }
 .section-title a:hover { text-decoration: none; }
+
+/* Edit buttons were orange (btn-warning); an edit is routine, so it is a neutral
+   outlined button like the rest of the secondary actions. */
+.btn-warning {
+	color: #34473e !important;
+	background-color: #fff !important;
+	border-color: #bdb9ad !important;
+}
+.btn-warning:hover, .btn-warning:focus {
+	color: #0b6a43 !important;
+	background-color: #eaf4ee !important;
+	border-color: #0f7a4c !important;
+}

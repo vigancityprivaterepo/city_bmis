@@ -30,7 +30,7 @@ function detail_rows($rows) {
     // Label column 28% wide (TCPDF needs explicit widths).
     $html = '';
     foreach ($rows as $label => $value) {
-        $html .= '<tr><td width="28%" style="font-weight:bold;">' . e($label) . '</td><td width="72%">' . ($value === '' || $value === null ? '&mdash;' : e($value)) . '</td></tr>';
+        $html .= '<tr><td width="28%" style="font-weight:bold;">' . e($label) . '</td><td width="72%">' . ($value === '' || $value === null ? '&ndash;' : e($value)) . '</td></tr>';
     }
     return $html;
 }
@@ -134,9 +134,9 @@ $html = '
     ]) . '
 </table>
 <br>
-<table cellpadding="3">' . $section('Reporting person') . ($complainants ?: '<tr><td colspan="2">&mdash;</td></tr>') . '</table>
+<table cellpadding="3">' . $section('Reporting person') . ($complainants ?: '<tr><td colspan="2">&ndash;</td></tr>') . '</table>
 <br>
-<table cellpadding="3">' . $section('Offender') . ($offenders ?: '<tr><td colspan="2">&mdash;</td></tr>') . '</table>
+<table cellpadding="3">' . $section('Offender') . ($offenders ?: '<tr><td colspan="2">&ndash;</td></tr>') . '</table>
 <br>
 <table cellpadding="3">' . $section('Narrative') . '<tr><td colspan="2" style="text-align:justify; line-height:1.5;">' . nl2br(e($narrative)) . '</td></tr></table>
 <br><br><br><br>

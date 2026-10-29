@@ -1,12 +1,14 @@
-/* BMIS app shell. Every rule is scoped to the shell's own ids/classes so the
-   legacy page content (often Bootstrap 3) inside #bmis-content is left alone. */
+/* BMIS app shell, "official records office" direction (DESIGN.md): the barangay
+   heads every page like its printed forms, titles are serif over a double rule, the
+   page is paper. Every rule is scoped to the shell's own ids/classes so the legacy
+   page content (often Bootstrap 3) inside #bmis-content is left alone. */
 
 body.bmis-shell {
 	margin: 0;
 	padding: 0;
 	min-height: 100vh;
 	display: flex;
-	background: #f3f7f5;
+	background: #f7f6f1;
 	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
@@ -32,17 +34,18 @@ body.bmis-shell {
 #bmis-sidebar .bmis-brand {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 12px;
 	color: #fff;
-	font-weight: 700;
-	font-size: 20px;
-	letter-spacing: .04em;
 	padding: 4px 8px 16px;
 	margin-bottom: 8px;
-	border-bottom: 1px solid rgba(255, 255, 255, .08);
+	border-bottom: 3px double rgba(255, 255, 255, .18);
 }
-#bmis-sidebar .bmis-brand-logo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #fff; }
-#bmis-sidebar .bmis-brand-dot { width: 32px; height: 32px; border-radius: 50%; background: #14aa6c; display: inline-block; }
+/* The seal, at the size it has on the printed forms' letterhead. */
+#bmis-sidebar .bmis-brand-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fff; flex: 0 0 44px; }
+#bmis-sidebar .bmis-brand-text { display: flex; flex-direction: column; min-width: 0; }
+#bmis-sidebar .bmis-brand-name { font-family: Georgia, "Times New Roman", Times, serif; font-weight: 700; font-size: 20px; line-height: 1.1; letter-spacing: .02em; }
+#bmis-sidebar .bmis-brand-sub { font-size: 12px; color: #bfe3d3; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; }
+#bmis-sidebar .bmis-brand-dot { width: 32px; height: 32px; border-radius: 50%; background: #0f7a4c; display: inline-block; }
 #bmis-sidebar .bmis-nav { display: flex; flex-direction: column; gap: 2px; }
 #bmis-sidebar .bmis-nav-module {
 	display: flex;
@@ -51,12 +54,12 @@ body.bmis-shell {
 	color: #e6f4ed;
 	font-weight: 600;
 	padding: 8px 10px;
-	border-radius: 8px;
+	border-radius: 4px;
 }
 #bmis-sidebar .bmis-nav-module .bi { font-size: 16px; width: 18px; text-align: center; color: #7fd1ab; }
 #bmis-sidebar .bmis-nav-module:hover { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-module.is-active { background: #145a42; color: #fff; }
-#bmis-sidebar .bmis-nav-module[aria-current="page"] { background: #14aa6c; }
+#bmis-sidebar .bmis-nav-module[aria-current="page"] { background: #0f7a4c; }
 #bmis-sidebar .bmis-nav-module[aria-current="page"] .bi { color: #fff; }
 #bmis-sidebar details.bmis-nav-section > summary { list-style: none; cursor: pointer; position: relative; }
 #bmis-sidebar details.bmis-nav-section > summary::-webkit-details-marker { display: none; }
@@ -71,14 +74,13 @@ body.bmis-shell {
 	pointer-events: none;
 }
 #bmis-sidebar details.bmis-nav-section[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
-#bmis-sidebar .bmis-nav-items { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px; overflow: hidden; }#bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 6px 10px 6px 38px; border-radius: 8px; }
+#bmis-sidebar .bmis-nav-items { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 8px; overflow: hidden; }#bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 6px 10px 6px 38px; border-radius: 4px; }
 #bmis-sidebar .bmis-nav-item:hover { background: #145a42; color: #fff; }
-#bmis-sidebar .bmis-nav-item.is-active { background: #14aa6c; color: #fff; font-weight: 600; }
+#bmis-sidebar .bmis-nav-item.is-active { background: #0f7a4c; color: #fff; font-weight: 600; }
 #bmis-sidebar .bmis-nav-group {
-	font-size: 11px;
-	text-transform: uppercase;
-	letter-spacing: .06em;
-	color: #7fb79f;
+	font-size: 12px;
+	font-style: italic;
+	color: #9cc9b4;
 	padding: 8px 10px 2px 38px;
 }
 #bmis-sidebar a:focus-visible,
@@ -94,39 +96,51 @@ body.bmis-shell {
 	gap: 16px;
 	padding: 12px 28px;
 	background: #fff;
-	border-bottom: 1px solid #dbe9e2;
+	border-bottom: 1px solid #d9d6cb;
 	font-size: 14px;
 	color: #16241e;
 }
-#bmis-breadcrumb { display: flex; align-items: center; gap: 8px; color: #5b7a6c; }
-#bmis-breadcrumb a { color: #0f8a57; text-decoration: none; font-weight: 600; }
+#bmis-breadcrumb { display: flex; align-items: center; gap: 8px; color: #4f6359; }
+#bmis-breadcrumb a { color: #0f7a4c; text-decoration: none; font-weight: 600; }
 #bmis-breadcrumb a:hover { text-decoration: underline; }
-#bmis-breadcrumb .bmis-crumb-sep { color: #9ab0a5; }
+#bmis-breadcrumb .bmis-crumb-sep { color: #8c968f; }
 #bmis-topbar .bmis-user { display: flex; align-items: center; gap: 12px; }
 #bmis-topbar .bmis-user-name { font-weight: 600; }
-#bmis-topbar .bmis-user-role { color: #5b7a6c; }
+#bmis-topbar .bmis-user-role { color: #4f6359; }
 #bmis-topbar .bmis-logout {
-	color: #0f8a57;
-	border: 1px solid #bfe0d0;
-	border-radius: 8px;
+	color: #0f7a4c;
+	border: 1px solid #9fc9b4;
+	border-radius: 4px;
 	padding: 5px 12px;
 	text-decoration: none;
 	font-weight: 600;
 }
-#bmis-topbar .bmis-logout:hover { background: #e3f5ec; }
-#bmis-content { flex: 1; padding: 20px 28px 32px; }
-#bmis-content > .bmis-page-title {
-	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-	font-size: 24px;
+#bmis-topbar .bmis-logout:hover { background: #eaf4ee; }
+#bmis-content { flex: 1; padding: 22px 28px 32px; }
+/* Page header: barangay line, serif title, double rule, like a printed form. */
+#bmis-content > .bmis-page-head {
+	margin: 0 0 20px;
+	padding-bottom: 10px;
+	border-bottom: 3px double #0e3b2c;
+}
+#bmis-content > .bmis-page-head .bmis-office {
+	margin: 0 0 2px;
+	font-size: 13px;
+	color: #4f6359;
+}
+#bmis-content > .bmis-page-head .bmis-page-title {
+	font-family: Georgia, "Times New Roman", Times, serif;
+	font-size: 28px;
 	font-weight: 700;
-	color: #16241e;
-	margin: 0 0 16px;
+	color: #0e3b2c;
+	margin: 0;
+	line-height: 1.2;
 }
 #bmis-footer {
 	padding: 14px 28px;
 	font-size: 12px;
-	color: #5b7a6c;
-	border-top: 1px solid #dbe9e2;
+	color: #4f6359;
+	border-top: 1px solid #d9d6cb;
 	background: #fff;
 	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
@@ -135,14 +149,17 @@ body.bmis-shell {
    body/html background, body font, header colors and "aside a" (Peace & Order).
    Id selectors + !important outrank their element selectors + !important. */
 html.bmis-html,
-html.bmis-html body.bmis-shell { background-color: #f3f7f5 !important; }
+html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 #bmis-sidebar,
 #bmis-topbar,
 #bmis-footer,
-#bmis-content > .bmis-page-title {
+#bmis-content > .bmis-page-head .bmis-office {
 	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
 	font-style: normal !important;
 }
+#bmis-content > .bmis-page-head .bmis-page-title { font-family: Georgia, "Times New Roman", Times, serif !important; font-style: normal !important; }
+#bmis-sidebar .bmis-brand-name { font-family: Georgia, "Times New Roman", Times, serif !important; }
+#bmis-sidebar .bmis-nav-group { font-style: italic !important; }
 #bmis-sidebar { background-color: #0e3b2c !important; color: #bfe3d3 !important; }
 #bmis-sidebar .bmis-brand { color: #fff !important; }
 #bmis-sidebar .bmis-nav-module { color: #e6f4ed !important; }
@@ -151,9 +168,9 @@ html.bmis-html body.bmis-shell { background-color: #f3f7f5 !important; }
 #bmis-sidebar .bmis-nav-item { color: #bfe3d3 !important; }
 #bmis-sidebar .bmis-nav-item:hover,
 #bmis-sidebar .bmis-nav-item.is-active { color: #fff !important; }
-#bmis-sidebar .bmis-nav-group { color: #7fb79f !important; }
+#bmis-sidebar .bmis-nav-group { color: #9cc9b4 !important; }
 #bmis-topbar { background-color: #fff !important; color: #16241e !important; }
-#bmis-footer { background-color: #fff !important; color: #5b7a6c !important; }
+#bmis-footer { background-color: #fff !important; color: #4f6359 !important; }
 
 /* Hamburger menu: hidden on wide screens */
 .bmis-menu-toggle,
@@ -169,7 +186,7 @@ html.bmis-html body.bmis-shell { background-color: #f3f7f5 !important; }
 	font-size: 22px;
 	line-height: 1;
 }
-.bmis-menu-toggle { border: 1px solid #bfe0d0 !important; background: #fff !important; color: #0f8a57 !important; }
+.bmis-menu-toggle { border: 1px solid #9fc9b4 !important; background: #fff !important; color: #0f7a4c !important; }
 .bmis-menu-toggle:hover { background: #e3f5ec !important; }
 #bmis-sidebar .bmis-menu-close {
 	position: absolute;
@@ -222,7 +239,7 @@ html.bmis-html body.bmis-shell { background-color: #f3f7f5 !important; }
 }
 
 @media print {
-	#bmis-sidebar, #bmis-topbar, #bmis-footer, #bmis-content > .bmis-page-title, .bmis-backdrop { display: none !important; }
+	#bmis-sidebar, #bmis-topbar, #bmis-footer, #bmis-content > .bmis-page-head, .bmis-backdrop { display: none !important; }
 	body.bmis-shell { display: block; background: #fff; }
 	#bmis-content { padding: 0; }
 }

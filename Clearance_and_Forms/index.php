@@ -312,7 +312,7 @@ if ($searched) {
                 <div class="form-text text-danger" id="orHelp">Every OR booklet is used up. <a href="ORSettings.php">Add the next booklet</a>.</div></div>
 <?php } elseif ($orAuto) { ?>
               <div class="col-6"><label class="form-label" for="or">OR number</label><input class="form-control fw-semibold" id="or" value="<?php echo $e($orNext); ?>" readonly aria-describedby="orHelp">
-                <div class="form-text<?php echo $orLeft <= OR_LOW_WARNING ? ' text-danger' : ''; ?>" id="orHelp">Automatic · <?php echo $orLeft; ?> left<?php echo $orLeft <= OR_LOW_WARNING ? ' — add the next booklet soon' : ''; ?></div></div>
+                <div class="form-text<?php echo $orLeft <= OR_LOW_WARNING ? ' text-danger' : ''; ?>" id="orHelp">Automatic · <?php echo $orLeft; ?> left<?php echo $orLeft <= OR_LOW_WARNING ? '. Add the next booklet soon.' : ''; ?></div></div>
 <?php } else { ?>
               <div class="col-6"><label class="form-label required" for="or">OR number</label><input class="form-control" type="number" id="or" name="or" required value="<?php echo $e($_POST['or'] ?? ''); ?>" aria-describedby="orHelp">
                 <div class="form-text" id="orHelp"><a href="ORSettings.php">Set up OR numbering</a> to fill this in automatically.</div></div>

@@ -264,9 +264,9 @@ $hasAny = $income + $expenses > 0;
                         <td class="fw-semibold"><?php echo e($a['name']); ?></td>
                         <td class="text-end text-nowrap"><?php
                             if ($isPs) {
-                                echo $a['entries'] ? '<span class="text-secondary">' . peso(array_sum(array_column($a['entries'], 'amount'))) . '</span>' : '<span class="text-secondary">&mdash;</span>';
+                                echo $a['entries'] ? '<span class="text-secondary">' . peso(array_sum(array_column($a['entries'], 'amount'))) . '</span>' : '<span class="text-secondary">&ndash;</span>';
                             } else {
-                                echo $single ? peso($single['amount']) : '<span class="text-secondary">&mdash;</span>';
+                                echo $single ? peso($single['amount']) : '<span class="text-secondary">&ndash;</span>';
                             } ?></td>
                         <td class="text-end text-nowrap">
 <?php if ($editable) { if ($isPs) { ?>

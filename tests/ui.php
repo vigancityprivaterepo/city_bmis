@@ -180,7 +180,7 @@ foreach (['fileblotter.php' => 'add_blotter.php', 'view.php' => 'incident.php', 
 $poItems = array_column(bmis_nav_modules()[4]['items'], 'href');
 check('Peace & Order sidebar lists only working pages', $poItems === ['Peace_and_Order/incident.php', 'Peace_and_Order/add_blotter.php'], implode(', ', $poItems));
 $poCss = (string) @file_get_contents(BMIS_ROOT . '/assets/css/bmis-bs4-theme.css');
-check('Bootstrap 4 theme makes primary buttons green', (bool) preg_match('#\.btn-primary\b[^{]*\{[^}]*background-color:\s*\#14aa6c\s*!important#i', $poCss));
+check('Bootstrap 4 theme makes primary buttons green (AA-safe #0f7a4c)', (bool) preg_match('#\.btn-primary\b[^{]*\{[^}]*background-color:\s*\#0f7a4c\s*!important#i', $poCss));
 check('Bootstrap 4 theme overrides the module font', (bool) preg_match('#body[^{]*\{[^}]*font-family:[^;]*Segoe UI[^;]*!important#i', $poCss));
 foreach (['add_blotter.php', 'update_incident.php', 'edit_person.php', 'new_person.php'] as $p) {
 	$src = file_get_contents(BMIS_ROOT . "/Peace_and_Order/$p");
@@ -252,7 +252,8 @@ echo "Clearance & Forms\n";
 $issue = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
 check('issue page uses Bootstrap 5', strpos($issue, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false && strpos($issue, 'href="bootstrap.css"') === false);
 check('forms are radio cards with the same values', (bool) preg_match('#<input[^>]*type="radio"[^>]*name="forms"[^>]*value="Barangay Clearance"#', $issue));
-check('OR and CTC inputs keep their names', (bool) preg_match('#name="or"#', $issue) && (bool) preg_match('#name="crc"#', $issue));
+// With an OR booklet registered the OR is shown read-only (no name); otherwise it is typed as "or".
+check('OR and CTC inputs keep their names', ((bool) preg_match('#name="or"#', $issue) || (bool) preg_match('#id="or" value="[^"]+" readonly#', $issue)) && (bool) preg_match('#name="crc"#', $issue));
 check('submit keeps name labuleh', (bool) preg_match('#<(button|input)[^>]*name="labuleh"#', $issue));
 check('step bar shows the 4 steps', preg_match_all('#class="step[ "]#', $issue) === 4);
 check('preselected resident clear: green result box', (bool) preg_match('#class="alert alert-success[^"]*"[^>]*>[^<]*(<[^>]+>[^<]*)*Resident is clear!#', $issue));
@@ -312,6 +313,17 @@ $pdf = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') 
 check('printed report is a PDF', strncmp($pdf, '%PDF', 4) === 0);
 mysqli_query($db, "DELETE FROM form_release WHERE or_number = '$or'");
 
+echo "Records-office design\n";
+$acc = http('GET', "$base/account.php", null, $jar)['body'];
+check('accounts list does not show password hashes', strpos($acc, '$2y$') === false && strpos($acc, '<th> Password </th>') === false);
+$dash = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar)['body'];
+check('dashboard is the population register (no coloured panels or pie chart)', strpos($dash, '>Population register<') !== false && strpos($dash, 'panel-red') === false && strpos($dash, 'piechart') === false);
+$regTotal = (int) str_replace(',', '', preg_match('#id="totalResidents">([\d,]+)<#', $dash, $m) ? $m[1] : '-1');
+check('population register total matches the residents table', $regTotal === count_rows("SELECT COUNT(*) FROM resident_detail"));
+check('page header names the barangay above the title', (bool) preg_match('#<header class="bmis-page-head"><p class="bmis-office">Barangay #', $dash));
+$theme = file_get_contents(__DIR__ . '/../assets/css/bmis-theme.css');
+check('buttons use the AA-safe green #0f7a4c (white text 5.4:1)', (bool) preg_match('#\.btn-primary\s*\{[^}]*--bs-btn-bg:\s*\#0f7a4c#', $theme));
+
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
 check('Secretary lands on the Dashboard', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");
@@ -327,7 +339,7 @@ check('old modules.php frame redirects to home.php', str_ends_with($r['redirect'
 $r = http('GET', "$base/home.php", null, tempnam(sys_get_temp_dir(), 'bmis'));
 check('home.php sends anonymous visitors to login', str_ends_with($r['redirect'], '/index.php'), "redirect: {$r['redirect']}");
 $r = http('GET', "$base/index.php", null, tempnam(sys_get_temp_dir(), 'bmis'));
-foreach (['name="username"', 'name="password"', 'name="submit"', '>BMIS<', 'bmis-theme.css'] as $needle) {
+foreach (['name="username"', 'name="password"', 'name="submit"', 'Barangay Management Information System', 'Republic of the Philippines', 'bmis-theme.css'] as $needle) {
 	check("login page contains $needle", strpos($r['body'], $needle) !== false);
 }
 check('login page loads no external CSS/JS', !external_assets($r['body']));

@@ -222,7 +222,34 @@ if (!function_exists('bmis_should_wrap')) {
 			'session' => $session,
 			'base' => $base,
 			'logo_src' => $base . 'layout/logo.php',
+			'office' => bmis_office(),
 		]);
+	}
+
+	// Barangay name and place for the page header, from Clearance & Forms > Barangay address.
+	function bmis_office() {
+		// Own short connection: pages may have closed theirs before the shell renders
+		// (account.php, admin.php). A failure only drops the barangay line.
+		try {
+			require_once dirname(__DIR__) . '/config.php';
+			$conn = @mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
+			if (!$conn) {
+				return null;
+			}
+			$res = mysqli_query($conn, 'SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1');
+			$row = $res ? mysqli_fetch_assoc($res) : null;
+			mysqli_close($conn);
+		} catch (Throwable $e) {
+			return null;
+		}
+		if (!$row) {
+			return null;
+		}
+		$tc = function ($s) {
+			return str_replace([' Of ', ' De ', ' Del '], [' of ', ' de ', ' del '], ucwords(strtolower(trim((string) $s))));
+		};
+		$place = trim($tc(str_replace('(Capital)', '', (string) $row['citymun_Name'])) . ', ' . $tc($row['province_Name']), ', ');
+		return ['brgy' => trim((string) $row['brgy_Name']), 'place' => $place];
 	}
 
 	if (PHP_SAPI !== 'cli') {

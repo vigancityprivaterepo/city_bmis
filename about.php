@@ -44,7 +44,7 @@
           text-decoration: none;
     }
     .nav a:hover {
-          background: #14aa6c;
+          background: #0f7a4c;
           color: white;
     } 
     .nav a:active {
