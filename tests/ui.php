@@ -317,9 +317,8 @@ echo "Records-office design\n";
 $acc = http('GET', "$base/account.php", null, $jar)['body'];
 check('accounts list does not show password hashes', strpos($acc, '$2y$') === false && strpos($acc, '<th> Password </th>') === false);
 $dash = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar)['body'];
-check('dashboard is the population register (no coloured panels or pie chart)', strpos($dash, '>Population register<') !== false && strpos($dash, 'panel-red') === false && strpos($dash, 'piechart') === false);
-$regTotal = (int) str_replace(',', '', preg_match('#id="totalResidents">([\d,]+)<#', $dash, $m) ? $m[1] : '-1');
-check('population register total matches the residents table', $regTotal === count_rows("SELECT COUNT(*) FROM resident_detail"));
+// The owner kept the original dashboard (coloured panels and pie chart).
+check('dashboard shows the resident panels and the population chart', strpos($dash, 'id="piechart"') !== false && strpos($dash, 'panel-red') !== false);
 check('page header names the barangay above the title', (bool) preg_match('#<header class="bmis-page-head"><p class="bmis-office">Barangay #', $dash));
 $theme = file_get_contents(__DIR__ . '/../assets/css/bmis-theme.css');
 check('buttons use the AA-safe green #0f7a4c (white text 5.4:1)', (bool) preg_match('#\.btn-primary\s*\{[^}]*--bs-btn-bg:\s*\#0f7a4c#', $theme));
