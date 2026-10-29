@@ -200,6 +200,11 @@ if ($blockedRid > 0) {
 $logs = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar)['body'];
 check('logs page uses Bootstrap 5 and keeps FROM/TO/SEARCH/PRINT', strpos($logs, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false
 	&& strpos($logs, 'name="from"') !== false && strpos($logs, 'name="to"') !== false && strpos($logs, 'name="search"') !== false && strpos($logs, 'name="print"') !== false);
+$addr = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info WHERE caller_Code = 'setter'"));
+$setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['search' => "x' OR '1'='1", 'searchbtn' => 'Search'], $jar)['body'];
+check('address search is not open to SQL injection', strpos($setter, 'No barangay matches') !== false);
+$setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['a1' => $addr['brgy_Name'], 'a2' => $addr['citymun_Name'], 'a3' => $addr['province_Name'], 'labuleh' => ''], $jar)['body'];
+check('address page shows the saved address and confirms in a popup', strpos($setter, 'Address saved.') !== false && strpos($setter, 'id="confirmModal"') !== false && strpos($setter, 'id="currentAddress"') !== false);
 
 echo "Landing page and login\n";
 $r = http('GET', "$base/home.php", null, $jar);
