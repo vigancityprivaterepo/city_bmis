@@ -12,6 +12,7 @@ require_once __DIR__ . '/../layout/ui.php';
 function issue_check_html($db, $resId) {
   $h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
   $st = $db->prepare("SELECT rd.res_ID, rd.res_fName, rd.res_mName, rd.res_lName, rd.res_Bday, g.gender_Name, ms.marital_Name, rp.purok_Name,
+                             (rd.res_Img IS NOT NULL AND LENGTH(rd.res_Img) > 0) AS has_photo,
                              ra.address_House_No, ra.address_Street_Name
                       FROM resident_detail rd
                       LEFT JOIN ref_gender g ON g.gender_ID = rd.gender_ID
@@ -38,7 +39,9 @@ function issue_check_html($db, $resId) {
   $ctc = ctc_on_record($db, $rid);
   $out = '<div class="check-result" data-clear="' . ($cases ? '0' : '1') . '" data-name="' . $h($name) . '"'
     . ($ctc ? ' data-ctc-number="' . $h($ctc['number']) . '" data-ctc-date="' . $h(date('M j, Y', strtotime($ctc['date']))) . '"' : '') . '>';
-  $out .= '<div class="resident-card"><span class="row-icon" aria-hidden="true">' . $h(strtoupper(substr((string) $r['res_lName'], 0, 1))) . '</span><div>'
+  $out .= '<div class="resident-card">' . ($r['has_photo']
+      ? '<img class="resident-photo" src="../Resident_Profiling/photo.php?id=' . (int) $r['res_ID'] . '" alt="Photo of ' . $h($name) . '" width="88" height="88">'
+      : '<span class="row-icon" aria-hidden="true">' . $h(strtoupper(substr((string) $r['res_lName'], 0, 1))) . '</span>') . '<div>'
     . '<div class="row-title">' . $h($name) . '</div>'
     . '<div class="row-sub">' . $h(implode(' · ', array_filter([$age !== null ? $age . ' years old' : '', $r['gender_Name'], $r['marital_Name']]))) . '</div>'
     . '<div class="row-sub">' . $h(implode(', ', array_filter([trim($r['address_House_No'] . ' ' . $r['address_Street_Name']), $r['purok_Name']]))) . '</div></div></div>';

@@ -767,6 +767,19 @@ $pj = login('Peace', 'Peace');
 check('a councilor outside Ways and Means does not get the registry', strpos((string) http('GET', "$base/Business_Registry/index.php", null, $pj)['redirect'], 'index.php') !== false);
 @unlink($pj);
 
+echo "Resident photos\n";
+$withPhoto = count_rows("SELECT res_ID FROM resident_detail WHERE res_Img IS NOT NULL AND LENGTH(res_Img) > 0 AND Status = 'Active' AND res_ID NOT IN (SELECT res_ID FROM resident_death) ORDER BY res_ID LIMIT 1");
+if ($withPhoto > 0) {
+	$t = http('GET', "$base/Resident_Profiling/photo.php?id=$withPhoto&size=thumb", null, $jar);
+	check('a photo thumbnail is a small JPEG', $t['code'] === 200 && strncmp($t['body'], "\xFF\xD8", 2) === 0 && strlen($t['body']) < 20000);
+	$list = http('GET', "$base/Resident_Profiling/resident.php", null, $jar)['body'];
+	check('the residents list shows the photo and opens the preview', strpos($list, "photo.php?id=$withPhoto&amp;size=thumb") !== false && strpos($list, 'id="photoModal"') !== false);
+	check('the photo is not shown to visitors who are not signed in', http('GET', "$base/Resident_Profiling/photo.php?id=$withPhoto", null, tempnam(sys_get_temp_dir(), 'bmis'))['code'] === 403);
+	$tj = login('Treasurer', 'Treasurer');
+	check('nor to roles without Residents or Clearance', http('GET', "$base/Resident_Profiling/photo.php?id=$withPhoto", null, $tj)['code'] === 403);
+	@unlink($tj);
+}
+
 echo "Clearance settings\n";
 $page = http('GET', "$base/Finance/ClearanceSettings.php", null, $jar);
 preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);

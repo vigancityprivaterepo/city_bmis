@@ -587,6 +587,7 @@ $options = function ($sql, $column) use ($db) {
          // Active, living residents with what the list, search and filter chips need.
          $query = "SELECT rd.res_ID, rd.res_fName, rd.res_mName, rd.res_lName, sfx.suffix, rd.res_Bday, rms.marital_Name, rg.gender_Name,
                      ros.occuStat_Name, rp.purok_Name, TIMESTAMPDIFF(YEAR, rd.res_Bday, CURDATE()) AS age,
+                     (rd.res_Img IS NOT NULL AND LENGTH(rd.res_Img) > 0) AS has_photo,
                      (SELECT GROUP_CONCAT(sector ORDER BY sector SEPARATOR '|') FROM resident_sector rsec WHERE rsec.res_ID = rd.res_ID) AS sectors
                    FROM resident_detail rd
                    LEFT JOIN ref_suffixname sfx ON rd.suffix_ID = sfx.suffix_ID
@@ -648,7 +649,7 @@ $options = function ($sql, $column) use ($db) {
           $name = $row['res_lName'] . ', ' . $row['res_fName'] . ($row['res_mName'] !== '' ? ' ' . $row['res_mName'] : '') . ($row['suffix'] && $row['suffix'] !== 'N/A' ? ' ' . $row['suffix'] : '');
           $sectors = $row['sectors'] ? explode('|', $row['sectors']) : []; ?>
       <tr data-sex="<?php echo $e(strtolower($row['gender_Name'])); ?>" data-age="<?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?>" data-employment="<?php echo $employment; ?>" data-sectors="<?php echo $e(strtolower(implode(' ', str_replace(' ', '-', $sectors)))); ?>">
-        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><?php echo $e(strtoupper(substr((string) $row['res_lName'], 0, 1))); ?></span><div><div class="row-title"><?php echo $e($name); ?></div><div class="row-sub"><?php echo $e($status !== '' ? $status : 'Occupation not recorded'); ?><?php foreach ($sectors as $sec) { ?> <span class="badge text-bg-info ms-1"><?php echo $e($sec === 'PWD' ? 'PWD' : 'Solo parent'); ?></span><?php } ?></div></div></div></td>
+        <td><div class="row-name"><?php if ($row['has_photo']) { ?><button type="button" class="row-photo js-photo" data-id="<?php echo (int) $row['res_ID']; ?>" data-name="<?php echo $e($name); ?>" aria-label="See the photo of <?php echo $e($name); ?>"><img src="photo.php?id=<?php echo (int) $row['res_ID']; ?>&amp;size=thumb" alt="" loading="lazy" width="36" height="36"></button><?php } else { ?><span class="row-icon" aria-hidden="true"><?php echo $e(strtoupper(substr((string) $row['res_lName'], 0, 1))); ?></span><?php } ?><div><div class="row-title"><?php echo $e($name); ?></div><div class="row-sub"><?php echo $e($status !== '' ? $status : 'Occupation not recorded'); ?><?php foreach ($sectors as $sec) { ?> <span class="badge text-bg-info ms-1"><?php echo $e($sec === 'PWD' ? 'PWD' : 'Solo parent'); ?></span><?php } ?></div></div></div></td>
         <td><?php echo $e($row['gender_Name']); ?></td>
         <td><?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?></td>
         <td><?php echo $e($row['purok_Name']); ?></td>
@@ -674,6 +675,24 @@ $options = function ($sql, $column) use ($db) {
   </table>
 </div>
 <div class="list-pager" data-list-pager="residents"></div>
+
+<div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="photoTitle">Photo</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="photoLarge" class="photo-large" alt="">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <a class="btn btn-primary" id="photoProfile" href="#">View profile</a>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
   $('#image').bind('change', function () {
@@ -703,6 +722,18 @@ function getAge(){
   
 <script src="../assets/vendor/sweetalert/sweetalert.min.js"></script>
 <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('.js-photo');
+  if (!b) return;
+  var img = document.getElementById('photoLarge');
+  img.src = 'photo.php?id=' + encodeURIComponent(b.dataset.id);
+  img.alt = 'Photo of ' + b.dataset.name;
+  document.getElementById('photoTitle').textContent = b.dataset.name;
+  document.getElementById('photoProfile').href = 'profile-final.php?id=' + encodeURIComponent(b.dataset.id);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('photoModal')).show();
+});
+</script>
 <script>
 // Resident list: free-text search plus one filter chip (same age and
 // employment groups as the Excel exports in resident-export.php).
