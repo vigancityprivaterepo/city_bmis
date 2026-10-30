@@ -3,6 +3,13 @@ session_start();
  
 include('connections.php');
 require_once __DIR__ . '/sectors.php';
+require_once __DIR__ . '/../layout/app.php';
+require_once __DIR__ . '/resident_links.php';
+$isSecretary = ($_SESSION['position'] ?? '') === 'Barangay Secretary';
+// Removed residents (Status Not Active): the Secretary can restore them or, if nothing
+// points to them, delete them for good (remove.php).
+$showRemoved = $isSecretary && ($_GET['show'] ?? '') === 'removed';
+$flash = app_take_flash();
  
 $query ="SELECT * FROM resident_detail ORDER BY res_ID DESC";  
 $result = mysqli_query($db, $query);  
@@ -358,7 +365,7 @@ $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['posi
         <button class="dropdown-item" type="submit" name="unemployed">Unemployed (Excel)</button>
         <button class="dropdown-item" type="submit" name="death">Deceased (Excel)</button>
       </form>
-    </span><a class="btn btn-outline-primary" href="households.php"><i class="bi bi-house-door" aria-hidden="true"></i> Households</a><?php if ($_SESSION['position'] == 'Barangay Secretary') { ?><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add resident</button><?php } ?></div>
+    </span><a class="btn btn-outline-primary" href="households.php"><i class="bi bi-house-door" aria-hidden="true"></i> Households</a><?php if ($isSecretary) { ?><a class="btn btn-outline-primary" href="<?php echo $showRemoved ? 'resident.php' : 'resident.php?show=removed'; ?>"><i class="bi bi-<?php echo $showRemoved ? 'people' : 'archive'; ?>" aria-hidden="true"></i> <?php echo $showRemoved ? 'Residents list' : 'Removed residents'; ?></a><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add resident</button><?php } ?></div>
 
 <!-- Modal -->
 <div class="modal fade" id="myModal" tabindex="-1" aria-labelledby="myModalLabel" aria-hidden="true">
@@ -595,7 +602,7 @@ $options = function ($sql, $column) use ($db) {
                    LEFT JOIN ref_occupation_status ros ON rd.occuStat_ID = ros.occuStat_ID
                    LEFT JOIN resident_address ra ON ra.res_ID = rd.res_ID
                    LEFT JOIN ref_purok rp ON rp.purok_ID = ra.purok_ID
-                   WHERE rd.res_ID NOT IN (SELECT res_ID FROM resident_death) AND rd.Status = 'Active'
+                   WHERE rd.res_ID NOT IN (SELECT res_ID FROM resident_death) AND " . ($showRemoved ? "rd.Status <> 'Active'" : "rd.Status = 'Active'") . "
                    ORDER BY rd.res_lName, rd.res_fName";
          $result = mysqli_query($db, $query);
          $e = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
@@ -605,6 +612,7 @@ $options = function ($sql, $column) use ($db) {
   while ($row = mysqli_fetch_array($result)) {
     $listRows[] = $row;
   }
+  $linksOf = $isSecretary ? resident_links($db) : [];
   $countOf = function ($test) use ($listRows) { return count(array_filter($listRows, $test)); };
   $cards = [
     'all' => ['Residents', count($listRows), 'people-fill', 'ink'],
@@ -615,6 +623,10 @@ $options = function ($sql, $column) use ($db) {
     'pwd' => ['Persons with disability', $countOf(function ($r) { return strpos((string) $r['sectors'], 'PWD') !== false; }), 'universal-access', 'red'],
   ];
 ?>
+<?php echo app_alert($flash); ?>
+<?php if ($showRemoved) { ?>
+<h2 class="h5 mb-3">Removed residents</h2>
+<?php } ?>
 <div class="stat-row" role="group" aria-label="Show residents">
 <?php foreach ($cards as $key => $c) { ?>
   <label class="stat-card tone-<?php echo $c[3]; ?>" for="filter-<?php echo $key; ?>" data-card="<?php echo $key; ?>" role="button">
@@ -665,6 +677,20 @@ $options = function ($sql, $column) use ($db) {
               <li><a class="dropdown-item" href="../Clearance_and_Forms/index.php?res_ID=<?php echo (int) $row['res_ID']; ?>">Issue clearance</a></li>
 <?php } ?>
               <li><a class="dropdown-item" href="households.php">Households</a></li>
+<?php if ($isSecretary) {
+        $links = $linksOf[(int) $row['res_ID']] ?? []; ?>
+              <li><hr class="dropdown-divider"></li>
+<?php if ($showRemoved) { ?>
+              <li><button type="button" class="dropdown-item js-remove" data-action="restore" data-id="<?php echo (int) $row['res_ID']; ?>" data-name="<?php echo $e($name); ?>">Restore to the list</button></li>
+<?php } else { ?>
+              <li><button type="button" class="dropdown-item js-remove" data-action="archive" data-id="<?php echo (int) $row['res_ID']; ?>" data-name="<?php echo $e($name); ?>">Remove from the list</button></li>
+<?php } ?>
+<?php if ($links) { ?>
+              <li><span class="dropdown-item disabled" title="<?php echo $e(resident_links_text($links)); ?>">Can't delete: has records</span></li>
+<?php } else { ?>
+              <li><button type="button" class="dropdown-item text-danger js-remove" data-action="delete" data-id="<?php echo (int) $row['res_ID']; ?>" data-name="<?php echo $e($name); ?>">Delete permanently</button></li>
+<?php } ?>
+<?php } ?>
             </ul>
           </div>
         </td>
@@ -675,6 +701,47 @@ $options = function ($sql, $column) use ($db) {
 </div>
 <div class="list-pager" data-list-pager="residents"></div>
 
+<?php if ($isSecretary) { ?>
+<div class="modal fade" id="removeModal" tabindex="-1" aria-labelledby="removeTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="remove.php">
+      <input type="hidden" name="token" value="<?php echo $e(app_token()); ?>">
+      <input type="hidden" name="id" id="removeId">
+      <input type="hidden" name="action" id="removeAction">
+      <input type="hidden" name="show" value="<?php echo $showRemoved ? 'removed' : ''; ?>">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="removeTitle">Remove resident</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body"><p class="mb-0" id="removeText"></p></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="removeGo">Remove</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.js-remove');
+    if (!b) return;
+    var name = b.dataset.name, act = b.dataset.action;
+    var copy = {
+      archive: ['Remove from the list', name + ' will no longer appear in the residents list. Their records stay, and you can restore them from Removed residents.', 'Remove', 'btn-primary'],
+      restore: ['Restore resident', name + ' will appear in the residents list again.', 'Restore', 'btn-primary'],
+      'delete': ['Delete permanently', name + ' and their address, contacts and other details will be deleted. This cannot be undone.', 'Delete permanently', 'btn-danger']
+    }[act];
+    document.getElementById('removeId').value = b.dataset.id;
+    document.getElementById('removeAction').value = act;
+    document.getElementById('removeTitle').textContent = copy[0];
+    document.getElementById('removeText').textContent = copy[1];
+    var go = document.getElementById('removeGo');
+    go.textContent = copy[2];
+    go.className = 'btn ' + copy[3];
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('removeModal')).show();
+  });
+</script>
+<?php } ?>
 <div class="modal fade" id="photoModal" tabindex="-1" aria-labelledby="photoTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">

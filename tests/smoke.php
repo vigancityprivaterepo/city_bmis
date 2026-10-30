@@ -374,6 +374,48 @@ $_POST = [];
 check('unticking a sector removes it (PWD dropped, solo parent kept)', count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $secRes AND sector = 'PWD'") === 0
 	&& count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $secRes AND sector = 'Solo parent' AND id_no = 'SP-ZZ-003'") === 1);
 
+echo "Removing residents\n";
+$smokeRes = count_rows("SELECT res_ID FROM resident_detail WHERE res_fName = 'ZZTEST' AND res_mName = 'Smoke' LIMIT 1");
+preg_match('#name="token" value="([0-9a-f]+)"#', $list, $m);
+$rmToken = $m[1] ?? '';
+check('residents list offers remove and delete to the Secretary', $rmToken !== '' && strpos($list, 'data-action="archive"') !== false && strpos($list, 'id="removeModal"') !== false);
+$rm = function ($action, $id) use ($base, $jar, $rmToken) {
+	return http('POST', "$base/Resident_Profiling/remove.php", ['token' => $rmToken, 'id' => $id, 'action' => $action], $jar);
+};
+$rm('archive', $smokeRes);
+check('remove from the list sets Not Active', count_rows("SELECT COUNT(*) FROM resident_detail WHERE res_ID = $smokeRes AND Status = 'Not Active'") === 1);
+$list = http('GET', "$base/Resident_Profiling/resident.php", null, $jar)['body'];
+check('removed resident leaves the list and the flash says so', strpos($list, "data-id=\"$smokeRes\"") === false && strpos($list, 'was removed from the list') !== false);
+$removed = http('GET', "$base/Resident_Profiling/resident.php?show=removed", null, $jar)['body'];
+check('Removed residents view lists them with Restore', strpos($removed, 'data-action="restore" data-id="' . $smokeRes . '"') !== false);
+$rm('restore', $smokeRes);
+check('restore sets Active again', count_rows("SELECT COUNT(*) FROM resident_detail WHERE res_ID = $smokeRes AND Status = 'Active'") === 1);
+mysqli_query($db, "INSERT INTO resident_vaccinated (res_ID, vac_Date, vac_Name) VALUES ($smokeRes, CURDATE(), 'ZZTEST link')");
+$rm('delete', $smokeRes);
+check('resident with records cannot be deleted', count_rows("SELECT COUNT(*) FROM resident_detail WHERE res_ID = $smokeRes") === 1);
+$list = http('GET', "$base/Resident_Profiling/resident.php", null, $jar)['body'];
+check('the refusal names the records', (bool) preg_match('#cannot be deleted: [^<]*\d+ vaccination#', $list));
+form_case('Resident Profiling: add resident entered by mistake', 'Resident_Profiling/resident.php', [
+	'res_fname' => 'ZZTEST', 'res_mname' => 'Mistake', 'res_lname' => 'Test', 'res_bdate' => '1995-05-05',
+	'res_contactnum' => '09171234567', 'res_height' => '160', 'res_weight' => '60', 'res_trabaho' => '',
+	'res_unit' => '', 'res_building' => '', 'res_lot' => '', 'res_block' => '', 'res_phase' => '',
+	'res_houseno' => '3', 'res_street' => 'Test St', 'res_subd' => '', 'insert' => 'Insert',
+	'res_suffix' => 'N/A', 'res_gender' => 'Female', 'res_civilstatus' => 'Single', 'res_contacttype' => 'Home',
+	'res_citizenship' => 'Filipino', 'res_religion' => 'Ang Dating Daan', 'res_occupationstatus' => 'Employed',
+	'res_occupation' => 'Barangay Official', 'res_purokno' => 'Purok 1', 'res_address' => 'Permanent',
+	'sector_pwd' => '1', 'pwd_id' => 'PWD-ZZ-009', 'pwd_disability' => 'Hearing',
+], "SELECT COUNT(*) FROM resident_detail WHERE res_fName = 'ZZTEST' AND res_mName = 'Mistake'");
+$mistake = count_rows("SELECT res_ID FROM resident_detail WHERE res_fName = 'ZZTEST' AND res_mName = 'Mistake' LIMIT 1");
+check('the new resident has an address and a sector to delete with them', count_rows("SELECT COUNT(*) FROM resident_address WHERE res_ID = $mistake") > 0 && count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $mistake") === 1);
+$rm('delete', $mistake);
+$after = http('GET', "$base/Resident_Profiling/resident.php", null, $jar)['body'];
+preg_match('#<div class="alert[^>]*>(.*?)</div>#s', $after, $fm);
+check('resident without records is deleted with their details', count_rows("SELECT COUNT(*) FROM resident_detail WHERE res_ID = $mistake") === 0
+	&& count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $mistake") === 0 && count_rows("SELECT COUNT(*) FROM resident_address WHERE res_ID = $mistake") === 0, strip_tags($fm[1] ?? ''));
+$r = http('POST', "$base/Resident_Profiling/remove.php", ['token' => 'bad', 'id' => $smokeRes, 'action' => 'archive'], $jar);
+check('remove without a valid token is refused', count_rows("SELECT COUNT(*) FROM resident_detail WHERE res_ID = $smokeRes AND Status = 'Active'") === 1);
+http('GET', "$base/Resident_Profiling/resident.php", null, $jar);
+
 $anyResident = count_rows("SELECT res_ID FROM resident_detail ORDER BY res_ID LIMIT 1");
 form_case('Barangay Officials: add official', 'Barangay_Officials/add.php', [
 	'resident' => $anyResident, 'commitee' => 1, 'Start' => '1901-01-01', 'End' => '1901-12-31', 'submit' => 'Submit',
