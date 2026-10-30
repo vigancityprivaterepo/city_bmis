@@ -165,72 +165,51 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 <body>
     <?php echo app_alert($flash); ?>
 
-    <ul class="nav nav-tabs mb-0" aria-label="Residents views">
-        <li class="nav-item"><a class="nav-link" href="resident.php">Residents</a></li>
-        <li class="nav-item"><a class="nav-link active" aria-current="page" href="households.php">Households</a></li>
-    </ul>
-
 <?php if (!$id) { ?>
-    <div class="card border-top-0 rounded-top-0 mb-3">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-end gap-2">
-            <form method="get" class="d-flex flex-wrap align-items-end gap-2" role="search">
-                <div>
-                    <label class="form-label" for="q">Search</label>
-                    <input class="form-control" type="search" id="q" name="q" value="<?php echo e($q); ?>" placeholder="Household no., head or address">
-                </div>
-                <div>
-                    <label class="form-label" for="purok">Purok</label>
-                    <select class="form-select" id="purok" name="purok">
-                        <option value="0">All puroks</option>
-<?php foreach ($puroks as $pid => $pname) { ?>
-                        <option value="<?php echo $pid; ?>"<?php echo $pid === $purokFilter ? ' selected' : ''; ?>><?php echo e($pname); ?></option>
-<?php } ?>
-                    </select>
-                </div>
-                <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Show</button>
-            </form>
-            <div class="ms-auto">
-                <button class="btn btn-primary js-household" type="button"<?php echo $free ? '' : ' disabled title="Every resident is already in a household"'; ?>><i class="bi bi-plus-lg" aria-hidden="true"></i> Household</button>
-            </div>
-        </div>
-        <div class="card-body border-bottom py-2 small text-secondary">
-            <?php echo number_format((int) $totals['households']); ?> households, <?php echo number_format((int) $totals['members']); ?> residents in them.
-            <?php echo count($free) ? number_format(count($free)) . ' active ' . (count($free) === 1 ? 'resident is' : 'residents are') . ' not in a household yet.' : 'Every active resident is in a household.'; ?>
-        </div>
+<?php
+    echo ui_actions('<a class="btn btn-outline-primary" href="resident.php"><i class="bi bi-people" aria-hidden="true"></i> Residents list</a>'
+        . '<button class="btn btn-primary js-household" type="button"' . ($free ? '' : ' disabled title="Every resident is already in a household"') . '><i class="bi bi-plus-lg" aria-hidden="true"></i> Household</button>');
+    echo ui_stats([
+        ['label' => 'Households', 'value' => number_format((int) $totals['households']), 'icon' => 'house-door-fill', 'tone' => 'ink'],
+        ['label' => 'Residents in households', 'value' => number_format((int) $totals['members']), 'icon' => 'people-fill', 'tone' => 'green'],
+        ['label' => 'Not in a household yet', 'value' => number_format(count($free)), 'icon' => 'person-exclamation', 'tone' => count($free) ? 'amber' : 'teal'],
+    ]);
+    $filter = '<form method="get" class="d-flex flex-wrap align-items-end gap-2"><div><label class="form-label" for="purok">Purok</label><select class="form-select" id="purok" name="purok"><option value="0">All puroks</option>';
+    foreach ($puroks as $pid => $pname) {
+        $filter .= '<option value="' . $pid . '"' . ($pid === $purokFilter ? ' selected' : '') . '>' . e($pname) . '</option>';
+    }
+    $filter .= '</select></div><button class="btn btn-primary" type="submit">Apply</button>' . ($purokFilter ? '<a class="btn btn-link" href="households.php">Clear</a>' : '') . '</form>';
+    echo ui_toolbar('households', $filter, 'households', 'Search household no., head or address', (bool) $purokFilter);
+?>
 <?php if (!$list) { ?>
-        <div class="card-body text-secondary"><?php echo $q !== '' || $purokFilter ? 'No household matches.' : 'No households yet. Start with "+ Household" and choose the head of the household.'; ?></div>
+    <div class="list-empty"><?php echo $q !== '' || $purokFilter ? 'No household matches.' : 'No households yet. Start with "Household" and choose the head of the household.'; ?></div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Household no.</th><th>Head of household</th><th class="text-end">Members</th><th>Purok</th><th>Address</th><th>Housing</th><th class="text-end">Record</th></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="households">
+            <thead><tr><th>Household</th><th>Head of household</th><th class="text-end">Members</th><th>Purok</th><th>Housing</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($list as $h) { ?>
-                    <tr>
-                        <td class="fw-semibold text-nowrap"><?php echo e($h['household_no']); ?></td>
-                        <td><?php echo $h['res_lName'] !== null ? e(hh_name($h)) : '<span class="text-secondary">No head set</span>'; ?></td>
-                        <td class="text-end"><?php echo (int) $h['members']; ?></td>
-                        <td class="text-nowrap"><?php echo e($h['purok_Name']); ?></td>
-                        <td><?php echo e($h['address']); ?></td>
-                        <td><?php echo e($h['housing']); ?></td>
-                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="households.php?id=<?php echo (int) $h['household_id']; ?>">Open</a></td>
-                    </tr>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-house-door-fill"></i></span><div><div class="row-title"><?php echo e($h['household_no']); ?></div><div class="row-sub"><?php echo e($h['address']); ?></div></div></div></td>
+                    <td><?php echo $h['res_lName'] !== null ? e(hh_name($h)) : '<span class="text-secondary">No head set</span>'; ?></td>
+                    <td class="text-end"><?php echo (int) $h['members']; ?></td>
+                    <td class="text-nowrap"><?php echo e($h['purok_Name']); ?></td>
+                    <td><?php echo e($h['housing']); ?></td>
+                    <td class="row-actions"><a class="btn btn-sm btn-primary" href="households.php?id=<?php echo (int) $h['household_id']; ?>">View</a></td>
+                </tr>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('households'); ?>
+<?php } ?>
 <?php } else { ?>
-    <div class="card border-top-0 rounded-top-0 mb-3">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center gap-2">
-            <span class="fs-5">Household details</span>
-            <div class="ms-auto d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary" href="households.php"><i class="bi bi-arrow-left" aria-hidden="true"></i> All households</a>
-                <a class="btn btn-outline-primary" href="household_print.php?id=<?php echo $id; ?>" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print record</a>
-                <button class="btn btn-outline-primary js-household" type="button" data-edit="1">Edit details</button>
-                <button class="btn btn-outline-danger js-delete" type="button"><i class="bi bi-trash" aria-hidden="true"></i><span class="visually-hidden">Delete household</span></button>
-            </div>
-        </div>
+    <?php echo ui_actions('<a class="btn btn-outline-secondary" href="households.php"><i class="bi bi-arrow-left" aria-hidden="true"></i> All households</a>'
+        . '<a class="btn btn-outline-primary" href="household_print.php?id=' . $id . '" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print record</a>'
+        . '<button class="btn btn-outline-primary js-household" type="button" data-edit="1">Edit details</button>'
+        . '<button class="btn btn-outline-danger js-delete" type="button">Delete</button>'); ?>
+    <div class="card mb-3">
+        <div class="card-header">Household details</div>
         <div class="card-body">
             <dl class="row mb-0">
                 <dt class="col-sm-3 col-lg-2">Address</dt><dd class="col-sm-9 col-lg-4"><?php echo e($hh['address']); ?></dd>
@@ -244,18 +223,17 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <span>Members <span class="fw-normal text-secondary"><?php echo count($members); ?></span></span>
-            <button class="btn btn-sm btn-primary js-member" type="button"<?php echo $free ? '' : ' disabled title="Every resident is already in a household"'; ?>><i class="bi bi-plus-lg" aria-hidden="true"></i> Member</button>
-        </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h2 class="h6 mb-0">Members <span class="fw-normal text-secondary"><?php echo count($members); ?></span></h2>
+        <button class="btn btn-sm btn-primary ms-auto js-member" type="button"<?php echo $free ? '' : ' disabled title="Every resident is already in a household"'; ?>><i class="bi bi-plus-lg" aria-hidden="true"></i> Member</button>
+    </div>
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>Name</th><th>Relationship to head</th><th>Sex</th><th class="text-end">Age</th><th>Civil status</th><th class="text-end">Actions</th></tr></thead>
+            <table class="table list-rows">
+                <thead><tr><th>Name</th><th>Relationship to head</th><th>Sex</th><th class="text-end">Age</th><th>Civil status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
 <?php foreach ($members as $m) { $isHead = $m['relationship'] === 'Head'; $age = hh_age($m['res_Bday']); ?>
                     <tr>
-                        <td><a class="fw-semibold" href="profile-final.php?id=<?php echo (int) $m['res_ID']; ?>"><?php echo e(hh_name($m)); ?></a></td>
+                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span><a class="row-title" href="profile-final.php?id=<?php echo (int) $m['res_ID']; ?>"><?php echo e(hh_name($m)); ?></a></div></td>
                         <td>
 <?php if ($isHead) { ?>
                             <span class="badge text-bg-success">Head</span>
@@ -276,7 +254,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                         <td><?php echo e($m['gender_Name']); ?></td>
                         <td class="text-end"><?php echo $age === null ? '&ndash;' : $age; ?></td>
                         <td><?php echo e($m['marital_Name']); ?></td>
-                        <td class="text-end text-nowrap">
+                        <td class="row-actions">
 <?php if (!$isHead) { ?>
                             <form method="post" action="<?php echo e($self); ?>" class="d-inline">
                                 <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
@@ -294,7 +272,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                 </tbody>
             </table>
         </div>
-    </div>
 <?php } ?>
 
     <datalist id="freeResidents">
