@@ -82,6 +82,11 @@ if (!function_exists('bmis_nav_modules')) {
 				]),
 				$item('Sessions & minutes', 'Legislation/sessions.php'),
 			]],
+			['key' => 'disaster', 'label' => 'Disaster Response', 'icon' => 'life-preserver', 'href' => 'Disaster_Response/events.php', 'items' => [
+				$item('Events', 'Disaster_Response/events.php') + ['also' => ['Disaster_Response/event.php']],
+				$item('Vulnerable residents', 'Disaster_Response/vulnerable.php'),
+				$item('Evacuation centers', 'Disaster_Response/centers.php', 'Settings'),
+			]],
 			['key' => 'reports', 'label' => 'Reports', 'icon' => 'file-earmark-bar-graph', 'href' => 'Report/viewreport.php', 'items' => []],
 		];
 	}
@@ -118,19 +123,19 @@ if (!function_exists('bmis_nav_modules')) {
 	}
 
 	function bmis_role_module_keys($position, $committee) {
-		$councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials', 'legislation'];
+		$councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
 		$committee = bmis_committee_canonical($committee);
 		switch ($position) {
 			case 'Barangay Secretary':
-				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'reports'];
+				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster', 'reports'];
 			case 'Barangay Captain':
-				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation'];
+				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
 			case 'Barangay Councilor':
 				switch ($committee) {
 					case 'Peace and Order':
-						return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials', 'legislation'];
+						return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
 					case 'Health and Sanitation':
-						return ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation'];
+						return ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
 					case 'Education':
 					case 'Sports and Youth':
 					case 'Agriculture':
@@ -143,7 +148,7 @@ if (!function_exists('bmis_nav_modules')) {
 				// Other committee names had no menu in modules.php (only Logout).
 				return [];
 			case 'Barangay Health Worker':
-				return ['dashboard', 'account', 'residents', 'health', 'announcements', 'officials'];
+				return ['dashboard', 'account', 'residents', 'health', 'announcements', 'officials', 'disaster'];
 			case 'Barangay Treasurer':
 				return ['dashboard', 'account', 'finance', 'projects', 'announcements', 'officials', 'reports'];
 			case 'SK Chairman':
@@ -219,7 +224,9 @@ if (!function_exists('bmis_nav_modules')) {
 		$path = bmis_nav_normalize($path);
 		foreach (bmis_nav_modules() as $m) {
 			foreach ($m['items'] as $item) {
-				if (bmis_nav_normalize($item['href']) === $path) {
+				// 'also': pages opened from this item (e.g. one event) that should mark it current.
+				$also = array_map('bmis_nav_normalize', $item['also'] ?? []);
+				if (bmis_nav_normalize($item['href']) === $path || in_array($path, $also, true)) {
 					return ['module' => $m, 'item' => $item];
 				}
 			}

@@ -6,14 +6,14 @@ require __DIR__ . '/lib.php';
 require_once BMIS_ROOT . '/layout/nav.php';
 
 echo "Role visibility\n";
-$all = ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'reports'];
-$councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials', 'legislation'];
+$all = ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster', 'reports'];
+$councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
 $cases = [
 	['Barangay Secretary', 'None', $all],
 	['Barangay Captain', 'None', array_values(array_diff($all, ['reports']))],
-	['Barangay Councilor', 'Peace and Order', ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials', 'legislation']],
-	['Barangay Councilor', 'Health and Sanitation', ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation']],
-	['Barangay Councilor', 'Health,Education & Sport', ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation']],
+	['Barangay Councilor', 'Peace and Order', ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials', 'legislation', 'disaster']],
+	['Barangay Councilor', 'Health and Sanitation', ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster']],
+	['Barangay Councilor', 'Health,Education & Sport', ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster']],
 	['Barangay Councilor', 'Education', $councilBase],
 	['Barangay Councilor', 'Sports and Youth', $councilBase],
 	['Barangay Councilor', 'Agriculture', $councilBase],
@@ -24,7 +24,7 @@ $cases = [
 	['Barangay Councilor', 'Finance', $councilBase],
 	['Barangay Councilor', 'Sports', $councilBase],
 	['Barangay Councilor', 'Tourism', []],
-	['Barangay Health Worker', 'None', ['dashboard', 'account', 'residents', 'health', 'announcements', 'officials']],
+	['Barangay Health Worker', 'None', ['dashboard', 'account', 'residents', 'health', 'announcements', 'officials', 'disaster']],
 	['Barangay Treasurer', 'None', ['dashboard', 'account', 'finance', 'projects', 'announcements', 'officials', 'reports']],
 	['SK Chairman', 'None', ['account', 'projects', 'announcements', 'officials', 'legislation']],
 	['Visitor', 'None', []],

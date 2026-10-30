@@ -45,6 +45,8 @@ function cleanup() {
 	global $db;
 	mysqli_query($db, "DELETE FROM accounts WHERE Username LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM sb_measure WHERE title LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM drr_event WHERE name LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM drr_center WHERE name LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM sb_session WHERE minutes LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE s FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE rd.res_fName = 'ZZTEST'");
 	mysqli_query($db, "DELETE m FROM household_member m JOIN household h ON h.household_id = m.household_id WHERE h.address LIKE 'ZZTEST%'");
@@ -550,6 +552,79 @@ check('deleting a session keeps its measures and unlinks them', count_rows("SELE
 	&& count_rows("SELECT COUNT(*) FROM sb_measure WHERE measure_id = $mid AND session_id IS NULL") === 1);
 $leg('index.php', ['action' => 'delete', 'id' => (string) $mid]);
 check('measure deleted', count_rows("SELECT COUNT(*) FROM sb_measure WHERE measure_id = $mid") === 0);
+
+echo "Disaster Response\n";
+$page = http('GET', "$base/Disaster_Response/centers.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$dtok = $m[1] ?? '';
+check('evacuation centers page loads', $page['code'] === 200 && $dtok !== '');
+$drr = function ($path, $fields) use ($base, $jar, &$dtok) {
+	return http('POST', "$base/Disaster_Response/$path", $fields + ['token' => $dtok, 'id' => '0'], $jar);
+};
+$drr('centers.php', ['action' => 'save', 'name' => 'ZZTEST Hall', 'location' => 'Plaza', 'capacity' => '0', 'contact' => '']);
+check('a center needs a capacity of at least 1', count_rows("SELECT COUNT(*) FROM drr_center WHERE name = 'ZZTEST Hall'") === 0);
+$drr('centers.php', ['action' => 'save', 'name' => 'ZZTEST Hall', 'location' => 'Plaza', 'capacity' => '2', 'contact' => 'ZZTEST']);
+$cid = count_rows("SELECT center_id FROM drr_center WHERE name = 'ZZTEST Hall' AND capacity = 2");
+check('center added', $cid > 0);
+$drr('events.php', ['action' => 'save', 'name' => 'ZZTEST Typhoon', 'kind' => 'Typhoon', 'started_on' => date('Y-m-d', strtotime('+1 day')), 'ended_on' => '', 'notes' => '']);
+check('an event starting in the future is refused', count_rows("SELECT COUNT(*) FROM drr_event WHERE name = 'ZZTEST Typhoon'") === 0);
+$start = date('Y-m-d', strtotime('-3 days'));
+$drr('events.php', ['action' => 'save', 'name' => 'ZZTEST Typhoon', 'kind' => 'Typhoon', 'started_on' => $start, 'ended_on' => '', 'notes' => 'ZZTEST signal 3']);
+$eid = count_rows("SELECT event_id FROM drr_event WHERE name = 'ZZTEST Typhoon' AND ended_on IS NULL");
+check('ongoing event added', $eid > 0);
+
+// A resident family: the ZZTEST household from the Households tests is gone by now, so use any
+// active resident not in a household (a family of one) and any household if there is one.
+$solo = count_rows("SELECT rd.res_ID FROM resident_detail rd WHERE rd.Status = 'Active' AND rd.res_ID NOT IN (SELECT res_ID FROM resident_death) AND rd.res_ID NOT IN (SELECT res_ID FROM household_member) ORDER BY rd.res_ID LIMIT 1");
+$ev = function ($fields, $tab = 'evacuees') use ($base, $jar, &$dtok, $eid) {
+	return http('POST', "$base/Disaster_Response/event.php?id=$eid&tab=$tab", $fields + ['token' => $dtok], $jar);
+};
+$ev(['action' => 'checkin', 'family' => "r$solo", 'center' => (string) $cid, 'arrived_on' => date('Y-m-d', strtotime('-5 days'))]);
+check('arrival before the event started is refused', count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid") === 0);
+$ev(['action' => 'checkin', 'family' => "r$solo", 'center' => (string) $cid, 'arrived_on' => $start]);
+check('resident checked in at the center', count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid AND res_ID = $solo AND center_id = $cid AND left_on IS NULL") === 1);
+$ev(['action' => 'checkin', 'family' => "r$solo", 'center' => (string) $cid, 'arrived_on' => $start]);
+check('checking in the same family twice adds no one', count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid") === 1);
+$hh = count_rows("SELECT household_id FROM household ORDER BY household_id LIMIT 1");
+if ($hh > 0) {
+	$ev(['action' => 'checkin', 'family' => "h$hh", 'center' => (string) $cid, 'arrived_on' => $start]);
+	$members = count_rows("SELECT COUNT(*) FROM household_member hm JOIN resident_detail rd ON rd.res_ID = hm.res_ID WHERE hm.household_id = $hh AND rd.Status = 'Active' AND rd.res_ID NOT IN (SELECT res_ID FROM resident_death)");
+	check('a household checks in with all its members', count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid AND household_id = $hh") === $members);
+}
+$page = http('GET', "$base/Disaster_Response/event.php?id=$eid", null, $jar)['body'];
+check('event page lists the center with its count', strpos($page, 'ZZTEST Hall') !== false && (bool) preg_match('#\d+ of 2 there now#', $page));
+
+$ev(['action' => 'relief', 'family' => "r$solo", 'item' => 'ZZTEST Rice', 'quantity' => '5', 'unit' => 'kg', 'given_on' => $start, 'received_by' => 'ZZTEST'], 'relief');
+check('relief recorded', count_rows("SELECT COUNT(*) FROM drr_relief WHERE event_id = $eid AND res_ID = $solo AND item = 'ZZTEST Rice' AND quantity = 5") === 1);
+$ev(['action' => 'relief', 'family' => "r$solo", 'item' => 'ZZTEST Rice', 'quantity' => '5', 'unit' => 'kg', 'given_on' => $start, 'received_by' => 'ZZTEST'], 'relief');
+check('the same item to the same family again needs confirming', count_rows("SELECT COUNT(*) FROM drr_relief WHERE event_id = $eid AND item = 'ZZTEST Rice'") === 1);
+$ev(['action' => 'relief', 'family' => "r$solo", 'item' => 'ZZTEST Rice', 'quantity' => '3', 'unit' => 'kg', 'given_on' => date('Y-m-d'), 'received_by' => 'ZZTEST', 'again' => '1'], 'relief');
+check('a confirmed second distribution is recorded', count_rows("SELECT COUNT(*) FROM drr_relief WHERE event_id = $eid AND item = 'ZZTEST Rice'") === 2);
+$report = http('GET', "$base/Disaster_Response/event.php?id=$eid&tab=report", null, $jar)['body'];
+check('report totals the relief per item (8 kg rice)', (bool) preg_match('#ZZTEST Rice</th><td class="text-end">8 kg<#', $report));
+$pdf = http('GET', "$base/Disaster_Response/print.php?event=$eid", null, $jar);
+check('situation report prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0, substr(strip_tags($pdf['body']), 0, 120));
+
+$drr('centers.php', ['action' => 'delete', 'id' => (string) $cid]);
+check('a center with evacuees on record cannot be deleted', count_rows("SELECT COUNT(*) FROM drr_center WHERE center_id = $cid") === 1);
+$drr('events.php', ['action' => 'save', 'id' => (string) $eid, 'name' => 'ZZTEST Typhoon', 'kind' => 'Typhoon', 'started_on' => $start, 'ended_on' => date('Y-m-d'), 'notes' => '']);
+check('ending the event sends everyone home', count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid AND left_on IS NULL") === 0
+	&& count_rows("SELECT COUNT(*) FROM drr_event WHERE event_id = $eid AND ended_on = CURDATE()") === 1);
+
+$vul = http('GET', "$base/Disaster_Response/vulnerable.php", null, $jar);
+$expected = count_rows("SELECT COUNT(*) FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE s.sector = 'PWD' AND rd.Status = 'Active' AND rd.res_ID NOT IN (SELECT res_ID FROM resident_death)");
+check('vulnerable residents page counts the PWDs from the resident records', $vul['code'] === 200 && (bool) preg_match('#>PWD <span class="ms-1 opacity-75">' . $expected . '<#', $vul['body']));
+$pdf = http('GET', "$base/Disaster_Response/print.php?list=vulnerable", null, $jar);
+check('vulnerable list prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0);
+$hw = login('healthworker', 'healthworker');
+$hwPage = http('GET', "$base/Disaster_Response/event.php?id=$eid", null, $hw)['body'];
+http('POST', "$base/Disaster_Response/event.php?id=$eid", ['action' => 'remove_evacuee', 'res_ID' => (string) $solo, 'token' => $dtok], $hw);
+check('the Health Worker can read an event but not change it', strpos($hwPage, 'ZZTEST Hall') !== false && strpos($hwPage, 'Check in a family') === false
+	&& count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid AND res_ID = $solo") === 1);
+@unlink($hw);
+$tj = login('Treasurer', 'Treasurer');
+check('the Treasurer does not get Disaster Response', strpos((string) http('GET', "$base/Disaster_Response/events.php", null, $tj)['redirect'], 'index.php') !== false);
+@unlink($tj);
 
 echo "Clearance settings\n";
 $page = http('GET', "$base/Finance/ClearanceSettings.php", null, $jar);
