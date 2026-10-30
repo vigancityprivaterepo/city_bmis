@@ -53,7 +53,6 @@ $plural = function ($n, $one, $many) { return (int) $n . ' ' . ((int) $n === 1 ?
     ]);
     echo ui_toolbar('incidents', '', 'incidents-' . $show, 'Search cases, names');
 ?>
-    <p class="small text-secondary">Respondents in an open or certified case cannot get a clearance. Mark a case settled once it is mediated, conciliated, arbitrated or dismissed.</p>
 <?php if (!$cases) { ?>
     <div class="list-empty">No cases here.</div>
 <?php } else { ?>

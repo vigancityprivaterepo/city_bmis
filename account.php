@@ -204,7 +204,6 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
         </dl>
     </div>
 <?php if (!$isSecretary) { ?>
-    <p class="small text-secondary">Your position and committee are set by the Barangay Secretary.</p>
 <?php } ?>
 
 <?php if ($isSecretary) { ?>
@@ -216,7 +215,7 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
     ]); ?>
     <?php echo ui_toolbar('accounts', '', 'bmis-accounts', 'Search accounts'); ?>
 <?php if (!$others) { ?>
-    <div class="list-empty">No other accounts yet. Add one for each official who uses BMIS.</div>
+    <div class="list-empty">No other accounts yet.</div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="accounts" id="accounts">
@@ -266,7 +265,7 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
                     <input type="hidden" name="action" value="my_details">
                     <div class="mb-3"><label class="form-label required" for="m_fullname">Full name</label><input class="form-control" id="m_fullname" name="fullname" maxlength="100" required></div>
                     <div class="mb-3"><label class="form-label" for="m_email">Email</label><input class="form-control" type="email" id="m_email" name="email" maxlength="100"></div>
-                    <div><label class="form-label" for="m_device">SMS device ID</label><input class="form-control" id="m_device" name="device" maxlength="100"><div class="form-text">Only if you send announcements by SMS from a phone.</div></div>
+                    <div><label class="form-label" for="m_device">SMS device ID</label><input class="form-control" id="m_device" name="device" maxlength="100"></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

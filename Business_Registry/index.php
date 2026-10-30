@@ -195,7 +195,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     echo ui_toolbar('businesses', $filter, 'businesses-' . $year, 'Search businesses', (bool) $purok);
 ?>
 <?php if (!$list) { ?>
-    <div class="list-empty"><?php echo $all ? 'No business matches.' : 'No businesses yet. Each business permit issued through Clearance & Forms adds its business here; you can also add the ones that have not applied yet.'; ?></div>
+    <div class="list-empty"><?php echo $all ? 'No business matches.' : 'No businesses yet.'; ?></div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="businesses" id="businesses">
@@ -286,7 +286,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                             <label class="form-label required" for="b_owner">Owner</label>
                             <input class="form-control" id="b_owner" name="owner" maxlength="170" list="ownerList" required autocomplete="off" placeholder="Start typing a resident's name">
                             <datalist id="ownerList"><?php foreach ($residents as $rid => $rname) { ?><option value="<?php echo e($rname . ' (#' . $rid . ')'); ?>"></option><?php } ?></datalist>
-                            <div class="form-text">Pick a resident from the list, or type the name of an owner from outside the barangay.</div>
                         </div>
                         <div class="col-sm-5"><label class="form-label" for="b_contact">Contact number</label><input class="form-control" id="b_contact" name="contact" maxlength="50"></div>
                         <div class="col-sm-7"><label class="form-label" for="b_address">Address</label><input class="form-control" id="b_address" name="address" maxlength="255" placeholder="House number and street"></div>
@@ -319,7 +318,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                     <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
                     <input type="hidden" name="action" value="permit">
                     <input type="hidden" name="id">
-                    <p class="small text-secondary">For a permit issued outside BMIS, or before the registry. Permits issued through Clearance &amp; Forms are recorded on their own.</p>
                     <div class="row g-3">
                         <div class="col-4"><label class="form-label required" for="p_year">Year</label><input class="form-control" id="p_year" name="year" inputmode="numeric" maxlength="4" required></div>
                         <div class="col-8"><label class="form-label required" for="p_issued">Issued on</label><input class="form-control" type="date" id="p_issued" name="issued_on" max="<?php echo date('Y-m-d'); ?>" required></div>

@@ -75,7 +75,7 @@ $units = array_column(all_rows($db, 'SELECT DISTINCT unit FROM annual_procuremen
     echo ui_toolbar('procurement', '', 'procurement-plan', 'Search items');
 ?>
 <?php if (!$rows) { ?>
-        <div class="list-empty">No items in the procurement plan yet. Add one with "+ Item".</div>
+        <div class="list-empty">No items in the procurement plan yet.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table list-rows" data-list="procurement">

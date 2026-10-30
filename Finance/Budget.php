@@ -225,7 +225,7 @@ $hasAny = $income + $expenses > 0;
         $filter .= '<option value="' . $yy . '"' . ($year === $yy ? ' selected' : '') . '>' . $yy . ($yy === $editableYear ? ' (being prepared)' : '') . '</option>';
     }
     $filter .= '</select></div>' . ($cat !== '' ? '<input type="hidden" name="cat" value="' . e($cat) . '">' : '') . '<noscript><button class="btn btn-primary" type="submit">Show</button></noscript>'
-        . '<p class="small text-secondary mb-2 ms-2">' . ($editable ? "You are preparing the $year budget. Amounts can be added, changed and removed." : "The $year budget is locked. Only the $editableYear budget can be changed.") . '</p></form>';
+        . ($editable ? '' : '<p class="small text-secondary mb-2 ms-2">Locked. Only the ' . $editableYear . ' budget can be changed.</p>') . '</form>';
     echo ui_toolbar('budget', $filter, 'budget-' . $year . ($cat !== '' ? '-' . $cat : ''), 'Search accounts', true);
 ?>
 <?php if ($cat === '') { ?>
@@ -257,7 +257,7 @@ $hasAny = $income + $expenses > 0;
 
 <?php foreach (CATEGORIES as $key => $c) { if ($key !== $cat) { continue; } $isPs = $c['position'] !== null; ?>
 <?php if (!$data[$key]) { ?>
-    <div class="list-empty" id="cat-<?php echo $key; ?>">No accounts yet. Add one with "Account".</div>
+    <div class="list-empty" id="cat-<?php echo $key; ?>">No accounts yet.</div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="budget" id="cat-<?php echo $key; ?>">

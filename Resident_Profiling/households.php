@@ -182,7 +182,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     echo ui_toolbar('households', $filter, 'households', 'Search household no., head or address', (bool) $purokFilter);
 ?>
 <?php if (!$list) { ?>
-    <div class="list-empty"><?php echo $q !== '' || $purokFilter ? 'No household matches.' : 'No households yet. Start with "Household" and choose the head of the household.'; ?></div>
+    <div class="list-empty"><?php echo $q !== '' || $purokFilter ? 'No household matches.' : 'No households yet.'; ?></div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="households">
@@ -298,7 +298,6 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                     <div class="mb-3">
                         <label class="form-label required" for="head">Head of the household</label>
                         <input class="form-control" id="head" name="head" list="freeResidents" required autocomplete="off" placeholder="Type a resident's name">
-                        <div class="form-text">The household gets the next number (<?php echo e(hh_next_number($db)); ?>). Address and purok fill in from the head's record.</div>
                     </div>
 <?php } ?>
                     <div class="row g-2">
@@ -356,7 +355,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                     <div class="mb-3">
                         <label class="form-label required" for="member">Resident</label>
                         <input class="form-control" id="member" name="member" list="freeResidents" required autocomplete="off" placeholder="Type a resident's name">
-                        <div class="form-text">Residents already in a household are not listed.</div>
+                        
                     </div>
                     <label class="form-label required" for="relationship">Relationship to the head</label>
                     <select class="form-select" id="relationship" name="relationship" required>

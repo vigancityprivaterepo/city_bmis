@@ -162,7 +162,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     echo ui_toolbar('measures', $filter, 'measures', 'Search title, number, author', (bool) $year);
 ?>
 <?php if (!$measures) { ?>
-    <div class="list-empty"><?php echo $q !== '' || $year || $status !== '' ? 'Nothing matches.' : ($canEdit ? 'No measures recorded yet. Add each ordinance and resolution as the council approves it, starting with this year\'s.' : 'No measures recorded yet. The Barangay Secretary adds them as the council approves them.'); ?></div>
+    <div class="list-empty"><?php echo $q !== '' || $year || $status !== '' ? 'Nothing matches.' : ($canEdit ? 'No measures recorded yet.' : 'No measures recorded yet.'); ?></div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="measures" id="measures">

@@ -95,7 +95,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     echo ui_toolbar('events', '', 'disaster-events', 'Search events');
 ?>
 <?php if (!$events) { ?>
-        <div class="list-empty">No events yet. When a typhoon, flood or fire hits the barangay, add it here, then check evacuees into the centers and record the relief given.</div>
+        <div class="list-empty">No events yet.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table list-rows" data-list="events" id="events">
@@ -159,7 +159,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                             </select>
                         </div>
                         <div class="col-sm-6"><label class="form-label required" for="e_start">Started</label><input class="form-control" type="date" id="e_start" name="started_on" max="<?php echo date('Y-m-d'); ?>" required></div>
-                        <div class="col-sm-6"><label class="form-label" for="e_end">Ended</label><input class="form-control" type="date" id="e_end" name="ended_on" max="<?php echo date('Y-m-d'); ?>"><div class="form-text">Leave empty while it is ongoing. Ending it marks everyone still in a center as gone home.</div></div>
+                        <div class="col-sm-6"><label class="form-label" for="e_end">Ended</label><input class="form-control" type="date" id="e_end" name="ended_on" max="<?php echo date('Y-m-d'); ?>"></div>
                         <div class="col-12"><label class="form-label" for="e_notes">Notes</label><textarea class="form-control" id="e_notes" name="notes" rows="3" maxlength="5000" placeholder="Signal number, areas hit, damage"></textarea></div>
                     </div>
                 </div>

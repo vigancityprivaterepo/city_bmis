@@ -226,7 +226,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                         <div class="col-5"><label class="form-label required" for="h_time">Time</label><input class="form-control" type="time" id="h_time" name="time" required></div>
                         <div class="col-sm-6"><label class="form-label" for="h_venue">Venue</label><input class="form-control" id="h_venue" name="venue" maxlength="150"></div>
                         <div class="col-sm-6"><label class="form-label" for="h_presiding">Presiding</label><input class="form-control" id="h_presiding" name="presiding" maxlength="150"></div>
-                        <div class="col-sm-6"><label class="form-label" for="h_served">Summons served on</label><input class="form-control" type="date" id="h_served" name="summons_served_on" max="<?php echo date('Y-m-d'); ?>"><div class="form-text">Fill in once the respondents have received it.</div></div>
+                        <div class="col-sm-6"><label class="form-label" for="h_served">Summons served on</label><input class="form-control" type="date" id="h_served" name="summons_served_on" max="<?php echo date('Y-m-d'); ?>"></div>
                     </div>
                 </div>
                 <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary" id="hearingSave">Schedule</button></div>

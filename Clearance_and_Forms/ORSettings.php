@@ -97,22 +97,16 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
     }
     echo ui_stats($cards);
 ?>
-    <ul class="small text-secondary mb-3 ps-3">
 <?php foreach (BOOKLET_KINDS as $k => $label) { $sm = $summary[$k]; ?>
-        <li><?php
-            if ($sm['next'] !== null) {
-                echo e($label) . ' numbers fill in automatically on Issue clearance.' . ($sm['left'] <= OR_LOW_WARNING ? ' <span class="text-danger">Add the next booklet soon.</span>' : '');
-            } elseif ($sm['any']) {
-                echo '<span class="text-danger">Every ' . $k . ' booklet is used up. Issuing ' . ($k === 'OR' ? 'is paused' : 'new CTCs is paused') . ' until the next booklet is added.</span>';
-            } else {
-                echo 'No ' . $k . ' booklet yet. ' . ($k === 'OR' ? 'Staff type the OR by hand until one is added.' : 'Staff type the CTC by hand until one is added.');
-            } ?></li>
+<?php if ($sm['next'] === null && $sm['any']) { ?>
+    <div class="alert alert-danger" role="alert">Every <?php echo $k; ?> booklet is used up. Add the next booklet.</div>
+<?php } elseif ($sm['next'] !== null && $sm['left'] <= OR_LOW_WARNING) { ?>
+    <div class="alert alert-warning" role="status">Only <?php echo (int) $sm['left']; ?> <?php echo $k; ?> <?php echo $sm['left'] === 1 ? 'form' : 'forms'; ?> left. Add the next booklet soon.</div>
 <?php } ?>
-        <li>A spoiled or cancelled form: use "Change next" to move past it. Numbers already in the release log are skipped automatically. Each kind is used in the order it was added.</li>
-    </ul>
+<?php } ?>
     <?php echo ui_toolbar('booklets', '', 'or-ctc-booklets', 'Search booklets'); ?>
 <?php if (!$booklets) { ?>
-    <div class="list-empty">No booklets yet. Add the OR and CTC booklets in use with their first and last numbers, and Issue clearance will number them automatically.</div>
+    <div class="list-empty">No booklets yet.</div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="booklets">
@@ -173,7 +167,6 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
                         </div>
 <?php } ?>
                     </fieldset>
-                    <p class="text-secondary small">Type the first and last numbers printed on the booklet.</p>
                     <div class="row g-2">
                         <div class="col-6">
                             <label class="form-label required" for="first">First no.</label>
@@ -211,7 +204,6 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
                     <p class="mb-2">Booklet <span class="fw-semibold" id="nextRange"></span></p>
                     <label class="form-label required" for="next">Next number to use</label>
                     <input class="form-control" id="next" name="next" inputmode="numeric" pattern="[0-9]{1,15}" title="Digits only" required>
-                    <div class="form-text">For example, type the number after a spoiled form. One past the last number marks the booklet as used up.</div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

@@ -112,7 +112,7 @@ if ($show === 'low') {
     echo ui_toolbar('medicines', '', 'medicines', 'Search medicines');
 ?>
 <?php if (!$drugs) { ?>
-    <div class="list-empty"><?php echo $q !== '' ? 'No medicine matches "' . e($q) . '".' : ($show !== '' ? 'None.' : 'No medicines yet. Add one with "Medicine".'); ?></div>
+    <div class="list-empty"><?php echo $q !== '' ? 'No medicine matches "' . e($q) . '".' : ($show !== '' ? 'None.' : 'No medicines yet.'); ?></div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="medicines">

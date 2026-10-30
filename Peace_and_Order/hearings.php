@@ -80,7 +80,7 @@ $outcomeClass = ['Settled' => 'text-bg-success', 'Failed' => 'text-bg-danger', '
 <?php } else {
     $list = $show === 'past' ? $past : $upcoming; ?>
 <?php if (!$list) { ?>
-    <div class="list-empty"><?php echo $show === 'past' ? 'No hearings recorded yet.' : 'No hearings scheduled. Open a case from "Cases needing action" or the incident list to schedule one.'; ?></div>
+    <div class="list-empty"><?php echo $show === 'past' ? 'No hearings recorded yet.' : 'No hearings scheduled.'; ?></div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="hearings" id="hearingList">

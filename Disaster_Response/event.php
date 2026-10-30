@@ -298,7 +298,7 @@ $houses = $s['damage'][DRR_HOUSE_KINDS[0]] + $s['damage'][DRR_HOUSE_KINDS[1]];
 <?php if (!$centers) { ?>
         <div class="card-body text-secondary">No evacuation centers are set up. <a href="centers.php">Add the centers</a> first.</div>
 <?php } elseif (!$data['evacuees']) { ?>
-        <div class="card-body text-secondary">No one is checked in yet. Check in each family as it arrives at a center; all members of a household come in together, and anyone who stayed home can be removed. People from outside the barangay go in with "Check in non-residents".</div>
+        <div class="card-body text-secondary">No one is checked in yet.</div>
 <?php } else { ?>
 <?php foreach ($centers as $c) {
         if (empty($byCenter[$c['center_id']])) { continue; }
@@ -357,7 +357,7 @@ $houses = $s['damage'][DRR_HOUSE_KINDS[0]] + $s['damage'][DRR_HOUSE_KINDS[1]];
 <?php } ?>
         </div>
 <?php if (!$relief) { ?>
-        <div class="card-body text-secondary">Nothing recorded yet. Record each item as it is handed to a family; BMIS warns if the same family already received that item.</div>
+        <div class="card-body text-secondary">Nothing recorded yet.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" id="relief">
@@ -396,7 +396,7 @@ $houses = $s['damage'][DRR_HOUSE_KINDS[0]] + $s['damage'][DRR_HOUSE_KINDS[1]];
 <?php } ?>
         </div>
 <?php if (!$damage) { ?>
-        <div class="card-body text-secondary">Nothing recorded. Record each damaged house (totally or partially) and each person who died, was injured or is missing.</div>
+        <div class="card-body text-secondary">Nothing recorded.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" id="damage">
@@ -531,7 +531,6 @@ $houses = $s['damage'][DRR_HOUSE_KINDS[0]] + $s['damage'][DRR_HOUSE_KINDS[1]];
                             </optgroup>
 <?php } ?>
                         </select>
-                        <div class="form-text">Everyone in a household is checked in; remove anyone who stayed home.</div>
                     </div>
                     <div class="row g-3">
                         <div class="col-sm-7"><label class="form-label required" for="ci_center">Center</label><?php echo $centerSelect('ci_center'); ?></div>
@@ -551,7 +550,6 @@ $houses = $s['damage'][DRR_HOUSE_KINDS[0]] + $s['damage'][DRR_HOUSE_KINDS[1]];
                     <?php echo $alertFor('outsiders'); ?>
                     <?php echo $hiddenToken; ?>
                     <input type="hidden" name="action" value="checkin_outsiders">
-                    <p class="small text-secondary">For evacuees who are not residents in BMIS, such as families from a neighboring barangay. They count in the report but are not added to the resident records.</p>
                     <div class="row g-3 mb-3">
                         <div class="col-sm-6"><label class="form-label required" for="o_family">Head of the family</label><input class="form-control" id="o_family" name="family" maxlength="150" required placeholder="Full name"></div>
                         <div class="col-sm-6"><label class="form-label" for="o_origin">Where they came from</label><input class="form-control" id="o_origin" name="origin" maxlength="255" placeholder="Barangay, town"></div>

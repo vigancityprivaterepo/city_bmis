@@ -75,7 +75,6 @@ $h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); 
 				<img class="login-logo mb-3" src="<?php echo $seal; ?>" alt="Seal of Barangay <?php echo $h($office['brgy_Name']); ?>">
 <?php } ?>
 				<h2 class="h4 fw-bold mb-1">Sign in</h2>
-				<p class="text-secondary mb-0">Use your BMIS account.</p>
 			</div>
 			<form method="POST" class="card card-body">
 				<div class="mb-3">

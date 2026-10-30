@@ -58,7 +58,7 @@ $query = array_filter(['purok' => $purok ?: '', 'tag' => $tag], 'strlen');
     echo ui_toolbar('vulnerable', $filter, 'vulnerable-residents', 'Search names or households', (bool) $purok);
 ?>
 <?php if (!$groups) { ?>
-    <div class="list-empty">No one matches. The list comes from birthdays, pregnancies and the PWD and solo parent records in Residents; keep those up to date.</div>
+    <div class="list-empty">No one matches.</div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="vulnerable" id="vulnerable">

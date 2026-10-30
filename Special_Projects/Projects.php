@@ -124,7 +124,7 @@ $total = array_sum(array_column($rows, 'amount'));
 ?>
     <p class="small text-secondary"><?php echo $fund ? e(PROJECT_FUNDS[$fund][0]) : 'All funds'; ?>, <?php echo $year; ?>: <?php echo count($rows); ?> <?php echo count($rows) === 1 ? 'project' : 'projects'; ?>, <?php echo peso($total); ?></p>
 <?php if (!$rows) { ?>
-        <div class="list-empty">No projects for <?php echo $year; ?><?php echo $fund ? ' under ' . e(PROJECT_FUNDS[$fund][0]) : ''; ?> yet. Add one with "+ Project".</div>
+        <div class="list-empty">No projects for <?php echo $year; ?><?php echo $fund ? ' under ' . e(PROJECT_FUNDS[$fund][0]) : ''; ?> yet.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table list-rows" data-list="projects">

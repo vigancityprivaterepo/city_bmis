@@ -80,7 +80,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     echo ui_toolbar('centers', '', 'evacuation-centers', 'Search centers');
 ?>
 <?php if (!$centers) { ?>
-        <div class="list-empty">No evacuation centers yet. Add each place residents can be brought to, with how many persons it holds, before the next typhoon season.</div>
+        <div class="list-empty">No evacuation centers yet.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table list-rows" data-list="centers" id="centers">

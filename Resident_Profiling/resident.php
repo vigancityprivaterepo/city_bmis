@@ -386,7 +386,6 @@ $options = function ($sql, $column) use ($db) {
     }
 </script>
       <div class="modal-body">
-        <p class="text-secondary small mb-3">Fields marked <span class="text-danger">*</span> are required.</p>
 
         <h5 class="section-title">Personal</h5>
         <div class="row g-3 mb-4">

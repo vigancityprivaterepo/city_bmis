@@ -27,7 +27,6 @@ $budgetYears = array_map('intval', array_column(all_rows($db, 'SELECT income_yea
             <form class="card shadow-sm h-100" action="printCollectionDisbursement.php" method="get" target="_blank">
                 <div class="card-header"><i class="bi bi-cash-stack" aria-hidden="true"></i> Collections and disbursements</div>
                 <div class="card-body">
-                    <p class="text-secondary">Every collection and disbursement in one month, with totals and the balance.</p>
                     <div class="row g-2">
                         <div class="col-7">
                             <label class="form-label" for="txMonth">Month</label>
@@ -56,7 +55,6 @@ $budgetYears = array_map('intval', array_column(all_rows($db, 'SELECT income_yea
             <form class="card shadow-sm h-100" action="printFundOperation.php" method="get" target="_blank">
                 <div class="card-header"><i class="bi bi-journal-text" aria-hidden="true"></i> Statement of Fund Operation</div>
                 <div class="card-body">
-                    <p class="text-secondary">The yearly budget (Barangay Budget Preparation Form No. 454): income, personal services, MOOE and NOE.</p>
 <?php if ($budgetYears) { ?>
                     <label class="form-label" for="foYear">Budget year</label>
                     <select class="form-select" id="foYear" name="year" style="max-width: 12rem">

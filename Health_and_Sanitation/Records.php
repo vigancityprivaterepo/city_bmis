@@ -150,7 +150,6 @@ function show_date($d) {
     echo ui_toolbar('records', '', 'health-' . $tab, 'Search by resident' . ($tab === 'given' ? ' or medicine' : ''));
 ?>
 <?php if ($tab === 'newborns') { ?>
-    <p class="small text-secondary">Residents aged 0–1 years, taken from their birthdays in Residents.</p>
 <?php } ?>
 
 <?php if (!$rows) { ?>

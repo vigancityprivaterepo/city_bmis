@@ -88,11 +88,11 @@ rsort($years);
     foreach ($years as $yy) {
         $filter .= '<option value="' . $yy . '"' . ($yy === $year ? ' selected' : '') . '>' . $yy . '</option>';
     }
-    $filter .= '</select></div><noscript><button class="btn btn-primary" type="submit">Show</button></noscript><p class="small text-secondary mb-2 ms-2">Programs for the youth, planned against the ' . e(YOUTH_FUND[0]) . ' set in Finance, Budget.</p></form>';
+    $filter .= '</select></div><noscript><button class="btn btn-primary" type="submit">Show</button></noscript></form>';
     echo ui_toolbar('youth', $filter, 'youth-plan-' . $year, 'Search programs', true);
 ?>
 <?php if (!$rows) { ?>
-        <div class="list-empty">No youth programs for <?php echo $year; ?> yet. Add one with "+ Program".</div>
+        <div class="list-empty">No youth programs for <?php echo $year; ?> yet.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table list-rows" data-list="youth">

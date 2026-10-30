@@ -290,7 +290,7 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
     echo ui_toolbar('today', '', 'released-' . date('Y-m-d'), 'Search today\'s releases');
 ?>
 <?php if (!$recent) { ?>
-    <div class="list-empty">Nothing released yet today. Click <strong>Issue clearance</strong> to start: find the resident, check the blotter, choose the form and purpose, then review and print.</div>
+    <div class="list-empty">Nothing released yet today.</div>
 <?php } else { ?>
     <div class="table-responsive">
       <table class="table list-rows" data-list="today">
@@ -340,9 +340,8 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
               <label class="form-label" for="residentQuery">Search by first or last name</label>
               <div class="input-group mb-2">
                 <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
-                <input class="form-control" type="search" id="residentQuery" placeholder="At least 2 letters, e.g. Dela Cruz" autocomplete="off" aria-describedby="residentHelp">
+                <input class="form-control" type="search" id="residentQuery" placeholder="At least 2 letters, e.g. Dela Cruz" autocomplete="off">
               </div>
-              <div class="form-text mb-2" id="residentHelp">Pick the resident from the results. Not in the list? Add them in Residents first.</div>
               <div class="list-group resident-results" id="residentResults" role="listbox" aria-label="Residents found"></div>
               <div class="wiz-error" id="step1Error" hidden>Choose a resident from the results.</div>
             </section>
@@ -356,7 +355,6 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
 <?php if ($s3 !== '') { ?>
               <div class="alert alert-danger" role="alert"><?php echo $e($s3); ?></div>
 <?php } ?>
-              <p class="text-secondary small d-none" id="noResidentNote">These forms are filled in on the next page without a resident record.</p>
               <fieldset class="mb-3">
                 <legend class="section-title">Form</legend>
                 <div class="row g-2" id="formChoices">
@@ -420,7 +418,6 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
             </section>
 
             <section class="wizard-panel" data-step="4" data-title="Review, then issue and print" aria-label="Step 4: review">
-              <p class="text-secondary small">Check the details. Issuing takes the OR<?php echo $ctcAuto ? ' and CTC' : ''; ?> number and opens the printout.</p>
               <dl class="review-list" id="reviewList"></dl>
             </section>
           </div>
@@ -638,7 +635,6 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
         // Without a resident: only the forms that do not need one, starting at step 3.
         function setMode(none) {
           noResident = none;
-          $('noResidentNote').classList.toggle('d-none', !none);
           form.querySelectorAll('#formChoices > [data-needs-resident]').forEach(function (c) {
             c.hidden = none;
             var r = c.querySelector('input');

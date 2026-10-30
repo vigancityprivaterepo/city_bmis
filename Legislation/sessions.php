@@ -120,7 +120,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     echo ui_toolbar('sessions', $filter, 'sessions', 'Search sessions and minutes', (bool) $year);
 ?>
 <?php if (!$sessions) { ?>
-    <div class="list-empty"><?php echo $canEdit ? 'No sessions recorded yet. After each session, record who attended and the minutes; measures can then be linked to it.' : 'No sessions recorded yet.'; ?></div>
+    <div class="list-empty"><?php echo $canEdit ? 'No sessions recorded yet.' : 'No sessions recorded yet.'; ?></div>
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="sessions" id="sessions">

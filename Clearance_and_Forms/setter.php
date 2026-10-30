@@ -195,7 +195,7 @@ $title = function ($s) { return str_replace([' Of ', ' De ', ' Del '], [' of ', 
                 <option value="<?php echo $e($pl); ?>">
 <?php } ?>
               </datalist>
-              <div class="form-text">Choose from the suggestions.</div>
+              
             </div>
           </div>
           <div class="modal-footer">
