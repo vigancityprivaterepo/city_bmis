@@ -290,3 +290,15 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .modal-title, .card-header {
 	.roster td[data-label="Committee"]:not(:empty)::before, .roster td[data-label="Can open"]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--bmis-muted); font-style: normal; }
 	.roster-actions { text-align: left; }
 }
+
+/* Ordinances & Resolutions */
+.measure-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 42rem; }
+.session > summary { cursor: pointer; list-style: none; padding: .15rem 0; }
+.session > summary::-webkit-details-marker { display: none; }
+.session > summary::before { content: "\203A"; display: inline-block; width: 1rem; color: var(--bmis-muted); transition: transform .15s ease; }
+.session[open] > summary::before { transform: rotate(90deg); }
+.session-body { padding: .75rem 0 .25rem 1rem; }
+.session-minutes { white-space: pre-line; }
+.attendance { columns: 2 16rem; column-gap: 1.5rem; }
+.attendance .form-check { break-inside: avoid; margin-bottom: .35rem; }
+@media (prefers-reduced-motion: reduce) { .session > summary::before { transition: none; } }

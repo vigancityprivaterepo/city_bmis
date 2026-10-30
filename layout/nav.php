@@ -76,6 +76,12 @@ if (!function_exists('bmis_nav_modules')) {
 				$item('Officials', 'Barangay_Officials/chart.php'),
 				$item('Add official', 'Barangay_Officials/add.php'),
 			]],
+			['key' => 'legislation', 'label' => 'Ordinances & Resolutions', 'icon' => 'journal-text', 'href' => 'Legislation/index.php', 'items' => [
+				$item('Ordinances & resolutions', 'Legislation/index.php', null, [
+					'All measures' => '', 'Ordinances' => 'kind=ordinance', 'Resolutions' => 'kind=resolution',
+				]),
+				$item('Sessions & minutes', 'Legislation/sessions.php'),
+			]],
 			['key' => 'reports', 'label' => 'Reports', 'icon' => 'file-earmark-bar-graph', 'href' => 'Report/viewreport.php', 'items' => []],
 		];
 	}
@@ -112,19 +118,19 @@ if (!function_exists('bmis_nav_modules')) {
 	}
 
 	function bmis_role_module_keys($position, $committee) {
-		$councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials'];
+		$councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials', 'legislation'];
 		$committee = bmis_committee_canonical($committee);
 		switch ($position) {
 			case 'Barangay Secretary':
-				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'reports'];
+				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'reports'];
 			case 'Barangay Captain':
-				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials'];
+				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation'];
 			case 'Barangay Councilor':
 				switch ($committee) {
 					case 'Peace and Order':
-						return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials'];
+						return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials', 'legislation'];
 					case 'Health and Sanitation':
-						return ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials'];
+						return ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation'];
 					case 'Education':
 					case 'Sports and Youth':
 					case 'Agriculture':
@@ -141,7 +147,7 @@ if (!function_exists('bmis_nav_modules')) {
 			case 'Barangay Treasurer':
 				return ['dashboard', 'account', 'finance', 'projects', 'announcements', 'officials', 'reports'];
 			case 'SK Chairman':
-				return ['account', 'projects', 'announcements', 'officials'];
+				return ['account', 'projects', 'announcements', 'officials', 'legislation'];
 		}
 		return [];
 	}

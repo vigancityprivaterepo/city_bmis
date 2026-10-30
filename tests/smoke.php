@@ -44,6 +44,8 @@ endstream/s', $pdf, $m)) {
 function cleanup() {
 	global $db;
 	mysqli_query($db, "DELETE FROM accounts WHERE Username LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM sb_measure WHERE title LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM sb_session WHERE minutes LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE s FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE rd.res_fName = 'ZZTEST'");
 	mysqli_query($db, "DELETE m FROM household_member m JOIN household h ON h.household_id = m.household_id WHERE h.address LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM household WHERE address LIKE 'ZZTEST%'");
@@ -490,6 +492,64 @@ check('account deleted', count_rows("SELECT COUNT(*) FROM accounts WHERE ID = $z
 foreach (['admin.php', 'accountedit.php', 'accountinsert.php'] as $old) {
 	check("old $old redirects to Accounts", str_ends_with(http('GET', "$base/$old", null, $jar)['redirect'], '/account.php'));
 }
+
+echo "Ordinances & Resolutions\n";
+$page = http('GET', "$base/Legislation/sessions.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$ltok = $m[1] ?? '';
+check('sessions page loads for the Secretary with a Record button', $page['code'] === 200 && strpos($page['body'], 'Record a session') !== false && $ltok !== '');
+$leg = function ($path, $fields) use ($base, $jar, &$ltok) {
+	return http('POST', "$base/Legislation/$path", $fields + ['token' => $ltok, 'id' => '0'], $jar);
+};
+$leg('sessions.php', ['action' => 'save', 'session_date' => date('Y-m-d', strtotime('+2 days')), 'kind' => 'Regular', 'minutes' => 'ZZTEST minutes']);
+check('a session dated in the future is refused', count_rows("SELECT COUNT(*) FROM sb_session WHERE minutes = 'ZZTEST minutes'") === 0);
+$leg('sessions.php', ['action' => 'save', 'session_date' => '2001-01-15', 'kind' => 'Special', 'minutes' => 'ZZTEST minutes',
+	'member[0]' => 'ZZTEST Kagawad A', 'member[1]' => 'ZZTEST Kagawad B', 'role[0]' => 'Kagawad', 'role[1]' => 'Kagawad', 'present[0]' => '0']);
+$sess = count_rows("SELECT session_id FROM sb_session WHERE minutes = 'ZZTEST minutes'");
+check('session saved with attendance (one present, one absent)', $sess > 0
+	&& count_rows("SELECT COUNT(*) FROM sb_session_attendance WHERE session_id = $sess AND name = 'ZZTEST Kagawad A' AND present = 1") === 1
+	&& count_rows("SELECT COUNT(*) FROM sb_session_attendance WHERE session_id = $sess AND name = 'ZZTEST Kagawad B' AND present = 0") === 1);
+$leg('sessions.php', ['action' => 'save', 'session_date' => '2001-01-15', 'kind' => 'Special', 'minutes' => 'ZZTEST other']);
+check('a second special session on the same day is refused', count_rows("SELECT COUNT(*) FROM sb_session WHERE minutes = 'ZZTEST other'") === 0);
+
+$page = http('GET', "$base/Legislation/index.php", null, $jar);
+check('measures page loads with Add and Print', $page['code'] === 200 && strpos($page['body'], 'Add measure') !== false && strpos($page['body'], 'print.php') !== false);
+$measure = ['action' => 'save', 'kind' => 'ordinance', 'number' => 'ZZ-2001-01', 'title' => 'ZZTEST An ordinance on test', 'summary' => 'ZZTEST summary',
+	'author' => 'ZZTEST Kagawad A', 'committee' => 'Clean and Green', 'session_id' => (string) $sess, 'status' => 'Approved', 'date_approved' => '2001-01-15'];
+$leg('index.php', ['date_approved' => ''] + $measure);
+check('an approved measure needs its approval date', count_rows("SELECT COUNT(*) FROM sb_measure WHERE number = 'ZZ-2001-01'") === 0);
+$leg('index.php', ['committee' => 'Tourism'] + $measure);
+check('a committee outside the list is refused', count_rows("SELECT COUNT(*) FROM sb_measure WHERE number = 'ZZ-2001-01'") === 0);
+$leg('index.php', $measure);
+$mid = count_rows("SELECT measure_id FROM sb_measure WHERE kind = 'Ordinance' AND number = 'ZZ-2001-01' AND session_id = $sess AND status = 'Approved'");
+check('ordinance added and linked to its session', $mid > 0);
+$leg('index.php', ['title' => 'ZZTEST duplicate'] + $measure);
+check('the same ordinance number twice is refused', count_rows("SELECT COUNT(*) FROM sb_measure WHERE number = 'ZZ-2001-01'") === 1);
+$leg('index.php', ['kind' => 'resolution', 'title' => 'ZZTEST A resolution', 'status' => 'Draft', 'date_approved' => ''] + $measure);
+check('a resolution may reuse an ordinance number (separate series); a draft needs no date', count_rows("SELECT COUNT(*) FROM sb_measure WHERE number = 'ZZ-2001-01' AND kind = 'Resolution' AND date_approved IS NULL") === 1);
+$leg('index.php', ['id' => (string) $mid, 'status' => 'Repealed'] + $measure);
+check('ordinance edited to Repealed', count_rows("SELECT COUNT(*) FROM sb_measure WHERE measure_id = $mid AND status = 'Repealed'") === 1);
+$list = http('GET', "$base/Legislation/index.php?kind=resolution&q=ZZTEST", null, $jar)['body'];
+check('Resolutions section with a search lists only the resolution', strpos($list, 'ZZTEST A resolution') !== false && strpos($list, 'ZZTEST An ordinance on test') === false);
+$list = http('GET', "$base/Legislation/sessions.php?y=2001", null, $jar)['body'];
+check('session shows attendance, minutes and the measures taken up', strpos($list, '1 of 2 present') !== false && strpos($list, 'ZZTEST minutes') !== false && strpos($list, 'Ordinance No. ZZ-2001-01') !== false);
+$pdf = http('GET', "$base/Legislation/print.php?q=ZZTEST", null, $jar);
+check('the list prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0, substr(strip_tags($pdf['body']), 0, 120));
+$cj = login('captain', 'captain');
+$cap = http('GET', "$base/Legislation/index.php?q=ZZTEST", null, $cj)['body'];
+http('POST', "$base/Legislation/index.php", ['action' => 'delete', 'id' => (string) $mid, 'token' => $ltok], $cj);
+check('the Captain can read the record but not change it', strpos($cap, 'ZZTEST An ordinance on test') !== false && strpos($cap, 'Add measure') === false
+	&& count_rows("SELECT COUNT(*) FROM sb_measure WHERE measure_id = $mid") === 1);
+@unlink($cj);
+$tj = login('Treasurer', 'Treasurer');
+check('the Treasurer (not in the council) does not get the module', strpos((string) http('GET', "$base/Legislation/index.php", null, $tj)['redirect'], 'index.php') !== false);
+@unlink($tj);
+$leg('sessions.php', ['action' => 'delete', 'id' => (string) $sess]);
+check('deleting a session keeps its measures and unlinks them', count_rows("SELECT COUNT(*) FROM sb_session WHERE session_id = $sess") === 0
+	&& count_rows("SELECT COUNT(*) FROM sb_session_attendance WHERE session_id = $sess") === 0
+	&& count_rows("SELECT COUNT(*) FROM sb_measure WHERE measure_id = $mid AND session_id IS NULL") === 1);
+$leg('index.php', ['action' => 'delete', 'id' => (string) $mid]);
+check('measure deleted', count_rows("SELECT COUNT(*) FROM sb_measure WHERE measure_id = $mid") === 0);
 
 echo "Clearance settings\n";
 $page = http('GET', "$base/Finance/ClearanceSettings.php", null, $jar);
