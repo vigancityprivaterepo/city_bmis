@@ -75,6 +75,12 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        // A table that scrolls sideways (.table-responsive) also clips anything taller than
+        // itself, so a row's "..." menu ended up cut off inside it with its own scrollbar.
+        // Positioned against the window instead, the menu opens over the page.
+        document.querySelectorAll('.table-responsive [data-bs-toggle="dropdown"]').forEach(function (b) {
+            if (!b.hasAttribute('data-bs-popper-config')) b.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
+        });
         document.querySelectorAll('table[data-list]').forEach(setup);
         document.querySelectorAll('[data-list-filter]').forEach(function (b) {
             b.addEventListener('click', function () {

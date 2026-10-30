@@ -272,21 +272,23 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 }
 
 /* Motion (DESIGN.md, MOTION 2). A new page settles in top-down: the header first, then
-   the content, so the eye starts at the title. Menu rows and top-bar controls fade their
+   the content, so the eye starts at the title. Fill mode "backwards", not "both": a kept
+   end frame (an identity transform) would turn each block into the containing block of
+   its row menus, which then got clipped inside scrolling tables. Menu rows and top-bar controls fade their
    colours; the bell list drops in. Off when the system asks for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
 	@keyframes bmis-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 	@keyframes bmis-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-	#bmis-content > .bmis-page-head { animation: bmis-rise .3s cubic-bezier(.2, .7, .3, 1) both; }
+	#bmis-content > .bmis-page-head { animation: bmis-rise .3s cubic-bezier(.2, .7, .3, 1) backwards; }
 	#bmis-content > :not(.bmis-page-head):not(.modal):not(.modal-backdrop):not(script):not(style):not(datalist) {
-		animation: bmis-rise .38s cubic-bezier(.2, .7, .3, 1) .07s both;
+		animation: bmis-rise .38s cubic-bezier(.2, .7, .3, 1) .07s backwards;
 	}
 	#bmis-sidebar .bmis-nav-module,
 	#bmis-sidebar .bmis-nav-item,
 	#bmis-topbar .bmis-logout,
 	#bmis-topbar .bmis-alerts-toggle,
 	#bmis-breadcrumb a { transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
-	#bmis-topbar .bmis-alerts-panel:not([hidden]) { animation: bmis-drop .18s cubic-bezier(.2, .7, .3, 1) both; }
+	#bmis-topbar .bmis-alerts-panel:not([hidden]) { animation: bmis-drop .18s cubic-bezier(.2, .7, .3, 1) backwards; }
 }
 
 /* Hamburger menu: hidden on wide screens */

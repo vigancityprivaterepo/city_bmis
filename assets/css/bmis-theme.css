@@ -257,7 +257,7 @@ a.chip { text-decoration: none; }
 
 	/* Saved / error messages slide in so they are noticed. */
 	@keyframes bmis-note-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-	.alert { animation: bmis-note-in .3s cubic-bezier(.2, .7, .3, 1) both; }
+	.alert { animation: bmis-note-in .3s cubic-bezier(.2, .7, .3, 1) backwards; }
 
 	/* Share and budget bars grow from zero: the proportions are the point of the bar. */
 	@keyframes bmis-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -352,7 +352,7 @@ a.stat-card.active { border-color: var(--bmis-action); box-shadow: inset 0 -3px 
 .wizard-step.skipped { border-top-style: dashed; opacity: .6; }
 @media (max-width: 575.98px) { .wizard-step:not(.current) .wizard-label { display: none; } }
 .wizard-panel { min-height: 14rem; }
-.wizard-panel.is-current { animation: wiz-forward .24s cubic-bezier(.2, .7, .3, 1) both; }
+.wizard-panel.is-current { animation: wiz-forward .24s cubic-bezier(.2, .7, .3, 1) backwards; }
 .wizard-panel.is-current.from-back { animation-name: wiz-back; }
 @keyframes wiz-forward { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes wiz-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
