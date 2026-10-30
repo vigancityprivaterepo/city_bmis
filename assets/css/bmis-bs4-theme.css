@@ -151,3 +151,28 @@ select.form-control { height: calc(2.25rem + 2px); }
 	.modal.fade .modal-dialog { transform: translateY(14px) scale(.985); transition: transform .24s cubic-bezier(.2, .7, .3, 1); }
 	.modal.show .modal-dialog { transform: none; }
 }
+
+/* Open cases in red, certified (sent to court) in amber: same stamp shape. */
+.badge-danger, .badge-warning {
+	background-color: transparent;
+	border: 1.5px solid currentColor;
+	border-radius: 2px;
+	text-transform: uppercase;
+	letter-spacing: .05em;
+}
+.badge-danger { color: #a3322a; }
+.badge-warning { color: #8a5a00; }
+
+/* Case filter: square tabs with counts, as on the clearance report. */
+.case-filter { display: flex; flex-wrap: wrap; gap: .4rem; }
+.case-filter .chip {
+	display: inline-flex; align-items: center; gap: .4rem;
+	border: 1px solid #cfcbbf; background: #fff; color: #34473e;
+	border-radius: .25rem; padding: .25rem .75rem; font-size: .875rem; text-decoration: none;
+}
+.case-filter .chip:hover { border-color: #0f7a4c; color: #0b6a43; }
+.case-filter .chip.active { background: #0f7a4c; border-color: #0f7a4c; color: #fff; }
+.case-filter .chip-count { font-variant-numeric: tabular-nums; opacity: .8; }
+.case-actions { min-width: 12rem; }
+.case-actions .btn { margin: 0 .15rem .4rem; }
+.case-remarks { max-width: 18rem; white-space: pre-line; }

@@ -91,8 +91,8 @@ if (!function_exists('bmis_alerts')) {
 			if ($new > 0) {
 				$alerts[] = ['level' => 'info', 'text' => $plural($new, 'new incident') . ' reported in the last 3 days.', 'href' => 'Peace_and_Order/incident.php'];
 			}
-			// Same rule as the clearance blotter check: any status other than 5 (dismissed) is still open.
-			$old = (int) $one("SELECT COUNT(*) FROM ms_incident WHERE status != 5 AND date_reported < NOW() - INTERVAL 15 DAY");
+			// Open cases only (certified cases have left the barangay's hands).
+			$old = (int) $one("SELECT COUNT(*) FROM ms_incident WHERE (status IS NULL OR status = 0) AND date_reported < NOW() - INTERVAL 15 DAY");
 			if ($old > 0) {
 				$alerts[] = ['level' => 'warning', 'text' => $plural($old, 'case has', 'cases have') . ' been open for more than 15 days.', 'href' => 'Peace_and_Order/incident.php'];
 			}

@@ -3,6 +3,7 @@ session_start();
 include("session.php");
 include 'connection.php';
 require_once __DIR__ . '/or_numbers.php';
+require_once __DIR__ . '/../Peace_and_Order/case_status.php';
 $s1="";
 $s2="";
 $s3="";
@@ -27,7 +28,7 @@ if (isset($_POST['verify_Res'])){
   else{
     $sql_blot =  "SELECT * FROM ms_incident msi
                   LEFT JOIN ms_incident_offender mso ON msi.incident_id = mso.incident_id
-                  WHERE msi.status!=5 AND mso.res_ID='$var_id'";
+                  WHERE " . case_unsettled_sql('msi') . " AND mso.res_ID='" . (int) $var_id . "'";
 
     $result1 = mysqli_query($db, $sql_blot);
     $resultCheck1 = mysqli_num_rows($result1);
@@ -90,7 +91,7 @@ if (isset($_POST['labuleh'])) {
   } else {
     $blocked = false;
     if ($var_id !== '') {
-      $st = $db->prepare("SELECT 1 FROM ms_incident msi JOIN ms_incident_offender mso ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID = ? LIMIT 1");
+      $st = $db->prepare("SELECT 1 FROM ms_incident msi JOIN ms_incident_offender mso ON msi.incident_id = mso.incident_id WHERE " . case_unsettled_sql('msi') . " AND mso.res_ID = ? LIMIT 1");
       $rid = (int) $var_id;
       $st->bind_param('i', $rid);
       $st->execute();
@@ -140,16 +141,15 @@ $noResidentForms = ['Film Making', 'Film Making Permit', 'Shooting Permit', 'Bar
 // Open cases that block the clearance, listed in the popup.
 $openCases = [];
 if ($isBlocked && $selected['id'] !== '') {
-  $statusNames = ['1' => 'Mediated 4a', '2' => 'Conciliated 4b', '3' => 'Arbitrated 4a', '4' => 'Arbitrated 4b'];
   $st = $db->prepare("SELECT DISTINCT msi.incident_id, msi.incident_title, msi.date_incident, msi.status
                       FROM ms_incident msi JOIN ms_incident_offender mso ON msi.incident_id = mso.incident_id
-                      WHERE msi.status != 5 AND mso.res_ID = ? ORDER BY msi.date_incident DESC");
+                      WHERE " . case_unsettled_sql('msi') . " AND mso.res_ID = ? ORDER BY msi.date_incident DESC");
   $rid = (int) $selected['id'];
   $st->bind_param('i', $rid);
   $st->execute();
   $res = $st->get_result();
   while ($res && $row = $res->fetch_assoc()) {
-    $row['status_name'] = $statusNames[(string) $row['status']] ?? 'Open';
+    $row['status_name'] = case_status_name($row['status']);
     $openCases[] = $row;
   }
 }

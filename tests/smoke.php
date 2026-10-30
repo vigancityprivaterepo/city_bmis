@@ -383,8 +383,38 @@ $offset = log_size();
 $r = http('GET', "$base/Peace_and_Order/print_incident.php?print=$incidentId", null, $jar);
 check('Peace and Order: incident prints as a PDF', strncmp($r['body'], '%PDF', 4) === 0 && fatal_logged_since($offset) === '', fatal_logged_since($offset) ?: substr(strip_tags($r['body']), 0, 120));
 
+echo "Settling blotter cases\n";
+check('a new case starts Open', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND status = 0 AND settled_on IS NULL") === 1);
+// A resident with no blocking case becomes this case's offender.
+$offRes = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL) LIMIT 1");
+mysqli_query($db, "INSERT INTO ms_incident_offender (incident_id, res_ID, description, complainantType_ID) VALUES ($incidentId, $offRes, 'ZZTEST', 1)");
+$blocked = function () use ($base, $jar, $offRes) {
+	return strpos(http('POST', "$base/Clearance_and_Forms/index.php", ['verify_Res' => 1, 'a1' => $offRes], $jar)['body'], 'blockedModal.show();') !== false;
+};
+check('the offender of an open case is blocked from clearances', $blocked());
+$list = http('GET', "$base/Peace_and_Order/incident.php?show=open", null, $jar)['body'];
+preg_match('/name="token" value="([0-9a-f]+)"/', $list, $m);
+$ptok = $m[1] ?? '';
+check('Open filter lists the case with a Mark settled button', strpos($list, ">#$incidentId<") !== false && strpos($list, 'Mark settled') !== false && $ptok !== '');
+$settle = function ($fields) use ($base, $jar, $ptok, $incidentId) {
+	return http('POST', "$base/Peace_and_Order/settle.php", $fields + ['token' => $ptok, 'id' => (string) $incidentId], $jar);
+};
+$settle(['action' => 'settle', 'outcome' => '1', 'settled_on' => date('Y-m-d', strtotime('+1 day')), 'remarks' => '']);
+check('a settlement date in the future is refused', count_rows("SELECT status FROM ms_incident WHERE incident_id = $incidentId") === 0);
+$settle(['action' => 'settle', 'outcome' => '9', 'settled_on' => date('Y-m-d'), 'remarks' => '']);
+check('an unknown outcome is refused', count_rows("SELECT status FROM ms_incident WHERE incident_id = $incidentId") === 0);
+$settle(['action' => 'settle', 'outcome' => '6', 'settled_on' => date('Y-m-d'), 'remarks' => 'ZZTEST to court']);
+check('certified to file action: recorded, offender still blocked', count_rows("SELECT status FROM ms_incident WHERE incident_id = $incidentId") === 6 && $blocked());
+$settle(['action' => 'settle', 'outcome' => '1', 'settled_on' => date('Y-m-d'), 'remarks' => 'ZZTEST both parties agreed']);
+check('marked settled (mediated) with date and remarks', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND status = 1 AND settled_on = CURDATE() AND settlement_remarks = 'ZZTEST both parties agreed'") === 1);
+check('the offender of a settled case can get a clearance', !$blocked());
+$list = http('GET', "$base/Peace_and_Order/incident.php?show=settled", null, $jar)['body'];
+check('Settled filter lists it with the outcome and a Reopen button', strpos($list, ">#$incidentId<") !== false && strpos($list, 'Mediated (4a)') !== false && strpos($list, 'js-reopen') !== false);
+$settle(['action' => 'reopen']);
+check('reopen clears the settlement and blocks the offender again', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND status = 0 AND settled_on IS NULL AND settlement_remarks IS NULL") === 1 && $blocked());
+
 echo "Clearances\n";
-$rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL) LIMIT 1");
+$rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL) LIMIT 1");
 if (count_rows("SELECT COUNT(*) FROM or_booklet") === 0) {
 	$r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'or' => 'OR1', 'crc' => 'CTC1', 'labuleh' => 1], $jar);
 	check('clearance request redirects to the form', strpos((string) $r['redirect'], 'Clearances/BarangayClearance.php') !== false, "redirect: {$r['redirect']}");

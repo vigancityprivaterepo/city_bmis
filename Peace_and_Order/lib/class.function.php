@@ -153,9 +153,13 @@ class allfunctions extends database{
     public function updateIncident($data){
         $data = $this->escapeData($data);
         $dateNow = date('Y-m-d H:i:s');
-        $query = "UPDATE ms_incident SET case_incident = '".$data['incident_type']."', blotterType_id = '".$data['blotter_type']."', status = '".$data['status']."', date_incident = '".$data['date']."', time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."', date_reported = '".$dateNow."' WHERE incident_id = '".$data['id']."' ";
+        $query = "UPDATE ms_incident SET case_incident = '".$data['incident_type']."', blotterType_id = '".$data['blotter_type']."', status = '".$data['status']."', date_incident = '".$data['date']."', time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."' WHERE incident_id = '".$data['id']."' ";
+        // date_reported is no longer reset on edit: it is when the case was reported.
         // $query = "UPDATE ms_incident SET date_incident = '".$data['date']."', time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."', date_reported = '".$dateNow."' WHERE incident_id = '".$data['id']."' ";
         $this->db->update($query);
+        // Keep the settlement date in step with a status chosen here: none while open,
+        // today if the case was settled or certified without one.
+        $this->db->update("UPDATE ms_incident SET settled_on = IF(status = 0, NULL, COALESCE(settled_on, CURDATE())), settlement_remarks = IF(status = 0, NULL, settlement_remarks) WHERE incident_id = " . (int) $data['id']);
         if($data['complianantTypeOffender'] == 2){
             $query2 = "UPDATE ms_incident_offender  SET res_ID = null ,offender_name = '".$data['offender_name']."', offender_gender = '".$data['offender_gender']."', offender_address = '".$data['offender_address']."', description = '".$data['offender_description']."', complainantType_ID = '".$data['complianantTypeOffender']."'  WHERE incident_id = '".$data['id']."' ";
             $this->db->update($query2);

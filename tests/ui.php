@@ -43,7 +43,7 @@ $r = http('GET', "$base/Clearance_and_Forms/index.php", null, $anon);
 check('anonymous visitor gets no shell', shell_count($r['body']) === 0);
 check('anonymous visitor still told to log in', strpos($r['body'], 'YOU MUST BE LOGGED IN') !== false);
 
-$rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL) LIMIT 1");
+$rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL) LIMIT 1");
 $lastRelease = count_rows("SELECT COALESCE(MAX(release_ID), 0) FROM form_release");
 $r = http('GET', "$base/Clearance_and_Forms/Clearances/BarangayClearance.php?res_ID=$rid&or=T&crc=T", null, $jar);
 check('printed clearance not wrapped', $r['code'] === 200 && shell_count($r['body']) === 0);
@@ -84,7 +84,7 @@ if (!$realBooklet) {
 	check('next number can be moved past a spoiled receipt (here: to used up)', count_rows("SELECT next_no FROM or_booklet WHERE id = $bid") === 990000004);
 	$r = $issue();
 	check('when every booklet is used up, issuing stops with a message', $r['redirect'] === '' && strpos($r['body'], 'OR booklet is used up') !== false);
-	$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL LIMIT 1");
+	$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL LIMIT 1");
 	if ($blockedRid > 0) {
 		$orPost(['action' => 'next', 'id' => (string) $bid, 'next' => '990000003']);
 		http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $blockedRid, 'crc' => 'ZZCTC', 'labuleh' => 1], $jar);
@@ -259,7 +259,7 @@ check('step bar shows the 4 steps', preg_match_all('#class="step[ "]#', $issue) 
 check('preselected resident clear: green result box', (bool) preg_match('#class="alert alert-success[^"]*"[^>]*>[^<]*(<[^>]+>[^<]*)*Resident is clear!#', $issue));
 check('resident search still posts searchbtn', strpos($issue, 'name="searchbtn"') !== false);
 check('clear resident: form choice opens in a popup', strpos($issue, 'id="issueModal"') !== false && strpos($issue, 'issueModal.show()') !== false);
-$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE msi.status != 5 AND mso.res_ID IS NOT NULL LIMIT 1");
+$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL LIMIT 1");
 if ($blockedRid > 0) {
 	$blocked = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$blockedRid", null, $jar)['body'];
 	check('unsettled case: red popup lists the open case', strpos($blocked, 'blockedModal.show()') !== false && strpos($blocked, 'Peace_and_Order/update_incident.php?edit=') !== false);
