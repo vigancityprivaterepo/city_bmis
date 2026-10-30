@@ -98,28 +98,34 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 </head>
 <body>
     <?php echo app_alert($flash); ?>
-
-    <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-            <h2 class="h6 mb-0">Sessions <span class="fw-normal text-secondary"><?php echo count($sessions); ?></span></h2>
-            <form method="get" class="d-flex align-items-center gap-2 ms-auto">
-                <label class="visually-hidden" for="y">Year</label>
-                <select class="form-select form-select-sm" id="y" name="y" onchange="this.form.submit()">
-                    <option value="">All years</option>
-<?php foreach ($years as $yy) { ?>
-                    <option value="<?php echo (int) $yy; ?>"<?php echo (int) $yy === $year ? ' selected' : ''; ?>><?php echo (int) $yy; ?></option>
-<?php } ?>
-                </select>
-                <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Show</button></noscript>
-            </form>
-<?php if ($canEdit) { ?>
-            <button class="btn btn-sm btn-primary js-session" type="button">Record a session</button>
-<?php } ?>
-        </div>
+<?php
+    $kindCount = ['Regular' => 0, 'Special' => 0];
+    $taken = 0;
+    foreach ($sessions as $s) {
+        $kindCount[$s['kind']] = ($kindCount[$s['kind']] ?? 0) + 1;
+        $taken += count($measures[(int) $s['session_id']] ?? []);
+    }
+    echo ui_actions($canEdit ? '<button class="btn btn-primary js-session" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record a session</button>' : '');
+    echo ui_stats([
+        ['label' => $year ? "Sessions in $year" : 'Sessions', 'value' => count($sessions), 'icon' => 'calendar3', 'tone' => 'ink'],
+        ['label' => 'Regular', 'value' => $kindCount['Regular'], 'icon' => 'calendar-check-fill', 'tone' => 'green'],
+        ['label' => 'Special', 'value' => $kindCount['Special'], 'icon' => 'calendar-event-fill', 'tone' => 'amber'],
+        ['label' => 'Measures taken up', 'value' => $taken, 'icon' => 'file-earmark-text-fill', 'tone' => 'teal'],
+    ]);
+    $filter = '<form method="get" class="d-flex flex-wrap align-items-end gap-2"><div><label class="form-label" for="y">Year</label><select class="form-select" id="y" name="y"><option value="">All years</option>';
+    foreach ($years as $yy) {
+        $filter .= '<option value="' . (int) $yy . '"' . ((int) $yy === $year ? ' selected' : '') . '>' . (int) $yy . '</option>';
+    }
+    $filter .= '</select></div><button class="btn btn-primary" type="submit">Apply</button>' . ($year ? '<a class="btn btn-link" href="sessions.php">Clear</a>' : '') . '</form>';
+    echo ui_toolbar('sessions', $filter, 'sessions', 'Search sessions and minutes', (bool) $year);
+?>
 <?php if (!$sessions) { ?>
-        <div class="card-body text-secondary"><?php echo $canEdit ? 'No sessions recorded yet. After each session, record who attended and the minutes; measures can then be linked to it.' : 'No sessions recorded yet.'; ?></div>
+    <div class="list-empty"><?php echo $canEdit ? 'No sessions recorded yet. After each session, record who attended and the minutes; measures can then be linked to it.' : 'No sessions recorded yet.'; ?></div>
 <?php } else { ?>
-        <div class="list-group list-group-flush" id="sessions">
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="sessions" id="sessions">
+            <thead><tr><th>Session</th><th>Attendance</th><th>Measures taken up</th><th>Minutes</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($sessions as $s) {
         $sid = (int) $s['session_id'];
         $att = $attendance[$sid] ?? [];
@@ -127,42 +133,58 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $away = array_values(array_filter($att, function ($a) { return (int) $a['present'] === 0; }));
         $data = ['id' => (string) $sid, 'session_date' => $s['session_date'], 'kind' => $s['kind'], 'minutes' => $s['minutes'],
                  'attendance' => array_map(function ($a) { return ['name' => $a['name'], 'role' => $a['role'], 'present' => (int) $a['present']]; }, $att)]; ?>
-            <details class="list-group-item session">
-                <summary class="d-flex flex-wrap align-items-baseline gap-2">
-                    <span class="fw-semibold"><?php echo e(sb_date($s['session_date'], 'l, F j, Y')); ?></span>
-                    <span class="text-secondary"><?php echo e($s['kind']); ?> session</span>
-                    <span class="ms-auto small text-secondary"><?php echo count($here); ?> of <?php echo count($att); ?> present<?php echo isset($measures[$sid]) ? ' &middot; ' . count($measures[$sid]) . ' ' . (count($measures[$sid]) === 1 ? 'measure' : 'measures') : ''; ?></span>
-                </summary>
-                <div class="session-body">
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <h3 class="h6">Present</h3>
-                            <ul class="list-unstyled small mb-2"><?php foreach ($here as $a) { ?><li><?php echo e($a['name']); ?><?php echo $a['role'] !== '' ? ' <span class="text-secondary">(' . e($a['role']) . ')</span>' : ''; ?></li><?php } ?><?php echo $here ? '' : '<li class="text-secondary">none recorded</li>'; ?></ul>
-<?php if ($away) { ?>
-                            <h3 class="h6">Absent</h3>
-                            <ul class="list-unstyled small mb-0"><?php foreach ($away as $a) { ?><li><?php echo e($a['name']); ?></li><?php } ?></ul>
-<?php } ?>
-                        </div>
-                        <div class="col-md-8">
-                            <h3 class="h6">Minutes</h3>
-                            <div class="session-minutes small"><?php echo $s['minutes'] !== '' ? e($s['minutes']) : '<span class="text-secondary">No minutes written yet.</span>'; ?></div>
-<?php if (isset($measures[$sid])) { ?>
-                            <h3 class="h6 mt-3">Measures taken up</h3>
-                            <ul class="small mb-0"><?php foreach ($measures[$sid] as $m) { ?><li><?php echo e($m['kind'] . ' No. ' . $m['number'] . ': ' . $m['title']); ?></li><?php } ?></ul>
-<?php } ?>
-                        </div>
-                    </div>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span><div><div class="row-title"><?php echo e(sb_date($s['session_date'], 'l, F j, Y')); ?></div><div class="row-sub"><?php echo e($s['kind']); ?> session</div></div></div></td>
+                    <td><?php echo count($here); ?> of <?php echo count($att); ?> present</td>
+                    <td><?php echo count($measures[$sid] ?? []); ?></td>
+                    <td data-export="<?php echo e($s['minutes']); ?>"><?php echo $s['minutes'] !== '' ? '<span class="badge text-bg-success">Written</span>' : '<span class="badge text-bg-secondary">Not yet</span>'; ?></td>
+                    <td class="row-actions">
+                        <button class="btn btn-sm btn-primary js-view" type="button" data-id="<?php echo $sid; ?>" data-title="<?php echo e($s['kind'] . ' session, ' . sb_date($s['session_date'])); ?>">View</button>
 <?php if ($canEdit) { ?>
-                    <div class="d-flex gap-2 mt-3">
-                        <button class="btn btn-sm btn-outline-primary js-session" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button>
-                        <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo $sid; ?>" data-name="<?php echo e(strtolower($s['kind']) . ' session of ' . sb_date($s['session_date'])); ?>">Delete</button>
-                    </div>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for this session"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-session" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button></li>
+                                <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo $sid; ?>" data-name="<?php echo e(strtolower($s['kind']) . ' session of ' . sb_date($s['session_date'])); ?>">Delete</button></li>
+                            </ul>
+                        </div>
 <?php } ?>
-                </div>
-            </details>
+                        <template id="session-<?php echo $sid; ?>">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <h3 class="h6">Present</h3>
+                                    <ul class="list-unstyled small mb-2"><?php foreach ($here as $a) { ?><li><?php echo e($a['name']); ?><?php echo $a['role'] !== '' ? ' <span class="text-secondary">(' . e($a['role']) . ')</span>' : ''; ?></li><?php } ?><?php echo $here ? '' : '<li class="text-secondary">none recorded</li>'; ?></ul>
+<?php if ($away) { ?>
+                                    <h3 class="h6">Absent</h3>
+                                    <ul class="list-unstyled small mb-0"><?php foreach ($away as $a) { ?><li><?php echo e($a['name']); ?></li><?php } ?></ul>
 <?php } ?>
+                                </div>
+                                <div class="col-md-8">
+                                    <h3 class="h6">Minutes</h3>
+                                    <div class="session-minutes small"><?php echo $s['minutes'] !== '' ? e($s['minutes']) : '<span class="text-secondary">No minutes written yet.</span>'; ?></div>
+<?php if (isset($measures[$sid])) { ?>
+                                    <h3 class="h6 mt-3">Measures taken up</h3>
+                                    <ul class="small mb-0"><?php foreach ($measures[$sid] as $m) { ?><li><?php echo e($m['kind'] . ' No. ' . $m['number'] . ': ' . $m['title']); ?></li><?php } ?></ul>
+<?php } ?>
+                                </div>
+                            </div>
+                        </template>
+                    </td>
+                </tr>
+<?php } ?>
+            </tbody>
+        </table>
+    </div>
+    <?php echo ui_pager('sessions'); ?>
+<?php } ?>
+
+    <div class="modal fade" id="viewModal" tabindex="-1" aria-labelledby="viewTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h2 class="modal-title h5" id="viewTitle">Session</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                <div class="modal-body" id="viewBody"></div>
+            </div>
         </div>
-<?php } ?>
     </div>
 
 <?php if ($canEdit) { ?>
@@ -234,6 +256,17 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 <?php } ?>
 
 <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.js-view');
+    if (!b) return;
+    var body = document.getElementById('viewBody');
+    body.textContent = '';
+    body.appendChild(document.getElementById('session-' + b.dataset.id).content.cloneNode(true));
+    document.getElementById('viewTitle').textContent = b.dataset.title;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('viewModal')).show();
+});
+</script>
 <?php if ($canEdit) { ?>
 <script>
 (function () {

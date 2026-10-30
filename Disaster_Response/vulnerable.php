@@ -13,10 +13,12 @@ $people = drr_people($db);
 $groups = [];
 $counts = array_fill_keys(array_keys(DRR_TAGS), 0);
 $total = 0;
+$allCount = 0; // vulnerable residents in the purok, whatever the reason
 foreach ($people as $p) {
     if (!$p['tags'] || ($purok && $p['purok'] !== $purok)) {
         continue;
     }
+    $allCount++;
     foreach ($p['tags'] as $t) {
         $counts[$t]++;
     }
@@ -37,61 +39,45 @@ $query = array_filter(['purok' => $purok ?: '', 'tag' => $tag], 'strlen');
     <?php echo app_head('Vulnerable residents'); ?>
 </head>
 <body>
-    <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-end gap-3">
-            <form method="get" class="d-flex flex-wrap align-items-end gap-2" id="filterForm">
-                <div>
-                    <label class="form-label" for="purok">Purok</label>
-                    <select class="form-select" id="purok" name="purok" onchange="this.form.submit()">
-                        <option value="">All puroks</option>
-<?php foreach ($puroks as $pid => $pname) { ?>
-                        <option value="<?php echo $pid; ?>"<?php echo $pid === $purok ? ' selected' : ''; ?>><?php echo e($pname); ?></option>
-<?php } ?>
-                    </select>
-                </div>
-<?php if ($tag !== '') { ?>
-                <input type="hidden" name="tag" value="<?php echo e($tag); ?>">
-<?php } ?>
-                <noscript><button class="btn btn-outline-primary" type="submit">Show</button></noscript>
-            </form>
-            <a class="btn btn-outline-primary ms-auto" target="_blank" href="print.php?list=vulnerable<?php echo $query ? '&amp;' . e(http_build_query($query)) : ''; ?>">Print list</a>
-        </div>
-        <div class="card-body border-top pt-3">
-            <nav class="d-flex flex-wrap gap-2" aria-label="Show only">
-                <a class="chip<?php echo $tag === '' ? ' active' : ''; ?>" href="vulnerable.php<?php echo $purok ? '?purok=' . $purok : ''; ?>"<?php echo $tag === '' ? ' aria-current="page"' : ''; ?>>All vulnerable</a>
-<?php foreach (DRR_TAGS as $t => $label) { ?>
-                <a class="chip<?php echo $tag === $t ? ' active' : ''; ?>" href="vulnerable.php?<?php echo e(http_build_query(array_filter(['purok' => $purok ?: '', 'tag' => $t], 'strlen'))); ?>"<?php echo $tag === $t ? ' aria-current="page"' : ''; ?>><?php echo e($label); ?> <span class="ms-1 opacity-75"><?php echo $counts[$t]; ?></span></a>
-<?php } ?>
-            </nav>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="card-header"><h2 class="h6 mb-0"><?php echo $total; ?> <?php echo $total === 1 ? 'resident' : 'residents'; ?><?php echo $purok ? ' in ' . e($puroks[$purok] ?? '') : ''; ?></h2></div>
+<?php
+    $href = function ($t) use ($purok) { $q = array_filter(['purok' => $purok ?: '', 'tag' => $t], 'strlen'); return 'vulnerable.php' . ($q ? '?' . http_build_query($q) : ''); };
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=vulnerable' . ($query ? '&amp;' . e(http_build_query($query)) : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print checklist</a>');
+    $tones = ['infant' => 'teal', 'child' => 'teal', 'pregnant' => 'violet', 'senior' => 'amber', 'pwd' => 'green', 'solo' => 'ink'];
+    $icons = ['infant' => 'balloon-heart-fill', 'child' => 'balloon-fill', 'pregnant' => 'heart-pulse-fill', 'senior' => 'person-standing', 'pwd' => 'universal-access', 'solo' => 'person-fill'];
+    $cards = [['label' => 'All vulnerable' . ($purok ? ', ' . ($puroks[$purok] ?? '') : ''), 'value' => $allCount, 'icon' => 'shield-fill-exclamation', 'tone' => 'red', 'href' => $href(''), 'active' => $tag === '']];
+    foreach (DRR_TAGS as $t => $label) {
+        $cards[] = ['label' => $label, 'value' => $counts[$t], 'icon' => $icons[$t], 'tone' => $tones[$t], 'href' => $href($t), 'active' => $tag === $t];
+    }
+    echo ui_stats($cards);
+    $filter = '<form method="get" class="d-flex flex-wrap align-items-end gap-2">' . ($tag !== '' ? '<input type="hidden" name="tag" value="' . e($tag) . '">' : '')
+        . '<div><label class="form-label" for="purok">Purok</label><select class="form-select" id="purok" name="purok"><option value="">All puroks</option>';
+    foreach ($puroks as $pid => $pname) {
+        $filter .= '<option value="' . $pid . '"' . ($pid === $purok ? ' selected' : '') . '>' . e($pname) . '</option>';
+    }
+    $filter .= '</select></div><button class="btn btn-primary" type="submit">Apply</button>' . ($purok ? '<a class="btn btn-link" href="' . e($href($tag)) . '">All puroks</a>' : '') . '</form>';
+    echo ui_toolbar('vulnerable', $filter, 'vulnerable-residents', 'Search names or households', (bool) $purok);
+?>
 <?php if (!$groups) { ?>
-        <div class="card-body text-secondary">No one matches. The list comes from birthdays, pregnancies and the PWD and solo parent records in Residents; keep those up to date.</div>
+    <div class="list-empty">No one matches. The list comes from birthdays, pregnancies and the PWD and solo parent records in Residents; keep those up to date.</div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0" id="vulnerable">
-                <thead><tr><th>Name</th><th class="text-end">Age</th><th>Sex</th><th>Why</th></tr></thead>
-<?php foreach ($groups as $place => $families) { ?>
-                <tbody>
-                    <tr class="vul-purok"><th colspan="4" scope="colgroup"><?php echo e($place); ?></th></tr>
-<?php foreach ($families as $family => $list) { ?>
-                    <tr class="vul-family"><td colspan="4"><?php echo e($family); ?></td></tr>
-<?php foreach ($list as $p) { ?>
-                    <tr>
-                        <td class="ps-4"><?php echo e($p['name']); ?></td>
-                        <td class="text-end"><?php echo $p['age'] !== null ? (int) $p['age'] : '<span class="text-secondary">?</span>'; ?></td>
-                        <td><?php echo e($p['sex']); ?></td>
-                        <td><?php echo drr_tag_html($p['tags']); ?></td>
-                    </tr>
-<?php } } ?>
-                </tbody>
-<?php } ?>
-            </table>
-        </div>
-<?php } ?>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="vulnerable" id="vulnerable">
+            <thead><tr><th>Name</th><th>Age</th><th>Sex</th><th>Purok</th><th>Household</th><th>Why</th></tr></thead>
+            <tbody>
+<?php foreach ($groups as $place => $families) { foreach ($families as $family => $list) { foreach ($list as $p) { ?>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span><div class="row-title"><?php echo e($p['name']); ?></div></div></td>
+                    <td><?php echo $p['age'] !== null ? (int) $p['age'] : '<span class="text-secondary">?</span>'; ?></td>
+                    <td><?php echo e($p['sex']); ?></td>
+                    <td><?php echo e($place); ?></td>
+                    <td><?php echo e($family); ?></td>
+                    <td data-export="<?php echo e(implode(', ', array_map(function ($t) { return DRR_TAGS[$t]; }, $p['tags']))); ?>"><?php echo drr_tag_html($p['tags']); ?></td>
+                </tr>
+<?php } } } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('vulnerable'); ?>
+<?php } ?>
 </body>
 </html>

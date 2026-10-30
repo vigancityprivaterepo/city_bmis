@@ -684,7 +684,7 @@ check('ending the event sends everyone home', count_rows("SELECT COUNT(*) FROM d
 
 $vul = http('GET', "$base/Disaster_Response/vulnerable.php", null, $jar);
 $expected = count_rows("SELECT COUNT(*) FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE s.sector = 'PWD' AND rd.Status = 'Active' AND rd.res_ID NOT IN (SELECT res_ID FROM resident_death)");
-check('vulnerable residents page counts the PWDs from the resident records', $vul['code'] === 200 && (bool) preg_match('#>PWD <span class="ms-1 opacity-75">' . $expected . '<#', $vul['body']));
+check('vulnerable residents page counts the PWDs from the resident records', $vul['code'] === 200 && (bool) preg_match('#>PWD</span><span class="stat-value d-block">' . $expected . '<#', $vul['body']));
 $pdf = http('GET', "$base/Disaster_Response/print.php?list=vulnerable", null, $jar);
 check('vulnerable list prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0);
 $hw = login('healthworker', 'healthworker');

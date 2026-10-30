@@ -6,7 +6,8 @@ require __DIR__ . '/lib.php';
 $kind = isset(MEASURE_KINDS[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
 $year = (int) ($_GET['y'] ?? 0);
 $q = trim((string) ($_GET['q'] ?? ''));
-$query = array_filter(['kind' => $kind, 'y' => $year ?: '', 'q' => $q], 'strlen');
+$status = in_array($_GET['status'] ?? '', MEASURE_STATUSES, true) ? $_GET['status'] : '';
+$query = array_filter(['kind' => $kind, 'y' => $year ?: '', 'q' => $q, 'status' => $status], 'strlen');
 $self = 'index.php' . ($query ? '?' . http_build_query($query) : '');
 $canEdit = sb_can_edit();
 
@@ -100,6 +101,16 @@ if ($year) {
     $types .= 'i';
     $params[] = $year;
 }
+// Counts per status for the cards (within the chosen kind and year, before the status filter).
+$statusCounts = array_fill_keys(MEASURE_STATUSES, 0);
+foreach (all_rows($db, 'SELECT m.status, COUNT(*) AS n FROM sb_measure m WHERE ' . implode(' AND ', $where) . ' GROUP BY m.status', $types, ...$params) as $r) {
+    $statusCounts[$r['status']] = (int) $r['n'];
+}
+if ($status !== '') {
+    $where[] = 'm.status = ?';
+    $types .= 's';
+    $params[] = $status;
+}
 if ($q !== '') {
     $where[] = '(m.title LIKE ? OR m.number LIKE ? OR m.author LIKE ? OR m.summary LIKE ?)';
     $like = '%' . $q . '%';
@@ -126,81 +137,72 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 </head>
 <body>
     <?php echo app_alert($flash); ?>
-
-    <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-            <h2 class="h6 mb-0"><?php echo e($heading); ?> <span class="fw-normal text-secondary"><?php echo count($measures); ?></span></h2>
-            <div class="ms-auto d-flex flex-wrap gap-2">
-                <a class="btn btn-sm btn-outline-primary" target="_blank" href="print.php<?php echo $query ? '?' . e(http_build_query($query)) : ''; ?>">Print list</a>
-<?php if ($canEdit) { ?>
-                <button class="btn btn-sm btn-primary js-measure" type="button" data-row="<?php echo e(json_encode(['kind' => $kind ?: 'ordinance'])); ?>">Add <?php echo $kind !== '' ? strtolower(MEASURE_KINDS[$kind]) : 'measure'; ?></button>
-<?php } ?>
-            </div>
-        </div>
-        <div class="card-body border-bottom">
-            <form method="get" class="d-flex flex-wrap align-items-end gap-2" role="search">
-<?php if ($kind !== '') { ?>
-                <input type="hidden" name="kind" value="<?php echo e($kind); ?>">
-<?php } ?>
-                <div class="flex-grow-1" style="min-width: 14rem">
-                    <label class="form-label" for="q">Search</label>
-                    <input class="form-control" type="search" id="q" name="q" value="<?php echo e($q); ?>" placeholder="Title, number, author or words in the summary">
-                </div>
-                <div>
-                    <label class="form-label" for="y">Year</label>
-                    <select class="form-select" id="y" name="y">
-                        <option value="">All years</option>
-<?php foreach ($years as $yy) { ?>
-                        <option value="<?php echo (int) $yy; ?>"<?php echo (int) $yy === $year ? ' selected' : ''; ?>><?php echo (int) $yy; ?></option>
-<?php } ?>
-                    </select>
-                </div>
-                <button class="btn btn-outline-primary" type="submit">Search</button>
-<?php if ($q !== '' || $year) { ?>
-                <a class="btn btn-link" href="index.php<?php echo $kind !== '' ? '?kind=' . $kind : ''; ?>">Clear</a>
-<?php } ?>
-            </form>
-        </div>
+<?php
+    $base = array_filter(['kind' => $kind, 'y' => $year ?: ''], 'strlen');
+    $href = function (array $extra) use ($base) { $q = array_filter($extra + $base, 'strlen'); return 'index.php' . ($q ? '?' . http_build_query($q) : ''); };
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php' . ($query ? '?' . e(http_build_query($query)) : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print list</a>'
+        . ($canEdit ? '<button class="btn btn-primary js-measure" type="button" data-row="' . e(json_encode(['kind' => $kind ?: 'ordinance'])) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add ' . ($kind !== '' ? strtolower(MEASURE_KINDS[$kind]) : 'measure') . '</button>' : ''));
+    echo ui_stats([
+        ['label' => $kind !== '' ? MEASURE_KINDS[$kind] . 's' : 'All measures', 'value' => array_sum($statusCounts), 'icon' => 'journal-text', 'tone' => 'ink', 'href' => $href([]), 'active' => $status === ''],
+        ['label' => 'Approved', 'value' => $statusCounts['Approved'], 'icon' => 'patch-check-fill', 'tone' => 'green', 'href' => $href(['status' => 'Approved']), 'active' => $status === 'Approved'],
+        ['label' => 'Draft', 'value' => $statusCounts['Draft'], 'icon' => 'pencil-square', 'tone' => 'amber', 'href' => $href(['status' => 'Draft']), 'active' => $status === 'Draft'],
+        ['label' => 'Amended or repealed', 'value' => $statusCounts['Amended'] + $statusCounts['Repealed'], 'icon' => 'arrow-repeat', 'tone' => 'red', 'href' => $href(['status' => 'Repealed']), 'active' => in_array($status, ['Amended', 'Repealed'], true)],
+    ]);
+    $filter = '<form method="get" class="d-flex flex-wrap align-items-end gap-2">'
+        . ($kind !== '' ? '<input type="hidden" name="kind" value="' . e($kind) . '">' : '')
+        . '<div><label class="form-label" for="y">Year</label><select class="form-select" id="y" name="y"><option value="">All years</option>';
+    foreach ($years as $yy) {
+        $filter .= '<option value="' . (int) $yy . '"' . ((int) $yy === $year ? ' selected' : '') . '>' . (int) $yy . '</option>';
+    }
+    $filter .= '</select></div><div><label class="form-label" for="st">Status</label><select class="form-select" id="st" name="status"><option value="">Any status</option>';
+    foreach (MEASURE_STATUSES as $st) {
+        $filter .= '<option' . ($st === $status ? ' selected' : '') . '>' . $st . '</option>';
+    }
+    $filter .= '</select></div><button class="btn btn-primary" type="submit">Apply</button>' . ($year || $status !== '' ? '<a class="btn btn-link" href="index.php' . ($kind !== '' ? '?kind=' . $kind : '') . '">Clear</a>' : '') . '</form>';
+    echo ui_toolbar('measures', $filter, 'measures', 'Search title, number, author', (bool) $year);
+?>
 <?php if (!$measures) { ?>
-        <div class="card-body text-secondary">
-            <?php echo $q !== '' || $year ? 'Nothing matches that search.' : ($canEdit ? 'No measures recorded yet. Add each ordinance and resolution as the council approves it, starting with this year\'s.' : 'No measures recorded yet. The Barangay Secretary adds them as the council approves them.'); ?>
-        </div>
+    <div class="list-empty"><?php echo $q !== '' || $year || $status !== '' ? 'Nothing matches.' : ($canEdit ? 'No measures recorded yet. Add each ordinance and resolution as the council approves it, starting with this year\'s.' : 'No measures recorded yet. The Barangay Secretary adds them as the council approves them.'); ?></div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" id="measures">
-                <thead><tr><th>No.</th><th>Title</th><th>Author</th><th>Committee</th><th>Approved</th><th>Status</th><?php echo $canEdit ? '<th><span class="visually-hidden">Actions</span></th>' : ''; ?></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="measures" id="measures">
+            <thead><tr><th>Measure</th><th>Author</th><th>Committee</th><th>Approved</th><th>Status</th><?php echo $canEdit ? '<th data-no-export><span class="visually-hidden">Action</span></th>' : ''; ?></tr></thead>
+            <tbody>
 <?php foreach ($measures as $m) {
         $data = ['id' => (string) $m['measure_id'], 'kind' => array_search($m['kind'], MEASURE_KINDS, true), 'number' => $m['number'], 'title' => $m['title'], 'summary' => $m['summary'],
                  'author' => $m['author'], 'committee' => $m['committee'], 'session_id' => (string) ($m['session_id'] ?? ''), 'status' => $m['status'], 'date_approved' => (string) $m['date_approved']]; ?>
-                    <tr>
-                        <td class="text-nowrap"><span class="text-secondary small d-block"><?php echo e($m['kind']); ?></span><?php echo e($m['number']); ?></td>
-                        <td>
-                            <div class="fw-semibold"><?php echo e($m['title']); ?></div>
-<?php if ($m['summary'] !== '') { ?>
-                            <div class="small text-secondary measure-summary"><?php echo e($m['summary']); ?></div>
-<?php } ?>
+                <tr>
+                    <td data-export="<?php echo e($m['kind'] . ' No. ' . $m['number'] . ': ' . $m['title']); ?>">
+                        <div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-file-earmark-text-fill"></i></span><div>
+                            <div class="row-title"><?php echo e($m['kind'] . ' No. ' . $m['number']); ?></div>
+                            <div class="row-sub"><?php echo e($m['title']); ?></div>
 <?php if ($m['session_date']) { ?>
-                            <div class="small text-secondary">Taken up at the <?php echo e(strtolower($m['session_kind'])); ?> session of <?php echo e(sb_date($m['session_date'])); ?></div>
+                            <div class="row-sub">Taken up at the <?php echo e(strtolower($m['session_kind'])); ?> session of <?php echo e(sb_date($m['session_date'])); ?></div>
 <?php } ?>
-                        </td>
-                        <td><?php echo $m['author'] !== '' ? e($m['author']) : '<span class="text-secondary">none</span>'; ?></td>
-                        <td><?php echo $m['committee'] !== '' ? e($m['committee']) : '<span class="text-secondary">none</span>'; ?></td>
-                        <td class="text-nowrap"><?php echo $m['date_approved'] ? e(sb_date($m['date_approved'], 'M j, Y')) : '<span class="text-secondary">not yet</span>'; ?></td>
-                        <td><span class="badge <?php echo $stamp[$m['status']] ?? 'text-bg-secondary'; ?>"><?php echo e($m['status']); ?></span></td>
+                        </div></div>
+                    </td>
+                    <td><?php echo $m['author'] !== '' ? e($m['author']) : '<span class="text-secondary">none</span>'; ?></td>
+                    <td><?php echo $m['committee'] !== '' ? e($m['committee']) : '<span class="text-secondary">none</span>'; ?></td>
+                    <td class="text-nowrap"><?php echo $m['date_approved'] ? e(sb_date($m['date_approved'], 'M j, Y')) : '<span class="text-secondary">not yet</span>'; ?></td>
+                    <td><span class="badge <?php echo $stamp[$m['status']] ?? 'text-bg-secondary'; ?>"><?php echo e($m['status']); ?></span></td>
 <?php if ($canEdit) { ?>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-measure" type="button" data-row="<?php echo e(json_encode($data)); ?>" aria-label="Edit <?php echo e($m['kind'] . ' No. ' . $m['number']); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $m['measure_id']; ?>" data-name="<?php echo e($m['kind'] . ' No. ' . $m['number']); ?>">Delete</button>
-                        </td>
+                    <td class="row-actions">
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($m['kind'] . ' No. ' . $m['number']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-measure" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button></li>
+                                <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $m['measure_id']; ?>" data-name="<?php echo e($m['kind'] . ' No. ' . $m['number']); ?>">Delete</button></li>
+                            </ul>
+                        </div>
+                    </td>
 <?php } ?>
-                    </tr>
+                </tr>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('measures'); ?>
+<?php } ?>
 
 <?php if ($canEdit) { ?>
     <div class="modal fade" id="measureModal" tabindex="-1" aria-labelledby="measureTitle" aria-hidden="true">

@@ -173,102 +173,83 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 </head>
 <body>
     <?php echo app_alert($flash); ?>
-    <p class="text-secondary mb-3"><?php echo $counts['active']; ?> active <?php echo $counts['active'] === 1 ? 'business' : 'businesses'; ?>, <?php echo $counts['active'] - $counts['due']; ?> renewed for <?php echo $year; ?><?php echo $collected ? ' (' . peso($collected) . ' collected)' : ''; ?>.
-<?php if ($counts['due']) { ?>
-        <span class="<?php echo $late ? 'text-danger fw-semibold' : ''; ?>"><?php echo $counts['due']; ?> not yet renewed<?php echo $late ? ', past the January 20 deadline' : ''; ?>.</span>
-<?php } elseif ($counts['active']) { ?>
-        All have renewed.
-<?php } ?>
-    </p>
-
-    <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-            <nav class="d-flex flex-wrap gap-2" aria-label="Show">
-<?php foreach ($shows as $key => $label) { ?>
-                <a class="chip<?php echo $key === $show ? ' active' : ''; ?>" href="index.php<?php echo $key === 'active' ? '' : '?show=' . $key; ?>"<?php echo $key === $show ? ' aria-current="page"' : ''; ?>><?php echo e($label); ?> <span class="ms-1 opacity-75"><?php echo $counts[$key]; ?></span></a>
-<?php } ?>
-            </nav>
-            <div class="ms-auto d-flex flex-wrap gap-2">
-                <a class="btn btn-sm btn-outline-primary" target="_blank" href="print.php<?php echo $query ? '?' . e(http_build_query($query)) : ''; ?>">Print list</a>
-<?php if ($canEdit) { ?>
-                <button class="btn btn-sm btn-primary js-business" type="button">Add business</button>
-<?php } ?>
-            </div>
-        </div>
-        <div class="card-body border-bottom">
-            <form method="get" class="d-flex flex-wrap align-items-end gap-2" role="search">
-<?php if ($show !== 'active') { ?>
-                <input type="hidden" name="show" value="<?php echo e($show); ?>">
-<?php } ?>
-                <div class="flex-grow-1" style="min-width: 14rem"><label class="form-label" for="q">Search</label><input class="form-control" type="search" id="q" name="q" value="<?php echo e($q); ?>" placeholder="Business, owner, line of business or address"></div>
-                <div>
-                    <label class="form-label" for="purok">Purok</label>
-                    <select class="form-select" id="purok" name="purok">
-                        <option value="">All puroks</option>
-<?php foreach ($puroks as $pid => $pname) { ?>
-                        <option value="<?php echo $pid; ?>"<?php echo $pid === $purok ? ' selected' : ''; ?>><?php echo e($pname); ?></option>
-<?php } ?>
-                    </select>
-                </div>
-                <button class="btn btn-outline-primary" type="submit">Search</button>
-            </form>
-        </div>
+    <?php echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php' . ($query ? '?' . e(http_build_query($query)) : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print list</a>'
+        . ($canEdit ? '<button class="btn btn-primary js-business" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add business</button>' : '')); ?>
+    <?php echo ui_stats([
+        ['label' => 'Active businesses', 'value' => $counts['active'], 'icon' => 'shop', 'tone' => 'green', 'href' => 'index.php', 'active' => $show === 'active'],
+        ['label' => "Renewed for $year" . ($collected ? ', ' . peso($collected) : ''), 'value' => $counts['active'] - $counts['due'], 'icon' => 'patch-check-fill', 'tone' => 'teal'],
+        ['label' => $late ? 'Not renewed (past Jan 20)' : 'Due for renewal', 'value' => $counts['due'], 'icon' => 'hourglass-split', 'tone' => $counts['due'] ? ($late ? 'red' : 'amber') : 'teal', 'href' => 'index.php?show=due', 'active' => $show === 'due'],
+        ['label' => 'Closed', 'value' => $counts['closed'], 'icon' => 'door-closed-fill', 'tone' => 'ink', 'href' => 'index.php?show=closed', 'active' => $show === 'closed'],
+    ]); ?>
+<?php
+    $filter = '<form method="get" class="d-flex flex-wrap align-items-end gap-2">'
+        . '<div><label class="form-label" for="show">Show</label><select class="form-select" id="show" name="show">';
+    foreach ($shows as $key => $label) {
+        $filter .= '<option value="' . $key . '"' . ($key === $show ? ' selected' : '') . '>' . e($label) . ' (' . $counts[$key] . ')</option>';
+    }
+    $filter .= '</select></div><div><label class="form-label" for="purok">Purok</label><select class="form-select" id="purok" name="purok"><option value="">All puroks</option>';
+    foreach ($puroks as $pid => $pname) {
+        $filter .= '<option value="' . $pid . '"' . ($pid === $purok ? ' selected' : '') . '>' . e($pname) . '</option>';
+    }
+    $filter .= '</select></div><button class="btn btn-primary" type="submit">Apply</button>' . ($purok || $show !== 'active' ? '<a class="btn btn-link" href="index.php">Clear</a>' : '') . '</form>';
+    echo ui_toolbar('businesses', $filter, 'businesses-' . $year, 'Search businesses', (bool) $purok);
+?>
 <?php if (!$list) { ?>
-        <div class="card-body text-secondary"><?php echo $all ? 'No business matches.' : 'No businesses yet. Each business permit issued through Clearance & Forms adds its business here; you can also add the ones that have not applied yet.'; ?></div>
+    <div class="list-empty"><?php echo $all ? 'No business matches.' : 'No businesses yet. Each business permit issued through Clearance & Forms adds its business here; you can also add the ones that have not applied yet.'; ?></div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" id="businesses">
-                <thead><tr><th>Business</th><th>Owner</th><th>Address</th><th><?php echo $year; ?> permit</th><th>Earlier permits</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="businesses" id="businesses">
+            <thead><tr><th>Business</th><th>Owner</th><th>Address</th><th><?php echo $year; ?> permit</th><th>Earlier permits</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($list as $b) {
         $id = (int) $b['business_id'];
         $data = ['id' => (string) $id, 'name' => $b['name'], 'line' => $b['line'], 'owner' => $b['owner_res_ID'] ? ($residents[(int) $b['owner_res_ID']] ?? $b['owner']) . ' (#' . (int) $b['owner_res_ID'] . ')' : $b['owner_name'],
                  'address' => $b['address'], 'purok' => (string) $b['purok_ID'], 'contact' => $b['contact'], 'started_year' => (string) $b['started_year'], 'notes' => $b['notes']];
         $history = array_map(function ($p) { return ['id' => (string) $p['permit_id'], 'year' => (string) $p['year'], 'or' => $p['or_number'], 'amount' => $p['amount'] !== null ? peso($p['amount']) : '', 'issued' => date('M j, Y', strtotime($p['issued_on'])), 'auto' => $p['release_ID'] !== null]; }, $b['permits']);
         $earlier = array_filter(array_column($b['permits'], 'year'), function ($y) use ($year) { return (int) $y !== $year; }); ?>
-                    <tr>
-                        <td><span class="fw-semibold"><?php echo e($b['name']); ?></span><?php echo $b['line'] !== '' ? '<div class="small text-secondary">' . e($b['line']) . '</div>' : ''; ?></td>
-                        <td><?php echo $b['owner'] !== '' ? e($b['owner']) : '<span class="text-secondary">not recorded</span>'; ?><?php echo $b['contact'] !== '' ? '<div class="small text-secondary">' . e($b['contact']) . '</div>' : ''; ?></td>
-                        <td><?php echo $b['address'] !== '' ? e($b['address']) : '<span class="text-secondary">none</span>'; ?><?php echo isset($puroks[(int) $b['purok_ID']]) ? '<div class="small text-secondary">' . e($puroks[(int) $b['purok_ID']]) . '</div>' : ''; ?></td>
-                        <td class="text-nowrap">
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-shop"></i></span><div><div class="row-title"><?php echo e($b['name']); ?></div><?php echo $b['line'] !== '' ? '<div class="row-sub">' . e($b['line']) . '</div>' : ''; ?></div></div></td>
+                    <td><?php echo $b['owner'] !== '' ? e($b['owner']) : '<span class="text-secondary">not recorded</span>'; ?><?php echo $b['contact'] !== '' ? '<div class="row-sub">' . e($b['contact']) . '</div>' : ''; ?></td>
+                    <td><?php echo $b['address'] !== '' ? e($b['address']) : '<span class="text-secondary">none</span>'; ?><?php echo isset($puroks[(int) $b['purok_ID']]) ? '<div class="row-sub">' . e($puroks[(int) $b['purok_ID']]) . '</div>' : ''; ?></td>
+                    <td class="text-nowrap">
 <?php if ($b['this_year']) { ?>
-                            <span class="badge text-bg-success">Paid</span><div class="small text-secondary"><?php echo $b['this_year']['or_number'] !== '' ? 'OR ' . e($b['this_year']['or_number']) : 'no OR noted'; ?><?php echo $b['this_year']['amount'] !== null ? ', ' . peso($b['this_year']['amount']) : ''; ?></div>
+                        <span class="badge text-bg-success">Paid</span><div class="row-sub"><?php echo $b['this_year']['or_number'] !== '' ? 'OR ' . e($b['this_year']['or_number']) : 'no OR noted'; ?><?php echo $b['this_year']['amount'] !== null ? ', ' . peso($b['this_year']['amount']) : ''; ?></div>
 <?php } elseif ($b['status'] === 'Closed') { ?>
-                            <span class="badge text-bg-secondary">Closed</span><div class="small text-secondary"><?php echo e(date('M j, Y', strtotime($b['closed_on']))); ?></div>
+                        <span class="badge text-bg-secondary">Closed</span><div class="row-sub"><?php echo e(date('M j, Y', strtotime($b['closed_on']))); ?></div>
 <?php } else { ?>
-                            <span class="badge <?php echo $late ? 'text-bg-danger' : 'text-bg-warning'; ?>"><?php echo $late ? 'Late' : 'Due'; ?></span>
+                        <span class="badge <?php echo $late ? 'text-bg-danger' : 'text-bg-warning'; ?>"><?php echo $late ? 'Late' : 'Due'; ?></span>
 <?php } ?>
-                        </td>
-                        <td class="small"><?php echo $earlier ? e(implode(', ', $earlier)) : '<span class="text-secondary">none</span>'; ?></td>
-                        <td class="text-end text-nowrap">
+                    </td>
+                    <td><?php echo $earlier ? e(implode(', ', $earlier)) : '<span class="text-secondary">none</span>'; ?></td>
+                    <td class="row-actions">
 <?php if ($canEdit && biz_is_due($b)) { ?>
-                            <button class="btn btn-sm btn-primary js-permit" type="button" data-id="<?php echo $id; ?>" data-name="<?php echo e($b['name']); ?>">Record permit</button>
+                        <button class="btn btn-sm btn-primary js-permit" type="button" data-id="<?php echo $id; ?>" data-name="<?php echo e($b['name']); ?>">Record permit</button>
 <?php } ?>
-                            <div class="btn-group">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($b['name']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><button class="dropdown-item js-history" type="button" data-name="<?php echo e($b['name']); ?>" data-id="<?php echo $id; ?>" data-history="<?php echo e(json_encode($history)); ?>">Permit history</button></li>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($b['name']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-history" type="button" data-name="<?php echo e($b['name']); ?>" data-id="<?php echo $id; ?>" data-history="<?php echo e(json_encode($history)); ?>">Permit history</button></li>
 <?php if ($canEdit) { ?>
-                                    <li><button class="dropdown-item js-business" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit details</button></li>
-                                    <li><button class="dropdown-item js-permit" type="button" data-id="<?php echo $id; ?>" data-name="<?php echo e($b['name']); ?>">Record a permit (other year)</button></li>
+                                <li><button class="dropdown-item js-business" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit details</button></li>
+                                <li><button class="dropdown-item js-permit" type="button" data-id="<?php echo $id; ?>" data-name="<?php echo e($b['name']); ?>">Record a permit (other year)</button></li>
 <?php if ($b['status'] === 'Active') { ?>
-                                    <li><button class="dropdown-item js-close" type="button" data-id="<?php echo $id; ?>" data-name="<?php echo e($b['name']); ?>">Mark closed</button></li>
+                                <li><button class="dropdown-item js-close" type="button" data-id="<?php echo $id; ?>" data-name="<?php echo e($b['name']); ?>">Mark closed</button></li>
 <?php } else { ?>
-                                    <li><button class="dropdown-item js-simple" type="button" data-action="reopen" data-id="<?php echo $id; ?>">Mark active again</button></li>
+                                <li><button class="dropdown-item js-simple" type="button" data-action="reopen" data-id="<?php echo $id; ?>">Mark active again</button></li>
 <?php } ?>
 <?php if (!$b['permits']) { ?>
-                                    <li><button class="dropdown-item text-danger js-simple" type="button" data-action="delete" data-id="<?php echo $id; ?>">Delete (entered by mistake)</button></li>
+                                <li><button class="dropdown-item text-danger js-simple" type="button" data-action="delete" data-id="<?php echo $id; ?>">Delete (entered by mistake)</button></li>
 <?php } } ?>
-                                </ul>
-                            </div>
-                        </td>
-                    </tr>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('businesses'); ?>
+<?php } ?>
 
     <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

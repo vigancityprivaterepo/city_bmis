@@ -84,44 +84,54 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 <?php if (!$hasCenters) { ?>
     <div class="alert alert-warning" role="status">No evacuation centers are set up yet, so no one can be checked in. <a href="centers.php">Add the centers</a> first.</div>
 <?php } ?>
-    <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-            <h2 class="h6 mb-0">Events <span class="fw-normal text-secondary"><?php echo count($events); ?></span></h2>
-<?php if ($canEdit) { ?>
-            <button class="btn btn-sm btn-primary ms-auto js-event" type="button">Add event</button>
-<?php } ?>
-        </div>
+<?php
+    echo ui_actions($canEdit ? '<button class="btn btn-primary js-event" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add event</button>' : '');
+    echo ui_stats([
+        ['label' => 'Events', 'value' => count($events), 'icon' => 'cloud-lightning-rain-fill', 'tone' => 'ink'],
+        ['label' => 'Ongoing', 'value' => count(array_filter($events, function ($e) { return $e['ended_on'] === null; })), 'icon' => 'exclamation-octagon-fill', 'tone' => 'red'],
+        ['label' => 'In evacuation centers now', 'value' => array_sum(array_column($events, 'now')), 'icon' => 'house-heart-fill', 'tone' => 'amber'],
+        ['label' => 'Families given relief', 'value' => array_sum(array_column($events, 'served')), 'icon' => 'box2-heart-fill', 'tone' => 'green'],
+    ]);
+    echo ui_toolbar('events', '', 'disaster-events', 'Search events');
+?>
 <?php if (!$events) { ?>
-        <div class="card-body text-secondary">No events yet. When a typhoon, flood or fire hits the barangay, add it here, then check evacuees into the centers and record the relief given.</div>
+        <div class="list-empty">No events yet. When a typhoon, flood or fire hits the barangay, add it here, then check evacuees into the centers and record the relief given.</div>
 <?php } else { ?>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" id="events">
-                <thead><tr><th>Event</th><th>Dates</th><th class="text-end">Evacuated</th><th class="text-end">In centers now</th><th class="text-end">Families given relief</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <table class="table list-rows" data-list="events" id="events">
+                <thead><tr><th>Event</th><th>Dates</th><th>Evacuated</th><th>In centers now</th><th>Families given relief</th><th>Status</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
                 <tbody>
 <?php foreach ($events as $ev) {
         $ongoing = $ev['ended_on'] === null;
         $data = ['id' => (string) $ev['event_id'], 'name' => $ev['name'], 'kind' => $ev['kind'], 'started_on' => $ev['started_on'], 'ended_on' => (string) $ev['ended_on'], 'notes' => $ev['notes']]; ?>
                     <tr>
-                        <td><a class="fw-semibold" href="event.php?id=<?php echo (int) $ev['event_id']; ?>"><?php echo e($ev['name']); ?></a> <span class="badge <?php echo $ongoing ? 'text-bg-danger' : 'text-bg-secondary'; ?> ms-1"><?php echo $ongoing ? 'Ongoing' : 'Ended'; ?></span><div class="small text-secondary"><?php echo e($ev['kind']); ?></div></td>
+                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-cloud-lightning-rain-fill"></i></span><div><a class="row-title" href="event.php?id=<?php echo (int) $ev['event_id']; ?>"><?php echo e($ev['name']); ?></a><div class="row-sub"><?php echo e($ev['kind']); ?></div></div></div></td>
                         <td class="text-nowrap"><?php echo e(drr_date($ev['started_on'])); ?><?php echo $ongoing ? '' : ' to ' . e(drr_date($ev['ended_on'])); ?></td>
-                        <td class="text-end text-nowrap"><?php echo (int) $ev['families']; ?> <?php echo (int) $ev['families'] === 1 ? 'family' : 'families'; ?>, <?php echo (int) $ev['persons']; ?> <?php echo (int) $ev['persons'] === 1 ? 'person' : 'persons'; ?></td>
-                        <td class="text-end"><?php echo (int) $ev['now']; ?></td>
-                        <td class="text-end"><?php echo (int) $ev['served']; ?></td>
-                        <td class="text-end text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="event.php?id=<?php echo (int) $ev['event_id']; ?>">Open</a>
+                        <td class="text-nowrap"><?php echo (int) $ev['families']; ?> <?php echo (int) $ev['families'] === 1 ? 'family' : 'families'; ?>, <?php echo (int) $ev['persons']; ?> <?php echo (int) $ev['persons'] === 1 ? 'person' : 'persons'; ?></td>
+                        <td><?php echo (int) $ev['now']; ?></td>
+                        <td><?php echo (int) $ev['served']; ?></td>
+                        <td><span class="badge <?php echo $ongoing ? 'text-bg-danger' : 'text-bg-secondary'; ?>"><?php echo $ongoing ? 'Ongoing' : 'Ended'; ?></span></td>
+                        <td class="row-actions">
+                            <a class="btn btn-sm btn-primary" href="event.php?id=<?php echo (int) $ev['event_id']; ?>">View</a>
 <?php if ($canEdit) { ?>
-                            <button class="btn btn-sm btn-outline-primary js-event" type="button" data-row="<?php echo e(json_encode($data)); ?>"><?php echo $ongoing ? 'Edit or end' : 'Edit'; ?></button>
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($ev['name']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item js-event" type="button" data-row="<?php echo e(json_encode($data)); ?>"><?php echo $ongoing ? 'Edit or end' : 'Edit'; ?></button></li>
 <?php if (!(int) $ev['persons'] && !(int) $ev['served'] && !(int) $ev['damage']) { ?>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $ev['event_id']; ?>" data-name="<?php echo e($ev['name']); ?>">Delete</button>
-<?php } } ?>
+                                    <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $ev['event_id']; ?>" data-name="<?php echo e($ev['name']); ?>">Delete</button></li>
+<?php } ?>
+                                </ul>
+                            </div>
+<?php } ?>
                         </td>
                     </tr>
 <?php } ?>
                 </tbody>
             </table>
         </div>
+        <?php echo ui_pager('events'); ?>
 <?php } ?>
-    </div>
 
 <?php if ($canEdit) { ?>
     <div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventTitle" aria-hidden="true">

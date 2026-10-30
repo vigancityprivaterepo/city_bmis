@@ -67,31 +67,41 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 </head>
 <body>
     <?php echo app_alert($flash); ?>
-    <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-            <h2 class="h6 mb-0">Evacuation centers <span class="fw-normal text-secondary"><?php echo count($centers); ?></span></h2>
-<?php if ($canEdit) { ?>
-            <button class="btn btn-sm btn-primary ms-auto js-center" type="button">Add center</button>
-<?php } ?>
-        </div>
+<?php
+    $capacity = array_sum(array_column($centers, 'capacity'));
+    $now = array_sum(array_column($centers, 'now'));
+    echo ui_actions($canEdit ? '<button class="btn btn-primary js-center" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add center</button>' : '');
+    echo ui_stats([
+        ['label' => 'Evacuation centers', 'value' => count($centers), 'icon' => 'house-heart-fill', 'tone' => 'ink'],
+        ['label' => 'Total capacity (persons)', 'value' => number_format($capacity), 'icon' => 'people-fill', 'tone' => 'green'],
+        ['label' => 'In the centers now', 'value' => $now, 'icon' => 'person-walking', 'tone' => $now ? 'amber' : 'teal'],
+        ['label' => 'Centers full', 'value' => count(array_filter($centers, function ($c) { return (int) $c['now'] && (int) $c['now'] >= (int) $c['capacity']; })), 'icon' => 'exclamation-triangle-fill', 'tone' => 'red'],
+    ]);
+    echo ui_toolbar('centers', '', 'evacuation-centers', 'Search centers');
+?>
 <?php if (!$centers) { ?>
-        <div class="card-body text-secondary">No evacuation centers yet. Add each place residents can be brought to, with how many persons it holds, before the next typhoon season.</div>
+        <div class="list-empty">No evacuation centers yet. Add each place residents can be brought to, with how many persons it holds, before the next typhoon season.</div>
 <?php } else { ?>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" id="centers">
-                <thead><tr><th>Center</th><th>Contact person</th><th class="text-end">Capacity</th><th class="text-end">There now</th><?php echo $canEdit ? '<th><span class="visually-hidden">Actions</span></th>' : ''; ?></tr></thead>
+            <table class="table list-rows" data-list="centers" id="centers">
+                <thead><tr><th>Center</th><th>Contact person</th><th>Capacity</th><th>There now</th><?php echo $canEdit ? '<th data-no-export><span class="visually-hidden">Action</span></th>' : ''; ?></tr></thead>
                 <tbody>
 <?php foreach ($centers as $c) {
         $full = (int) $c['now'] >= (int) $c['capacity']; ?>
                     <tr>
-                        <td><span class="fw-semibold"><?php echo e($c['name']); ?></span><?php echo $c['location'] !== '' ? '<div class="small text-secondary">' . e($c['location']) . '</div>' : ''; ?></td>
+                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-house-heart-fill"></i></span><div><div class="row-title"><?php echo e($c['name']); ?></div><?php echo $c['location'] !== '' ? '<div class="row-sub">' . e($c['location']) . '</div>' : ''; ?></div></div></td>
                         <td><?php echo $c['contact'] !== '' ? e($c['contact']) : '<span class="text-secondary">none</span>'; ?></td>
-                        <td class="text-end"><?php echo number_format((int) $c['capacity']); ?> persons</td>
-                        <td class="text-end<?php echo $full && (int) $c['now'] ? ' text-danger fw-semibold' : ''; ?>"><?php echo (int) $c['now']; ?><?php echo $full && (int) $c['now'] ? ' (full)' : ''; ?></td>
+                        <td><?php echo number_format((int) $c['capacity']); ?> persons</td>
+                        <td class="<?php echo $full && (int) $c['now'] ? ' text-danger fw-semibold' : ''; ?>"><?php echo (int) $c['now']; ?><?php echo $full && (int) $c['now'] ? ' (full)' : ''; ?></td>
 <?php if ($canEdit) { ?>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-center" type="button" data-row="<?php echo e(json_encode(['id' => (string) $c['center_id'], 'name' => $c['name'], 'location' => $c['location'], 'capacity' => (string) $c['capacity'], 'contact' => $c['contact']])); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $c['center_id']; ?>" data-name="<?php echo e($c['name']); ?>"<?php echo (int) $c['used'] ? ' disabled title="Has evacuees on record"' : ''; ?>>Delete</button>
+                        <td class="row-actions">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($c['name']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item js-center" type="button" data-row="<?php echo e(json_encode(['id' => (string) $c['center_id'], 'name' => $c['name'], 'location' => $c['location'], 'capacity' => (string) $c['capacity'], 'contact' => $c['contact']])); ?>">Edit</button></li>
+                                    <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $c['center_id']; ?>" data-name="<?php echo e($c['name']); ?>"<?php echo (int) $c['used'] ? ' disabled title="Has evacuees on record"' : ''; ?>>Delete</button></li>
+                                </ul>
+                            </div>
                         </td>
 <?php } ?>
                     </tr>
@@ -99,8 +109,8 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                 </tbody>
             </table>
         </div>
+        <?php echo ui_pager('centers'); ?>
 <?php } ?>
-    </div>
 
 <?php if ($canEdit) { ?>
     <div class="modal fade" id="centerModal" tabindex="-1" aria-labelledby="centerTitle" aria-hidden="true">
