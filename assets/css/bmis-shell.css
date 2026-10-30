@@ -38,7 +38,7 @@ body.bmis-shell {
 	color: #fff;
 	padding: 4px 8px 16px;
 	margin-bottom: 8px;
-	border-bottom: 3px double rgba(255, 255, 255, .18);
+	border-bottom: 1px solid rgba(255, 255, 255, .12);
 }
 /* The seal, at the size it has on the printed forms' letterhead. */
 #bmis-sidebar .bmis-brand-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fff; flex: 0 0 44px; }
@@ -120,11 +120,9 @@ body.bmis-shell {
 }
 #bmis-topbar .bmis-logout:hover { background: #eaf4ee; }
 #bmis-content { flex: 1; padding: 22px 28px 32px; }
-/* Page header: barangay line, serif title, double rule, like a printed form. */
+/* Page header: barangay line and serif title, set apart by space alone. */
 #bmis-content > .bmis-page-head {
-	margin: 0 0 20px;
-	padding-bottom: 10px;
-	border-bottom: 3px double #0e3b2c;
+	margin: 0 0 22px;
 }
 #bmis-content > .bmis-page-head .bmis-office {
 	margin: 0 0 2px;
@@ -229,7 +227,7 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 #bmis-topbar .bmis-alerts-head {
 	margin: 0;
 	padding: 10px 14px;
-	border-bottom: 3px double #d9d6cb;
+	border-bottom: 1px solid #d9d6cb;
 	font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif;
 	font-weight: 700;
 	color: #0e3b2c;

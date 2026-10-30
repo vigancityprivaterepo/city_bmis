@@ -16,7 +16,8 @@ They issue clearances, keep ledgers and print reports for the City Treasury.
 - The barangay is the author of every screen: its seal and name head the app,
   the way they head every printed clearance.
 - Screens read like documents: a titled page, ruled tables, totals under a double
-  rule, statuses marked like rubber stamps.
+  rule (the accounting convention, the one place a double rule is used), statuses
+  marked like rubber stamps.
 
 ## Palette (2 core + neutrals)
 
@@ -48,8 +49,8 @@ with Windows 10/11, so nothing is downloaded and the app stays offline-ready.
 
 ## Motif (repeated on every page)
 
-- Page header: barangay line, serif title, and a **double rule** beneath it, like
-  the header of a printed form.
+- Page header: barangay line and serif title, set apart by space. (The double rule that
+  ran under every title was dropped on 2026-10-30: the owner found it generic.)
 - Tables are ledgers: an ink-green rule under the column heads, thin ruling between
   rows, totals under a double rule.
 - Statuses are **stamps**: outlined, square-cornered, in caps.

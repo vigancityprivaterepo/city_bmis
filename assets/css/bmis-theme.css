@@ -213,7 +213,7 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .modal-title, .card-header {
 .choice-card .choice-meta { display: block; color: var(--bmis-muted); font-size: .85rem; }
 
 .modal-content { border-radius: .375rem; border-color: var(--bmis-rule); }
-.modal-header { border-bottom: 3px double var(--bmis-rule); }
+.modal-header { border-bottom: 1px solid var(--bmis-rule); }
 
 /* Tabs: an emerald underline marks the current view (stock folder tabs looked generic). */
 .nav-tabs { border-bottom: 1px solid var(--bmis-rule); gap: .25rem; }

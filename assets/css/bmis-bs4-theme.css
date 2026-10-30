@@ -120,7 +120,7 @@ select.form-control { height: calc(2.25rem + 2px); }
 }
 
 /* Modals */
-.modal-header { border-bottom: 3px double #d9d6cb; }
+.modal-header { border-bottom: 1px solid #d9d6cb; }
 .modal-footer { border-top-color: #e6e3da; }
 
 /* "Select resident" button inside a section heading */
