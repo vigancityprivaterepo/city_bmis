@@ -95,7 +95,8 @@ function app_head($title) {
     <title>' . e($title) . '</title>
     <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="../assets/css/bmis-theme.css?v=' . $v . '">';
+    <link rel="stylesheet" href="../assets/css/bmis-theme.css?v=' . $v . '">
+    <script src="../assets/js/bmis-list.js?v=' . filemtime(__DIR__ . '/../assets/js/bmis-list.js') . '" defer></script>';
 }
 
 function app_alert($flash) {
@@ -103,4 +104,49 @@ function app_alert($flash) {
         return '';
     }
     return '<div class="alert ' . ($flash[0] ? 'alert-success' : 'alert-danger') . '" role="' . ($flash[0] ? 'status' : 'alert') . '">' . e($flash[1]) . '</div>';
+}
+
+// ---- List page pieces (see bmis-theme.css "List pages" and assets/js/bmis-list.js) ----
+
+// The page's main buttons; the shell shows them beside the page title. Buttons and links only.
+function ui_actions($html) {
+    return '<div class="bmis-page-actions">' . $html . '</div>';
+}
+
+// Count cards. Each: [label, value, icon (bootstrap-icons name), tone (green|teal|amber|red|violet|ink),
+// href (optional: the card filters the list), active (optional)].
+function ui_stats(array $cards) {
+    $out = '<div class="stat-row">';
+    foreach ($cards as $c) {
+        $tag = !empty($c['href']) ? 'a' : 'div';
+        $out .= '<' . $tag . ' class="stat-card tone-' . e($c['tone'] ?? 'green') . (!empty($c['active']) ? ' active' : '') . '"'
+            . ($tag === 'a' ? ' href="' . e($c['href']) . '"' . (!empty($c['active']) ? ' aria-current="page"' : '') : '') . '>'
+            . '<span class="stat-icon" aria-hidden="true"><i class="bi bi-' . e($c['icon']) . '"></i></span>'
+            . '<span><span class="stat-label d-block">' . e($c['label']) . '</span><span class="stat-value d-block">' . e($c['value']) . '</span></span>'
+            . '</' . $tag . '>';
+    }
+    return $out . '</div>';
+}
+
+// Toolbar above a list: Filter (opens $filterHtml), Export (CSV of the rows shown), Search
+// (narrows the rows as you type). $id names the list (its table has data-list="$id").
+function ui_toolbar($id, $filterHtml = '', $exportName = '', $placeholder = 'Search', $filterOpen = false) {
+    $out = '<div class="list-toolbar">';
+    if ($filterHtml !== '') {
+        $out .= '<button class="btn btn-sm btn-tool" type="button" data-list-filter="' . e($id) . '" aria-expanded="' . ($filterOpen ? 'true' : 'false') . '" aria-controls="filter-' . e($id) . '"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Filter</button>';
+    }
+    if ($exportName !== '') {
+        $out .= '<button class="btn btn-sm btn-tool" type="button" data-list-export="' . e($id) . '" data-file="' . e($exportName) . '"><i class="bi bi-file-earmark-arrow-down-fill" aria-hidden="true"></i> Export</button>';
+    }
+    $out .= '<input class="form-control form-control-sm list-search" type="search" data-list-search="' . e($id) . '" placeholder="' . e($placeholder) . '" aria-label="' . e($placeholder) . '">';
+    $out .= '</div>';
+    if ($filterHtml !== '') {
+        $out .= '<div class="list-filter" id="filter-' . e($id) . '"' . ($filterOpen ? '' : ' hidden') . '>' . $filterHtml . '</div>';
+    }
+    return $out;
+}
+
+// Where the pager goes, under the list's table.
+function ui_pager($id) {
+    return '<div class="list-pager" data-list-pager="' . e($id) . '"></div>';
 }

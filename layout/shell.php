@@ -88,6 +88,15 @@ if (!function_exists('bmis_render_shell')) {
 			}
 		}
 
+		// A page's main buttons (e.g. "Add business") go beside its title: the page marks
+		// them with <div class="bmis-page-actions"> (buttons and links only, no nested div).
+		$body = $page['body'];
+		$actions = '';
+		if (preg_match('#<div class="bmis-page-actions">.*?</div>#s', $body, $m)) {
+			$actions = $m[0];
+			$body = str_replace($m[0], '', $body);
+		}
+
 		$title = trim((string) $page['title']);
 		if ($title === '' && $current) {
 			$title = $current['item']['label'] ?? $current['module']['label'];
@@ -141,8 +150,8 @@ if (!function_exists('bmis_render_shell')) {
 			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountLogout.php"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout</a></div>
 </header>
 <main id="bmis-content">
-<header class="bmis-page-head">' . $officeLine . '<h1 class="bmis-page-title">' . bmis_e($title) . '</h1></header>
-' . $page['body'] . '
+<header class="bmis-page-head"><div class="bmis-page-heading">' . $officeLine . '<h1 class="bmis-page-title">' . bmis_e($title) . '</h1></div>' . $actions . '</header>
+' . $body . '
 </main>
 <footer id="bmis-footer">Copyright © 2026 - All Rights Reserved | Management Information System Vigan</footer>
 </div>

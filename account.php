@@ -160,20 +160,8 @@ $flash = app_take_flash();
 $reopen = ($flash && !$flash[0] && $flash[2]) ? $flash[2] : null;
 $mine = one_row($db, 'SELECT * FROM accounts WHERE ID = ?', 'i', $me);
 $others = $isSecretary ? all_rows($db, "SELECT * FROM accounts WHERE ID <> ? ORDER BY FIELD(Position, 'Barangay Captain', 'Barangay Councilor', 'Barangay Treasurer', 'SK Chairman', 'Barangay Health Worker'), Fullname", 'i', $me) : [];
-// The Secretary's list, grouped by position: seats per position and which are still open.
-$roster = [];
-foreach (['Barangay Captain' => 1, 'Barangay Councilor' => ACCOUNT_MAX_COUNCILORS, 'Barangay Treasurer' => 1, 'SK Chairman' => 1, 'Barangay Health Worker' => 0] as $p => $seats) {
-    $roster[$p] = ['title' => $p === 'Barangay Councilor' ? 'Barangay Councilors' : ($p === 'Barangay Health Worker' ? 'Barangay Health Workers' : $p), 'seats' => $seats, 'rows' => []];
-}
-foreach ($others as $a) {
-    $key = isset($roster[$a['Position']]) ? $a['Position'] : 'other';
-    $roster[$key] ??= ['title' => 'Other positions', 'seats' => 0, 'rows' => []];
-    $roster[$key]['rows'][] = $a;
-}
-$roster['Barangay Councilor']['openCommittees'] = array_values(array_diff(bmis_committees(), array_map('bmis_committee_canonical', array_column($roster['Barangay Councilor']['rows'], 'Committee'))));
-if (isset($roster['other']) && !$roster['other']['rows']) {
-    unset($roster['other']);
-}
+// Counts for the cards: councilor seats used, and accounts that open no module.
+$councilors = count(array_filter($others, function ($a) { return $a['Position'] === 'Barangay Councilor'; }));
 // Module names, to show what each account can open after signing in.
 $moduleNames = array_column(bmis_nav_modules(), 'label', 'key');
 $opens = function ($position, $committee) use ($moduleNames) {
@@ -183,6 +171,7 @@ $opens = function ($position, $committee) use ($moduleNames) {
 $blank = function ($value) {
     return $value !== '' && $value !== '0' ? e($value) : '<span class="text-secondary">none</span>';
 };
+$noModules = count(array_filter($others, function ($a) use ($opens) { return !$opens($a['Position'], $a['Committee']); }));
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
 ?>
@@ -195,82 +184,70 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
     <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="assets/css/bmis-theme.css?v=<?php echo $v('assets/css/bmis-theme.css'); ?>">
+    <script src="assets/js/bmis-list.js?v=<?php echo $v('assets/js/bmis-list.js'); ?>" defer></script>
 </head>
 <body>
     <?php echo app_alert($flash); ?>
+    <?php echo ui_actions('<button class="btn btn-outline-primary js-mine" type="button">Edit my details</button><button class="btn btn-outline-primary js-password" type="button">Change password</button>'
+        . ($isSecretary ? '<button class="btn btn-primary js-account" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add account</button>' : '')); ?>
 
-    <div class="card mb-4">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-            <h2 class="h6 mb-0">Your account</h2>
-            <div class="ms-auto d-flex flex-wrap gap-2">
-                <button class="btn btn-sm btn-outline-primary js-mine" type="button">Edit my details</button>
-                <button class="btn btn-sm btn-outline-primary js-password" type="button">Change password</button>
-            </div>
+    <div class="me-card mb-4">
+        <span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+        <div>
+            <div class="row-title"><?php echo e($mine['Fullname'] ?? ''); ?></div>
+            <div class="row-sub"><?php echo e($mine['Position'] ?? ''); ?><?php echo ($mine['Committee'] ?? 'None') !== 'None' ? ', ' . e($mine['Committee']) . ' committee' : ''; ?></div>
         </div>
-        <div class="card-body">
-            <dl class="mine">
-                <dt>Name</dt><dd><?php echo e($mine['Fullname'] ?? ''); ?></dd>
-                <dt>Position</dt><dd><?php echo e($mine['Position'] ?? ''); ?><?php echo ($mine['Committee'] ?? 'None') !== 'None' ? ', ' . e($mine['Committee']) . ' committee' : ''; ?></dd>
-                <dt>Username</dt><dd><?php echo e($mine['Username'] ?? ''); ?></dd>
-                <dt>Email</dt><dd><?php echo $blank($mine['Emailaddress'] ?? ''); ?></dd>
-                <dt>SMS device ID</dt><dd><?php echo $blank($mine['device_Id'] ?? ''); ?></dd>
-            </dl>
-<?php if (!$isSecretary) { ?>
-            <p class="small text-secondary mt-3 mb-0">Your position and committee are set by the Barangay Secretary.</p>
-<?php } ?>
-        </div>
+        <dl class="me-facts">
+            <div><dt>Username</dt><dd><?php echo e($mine['Username'] ?? ''); ?></dd></div>
+            <div><dt>Email</dt><dd><?php echo $blank($mine['Emailaddress'] ?? ''); ?></dd></div>
+            <div><dt>SMS device ID</dt><dd><?php echo $blank($mine['device_Id'] ?? ''); ?></dd></div>
+        </dl>
     </div>
+<?php if (!$isSecretary) { ?>
+    <p class="small text-secondary">Your position and committee are set by the Barangay Secretary.</p>
+<?php } ?>
 
 <?php if ($isSecretary) { ?>
-    <div class="card" id="accounts">
-        <div class="card-header d-flex flex-wrap align-items-center gap-2">
-            <h2 class="h6 mb-0">Officials who can sign in</h2>
-            <button class="btn btn-sm btn-primary ms-auto js-account" type="button">Add account</button>
-        </div>
-        <table class="table roster mb-0">
-            <thead><tr><th scope="col" class="roster-name">Name</th><th scope="col" class="roster-committee">Committee</th><th scope="col">Can open</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
-<?php foreach ($roster as $position => $group) {
-        $seats = $group['seats'];
-        $filled = count($group['rows']); ?>
-            <tbody>
-                <tr class="roster-group"><th scope="colgroup" colspan="4"><?php echo e($group['title']); ?><?php if ($seats) { ?> <span class="roster-count"><?php echo $filled; ?> of <?php echo $seats; ?> <?php echo $seats === 1 ? 'seat' : 'seats'; ?> filled</span><?php } ?></th></tr>
-<?php foreach ($group['rows'] as $a) {
-            $data = ['id' => (string) $a['ID'], 'fullname' => $a['Fullname'], 'username' => $a['Username'], 'email' => $a['Emailaddress'],
-                     'device' => $a['device_Id'] === '0' ? '' : $a['device_Id'], 'position' => $a['Position'], 'committee' => $a['Committee']];
-            $modules = $opens($a['Position'], $a['Committee']); ?>
-                <tr>
-                    <td data-label="Name"><span class="fw-semibold"><?php echo e($a['Fullname']); ?></span><div class="small text-secondary">signs in as <?php echo e($a['Username']); ?><?php echo $position === 'other' ? ', ' . e($a['Position']) : ''; ?></div></td>
-                    <td data-label="Committee"><?php
-                        if ($a['Committee'] !== 'None') {
-                            $std = bmis_committee_canonical($a['Committee']);
-                            echo $std !== $a['Committee'] && in_array($std, bmis_committees(), true)
-                                ? e($std) . '<div class="small text-secondary">recorded as "' . e($a['Committee']) . '"</div>'
-                                : e($a['Committee']);
-                        } ?></td>
-<?php if ($modules) { ?>
-                    <td data-label="Can open" class="roster-opens"><?php echo e(implode(', ', $modules)); ?></td>
+    <?php echo ui_stats([
+        ['label' => 'Accounts', 'value' => count($others), 'icon' => 'people-fill', 'tone' => 'ink'],
+        ['label' => 'Councilors', 'value' => $councilors . ' of ' . ACCOUNT_MAX_COUNCILORS, 'icon' => 'person-badge-fill', 'tone' => 'green'],
+        ['label' => 'Open councilor seats', 'value' => max(0, ACCOUNT_MAX_COUNCILORS - $councilors), 'icon' => 'person-plus-fill', 'tone' => 'amber'],
+        ['label' => 'Accounts that open nothing', 'value' => $noModules, 'icon' => 'exclamation-triangle-fill', 'tone' => $noModules ? 'red' : 'teal'],
+    ]); ?>
+    <?php echo ui_toolbar('accounts', '', 'bmis-accounts', 'Search accounts'); ?>
+<?php if (!$others) { ?>
+    <div class="list-empty">No other accounts yet. Add one for each official who uses BMIS.</div>
 <?php } else { ?>
-                    <td data-label="Can open" class="text-danger">Nothing. "<?php echo e($a['Committee']); ?>" is not one of the committees, so this account sees only its own details. Edit it and choose a committee.</td>
-<?php } ?>
-                    <td class="roster-actions">
-                        <button class="btn btn-sm btn-outline-primary js-account" type="button" data-row="<?php echo e(json_encode($data)); ?>" aria-label="Edit the account of <?php echo e($a['Fullname']); ?>">Edit</button>
-                        <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $a['ID']; ?>" data-name="<?php echo e($a['Fullname']); ?>" aria-label="Delete the account of <?php echo e($a['Fullname']); ?>">Delete</button>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="accounts" id="accounts">
+            <thead><tr><th>Name</th><th>Position</th><th>Committee</th><th>Opens</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
+<?php foreach ($others as $a) {
+        $data = ['id' => (string) $a['ID'], 'fullname' => $a['Fullname'], 'username' => $a['Username'], 'email' => $a['Emailaddress'],
+                 'device' => $a['device_Id'] === '0' ? '' : $a['device_Id'], 'position' => $a['Position'], 'committee' => $a['Committee']];
+        $modules = $opens($a['Position'], $a['Committee']);
+        $std = $a['Committee'] !== 'None' ? bmis_committee_canonical($a['Committee']) : ''; ?>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span><div><div class="row-title"><?php echo e($a['Fullname']); ?></div><div class="row-sub">signs in as <?php echo e($a['Username']); ?></div></div></div></td>
+                    <td><?php echo e($a['Position']); ?></td>
+                    <td><?php echo $std === '' ? '<span class="text-secondary">none</span>' : e($std) . ($std !== $a['Committee'] ? '<div class="row-sub">recorded as "' . e($a['Committee']) . '"</div>' : ''); ?></td>
+                    <td data-export="<?php echo e(implode('; ', $modules)); ?>"><?php echo $modules ? '<span title="' . e(implode(', ', $modules)) . '">' . count($modules) . ' modules</span>' : '<span class="badge text-bg-danger">None</span><div class="row-sub text-danger">Edit and choose a listed committee</div>'; ?></td>
+                    <td class="row-actions">
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($a['Fullname']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-account" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button></li>
+                                <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $a['ID']; ?>" data-name="<?php echo e($a['Fullname']); ?>">Delete</button></li>
+                            </ul>
+                        </div>
                     </td>
-                </tr>
-<?php }
-        if (($seats && $filled < $seats) || (!$seats && !$filled)) {
-            $open = $seats - $filled; ?>
-                <tr class="roster-open">
-                    <td data-label="Name"><?php echo !$seats ? 'No accounts yet' : ($seats === 1 ? 'No account yet' : $open . ' ' . ($open === 1 ? 'seat' : 'seats') . ' without an account'); ?></td>
-                    <td data-label="Committee"><?php echo $position === 'Barangay Councilor' && $group['openCommittees'] ? 'Still free: ' . e(implode(', ', $group['openCommittees'])) : ''; ?></td>
-                    <td></td>
-                    <td class="roster-actions"><button class="btn btn-sm btn-outline-primary js-account" type="button" data-row="<?php echo e(json_encode(['position' => $position])); ?>">Add</button></td>
                 </tr>
 <?php } ?>
             </tbody>
-<?php } ?>
         </table>
     </div>
+    <?php echo ui_pager('accounts'); ?>
+<?php } ?>
 <?php } ?>
 
     <!-- My details -->

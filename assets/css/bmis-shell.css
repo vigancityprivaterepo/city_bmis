@@ -129,7 +129,13 @@ body.bmis-shell {
 /* Page header: barangay line and a bold, narrow title, set apart by space alone. */
 #bmis-content > .bmis-page-head {
 	margin: 0 0 22px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px 20px;
 }
+#bmis-content > .bmis-page-head .bmis-page-heading { flex: 1 1 auto; min-width: 0; }
+#bmis-content > .bmis-page-head .bmis-page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 #bmis-content > .bmis-page-head .bmis-office {
 	margin: 0 0 2px;
 	font-size: 13px;
