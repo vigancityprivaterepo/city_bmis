@@ -46,56 +46,64 @@ $outcomeClass = ['Settled' => 'text-bg-success', 'Failed' => 'text-bg-danger', '
     <?php echo app_head('Lupon hearings'); ?>
 </head>
 <body>
-    <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Show">
-<?php foreach ($shows as $key => $label) { ?>
-        <a class="chip<?php echo $key === $show ? ' active' : ''; ?>" href="hearings.php<?php echo $key === 'upcoming' ? '' : '?show=' . $key; ?>"<?php echo $key === $show ? ' aria-current="page"' : ''; ?>><?php echo e($label); ?> <span class="ms-1 opacity-75"><?php echo $counts[$key]; ?></span></a>
-<?php } ?>
-    </nav>
-
+<?php
+    $settled = count(array_filter($all, function ($h) { return $h['outcome'] === 'Settled'; }));
+    echo ui_actions('<a class="btn btn-outline-primary" href="incident.php"><i class="bi bi-list-ul" aria-hidden="true"></i> Incident list</a>');
+    echo ui_stats([
+        ['label' => 'Upcoming hearings', 'value' => $counts['upcoming'], 'icon' => 'calendar-event-fill', 'tone' => 'teal', 'href' => 'hearings.php', 'active' => $show === 'upcoming'],
+        ['label' => 'Cases needing action', 'value' => $counts['action'], 'icon' => 'exclamation-triangle-fill', 'tone' => $counts['action'] ? 'red' : 'green', 'href' => 'hearings.php?show=action', 'active' => $show === 'action'],
+        ['label' => 'Past hearings', 'value' => $counts['past'], 'icon' => 'clock-history', 'tone' => 'ink', 'href' => 'hearings.php?show=past', 'active' => $show === 'past'],
+        ['label' => 'Settled at a hearing', 'value' => $settled, 'icon' => 'hand-thumbs-up-fill', 'tone' => 'green'],
+    ]);
+    echo ui_toolbar('hearings', '', 'lupon-' . $show, 'Search cases');
+?>
 <?php if ($show === 'action') { ?>
-    <div class="card">
-        <div class="card-header"><h2 class="h6 mb-0">Open cases needing a step</h2></div>
 <?php if (!$action) { ?>
-        <div class="card-body text-secondary">Every open case has a hearing scheduled and is within its 15 days.</div>
+    <div class="list-empty">Every open case has a hearing scheduled and is within its 15 days.</div>
 <?php } else { ?>
-        <div class="list-group list-group-flush" id="needsAction">
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="hearings" id="needsAction">
+            <thead><tr><th>Case</th><th>What is needed</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($action as $c) { ?>
-            <a class="list-group-item list-group-item-action d-flex flex-wrap gap-2 align-items-baseline" href="case.php?id=<?php echo (int) $c['incident_id']; ?>">
-                <span class="fw-semibold">Case No. <?php echo (int) $c['incident_id']; ?>: <?php echo e($c['incident_title'] ?: 'Untitled'); ?></span>
-                <span class="<?php echo $c['overdue'] ? 'text-danger' : 'text-secondary'; ?> small w-100"><?php echo e($c['need']); ?></span>
-            </a>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-folder2-open"></i></span><div><div class="row-title">Case No. <?php echo (int) $c['incident_id']; ?>: <?php echo e($c['incident_title'] ?: 'Untitled'); ?></div><div class="row-sub">Reported <?php echo e(kp_date($c['date_reported'])); ?></div></div></div></td>
+                    <td class="<?php echo $c['overdue'] ? 'text-danger' : ''; ?>"><?php echo e($c['need']); ?></td>
+                    <td class="row-actions"><a class="btn btn-sm btn-primary" href="case.php?id=<?php echo (int) $c['incident_id']; ?>">View</a></td>
+                </tr>
 <?php } ?>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('hearings'); ?>
+<?php } ?>
 <?php } else {
     $list = $show === 'past' ? $past : $upcoming; ?>
-    <div class="card">
-        <div class="card-header"><h2 class="h6 mb-0"><?php echo $show === 'past' ? 'Hearings held' : 'Upcoming hearings'; ?></h2></div>
 <?php if (!$list) { ?>
-        <div class="card-body text-secondary"><?php echo $show === 'past' ? 'No hearings recorded yet.' : 'No hearings scheduled. Open a case from "Cases needing action" or the incident list to schedule one.'; ?></div>
+    <div class="list-empty"><?php echo $show === 'past' ? 'No hearings recorded yet.' : 'No hearings scheduled. Open a case from "Cases needing action" or the incident list to schedule one.'; ?></div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" id="hearingList">
-                <thead><tr><th>When</th><th>Case</th><th>Stage</th><th>Venue</th><th>Summons</th><?php echo $show === 'past' ? '<th>Outcome</th>' : ''; ?></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="hearings" id="hearingList">
+            <thead><tr><th>Case</th><th>When</th><th>Stage</th><th>Venue</th><th>Summons</th><?php echo $show === 'past' ? '<th>Outcome</th>' : ''; ?><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($list as $h) { $day = substr($h['hearing_at'], 0, 10); ?>
-                    <tr<?php echo $day === $today ? ' class="table-warning"' : ''; ?>>
-                        <td class="text-nowrap"><?php echo $day === $today ? '<strong>Today</strong>' : e(date('D, M j, Y', strtotime($h['hearing_at']))); ?>, <?php echo e(date('g:i A', strtotime($h['hearing_at']))); ?></td>
-                        <td><a href="case.php?id=<?php echo (int) $h['incident_id']; ?>">Case No. <?php echo (int) $h['incident_id']; ?></a><div class="small text-secondary"><?php echo e($h['incident_title']); ?></div></td>
-                        <td><?php echo e($h['stage']); ?></td>
-                        <td><?php echo $h['venue'] !== '' ? e($h['venue']) : '<span class="text-secondary">none</span>'; ?></td>
-                        <td class="text-nowrap"><?php echo $h['summons_served_on'] ? 'Served ' . e(kp_date($h['summons_served_on'])) : '<span class="' . ($show === 'upcoming' ? 'text-danger' : 'text-secondary') . '">not yet served</span>'; ?></td>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-people-fill"></i></span><div><a class="row-title" href="case.php?id=<?php echo (int) $h['incident_id']; ?>">Case No. <?php echo (int) $h['incident_id']; ?></a><div class="row-sub"><?php echo e($h['incident_title']); ?></div></div></div></td>
+                    <td class="text-nowrap"><?php echo $day === $today ? '<span class="badge text-bg-warning">Today</span>' : e(date('D, M j, Y', strtotime($h['hearing_at']))); ?><div class="row-sub"><?php echo e(date('g:i A', strtotime($h['hearing_at']))); ?></div></td>
+                    <td><?php echo e($h['stage']); ?></td>
+                    <td><?php echo $h['venue'] !== '' ? e($h['venue']) : '<span class="text-secondary">none</span>'; ?></td>
+                    <td class="text-nowrap"><?php echo $h['summons_served_on'] ? 'Served ' . e(kp_date($h['summons_served_on'])) : '<span class="' . ($show === 'upcoming' ? 'text-danger' : 'text-secondary') . '">not yet served</span>'; ?></td>
 <?php if ($show === 'past') { ?>
-                        <td><span class="badge <?php echo $outcomeClass[$h['outcome']] ?? 'text-bg-secondary'; ?>"><?php echo e($h['outcome']); ?></span></td>
+                    <td><span class="badge <?php echo $outcomeClass[$h['outcome']] ?? 'text-bg-secondary'; ?>"><?php echo e($h['outcome']); ?></span></td>
 <?php } ?>
-                    </tr>
+                    <td class="row-actions"><a class="btn btn-sm btn-primary" href="case.php?id=<?php echo (int) $h['incident_id']; ?>">View</a></td>
+                </tr>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('hearings'); ?>
+<?php } ?>
 <?php } ?>
 </body>
 </html>

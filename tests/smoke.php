@@ -408,7 +408,7 @@ check('the offender of an open case is blocked from clearances', $blocked());
 $list = http('GET', "$base/Peace_and_Order/incident.php?show=open", null, $jar)['body'];
 preg_match('/name="token" value="([0-9a-f]+)"/', $list, $m);
 $ptok = $m[1] ?? '';
-check('Open filter lists the case with a Mark settled button', strpos($list, ">#$incidentId<") !== false && strpos($list, 'Mark settled') !== false && $ptok !== '');
+check('Open filter lists the case with a Mark settled button', strpos($list, ">#$incidentId ") !== false && strpos($list, 'Mark settled') !== false && $ptok !== '');
 $settle = function ($fields) use ($base, $jar, $ptok, $incidentId) {
 	return http('POST', "$base/Peace_and_Order/settle.php", $fields + ['token' => $ptok, 'id' => (string) $incidentId], $jar);
 };
@@ -422,7 +422,7 @@ $settle(['action' => 'settle', 'outcome' => '1', 'settled_on' => date('Y-m-d'), 
 check('marked settled (mediated) with date and remarks', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND status = 1 AND settled_on = CURDATE() AND settlement_remarks = 'ZZTEST both parties agreed'") === 1);
 check('the offender of a settled case can get a clearance', !$blocked());
 $list = http('GET', "$base/Peace_and_Order/incident.php?show=settled", null, $jar)['body'];
-check('Settled filter lists it with the outcome and a Reopen button', strpos($list, ">#$incidentId<") !== false && strpos($list, 'Mediated (4a)') !== false && strpos($list, 'js-reopen') !== false);
+check('Settled filter lists it with the outcome and a Reopen button', strpos($list, ">#$incidentId ") !== false && strpos($list, 'Mediated (4a)') !== false && strpos($list, 'js-reopen') !== false);
 $settle(['action' => 'reopen']);
 check('reopen clears the settlement and blocks the offender again', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND status = 0 AND settled_on IS NULL AND settlement_remarks IS NULL") === 1 && $blocked());
 

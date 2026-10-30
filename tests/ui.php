@@ -174,11 +174,11 @@ $po = http('GET', "$base/Peace_and_Order/incident.php", null, $jar)['body'];
 $mainStart = strpos($po, '<main');
 $main = substr($po, $mainStart, strpos($po, '</main>') - $mainStart);
 check('Peace & Order: content area tags balanced', preg_match_all('#<div\b#i', $main) === preg_match_all('#</div>#i', $main) && preg_match_all('#</nav>#i', $main) === preg_match_all('#<nav\b#i', $main));
-check('Incidents list spans the full content width', strpos($po, '<div class="" style="padding: 0px 15px;">') === false && (bool) preg_match('#<section class="content">\s*<div class="row">\s*<div class="col-12">#', $po));
+check('Incidents list uses the list pattern (cards, toolbar, rows)', strpos($po, 'class="stat-row"') !== false && strpos($po, 'data-list="incidents"') !== false && strpos($po, 'assets/css/bmis-theme.css') !== false);
 check('Peace & Order: page title is not "Document"', strpos($po, '<h1 class="bmis-page-title">Document</h1>') === false);
 
 echo "Peace & Order matches the green theme\n";
-$poPages = ['incident.php', 'add_blotter.php'];
+$poPages = ['add_blotter.php'];
 foreach ($poPages as $p) {
 	$body = http('GET', "$base/Peace_and_Order/$p", null, $jar)['body'];
 	check("Peace & Order $p loads the green theme", strpos($body, 'assets/css/bmis-bs4-theme.css') !== false);
@@ -423,7 +423,7 @@ check('accounts list does not show password hashes', strpos($acc, '$2y$') === fa
 $dash = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar)['body'];
 // The owner kept the original dashboard (coloured panels and pie chart).
 check('dashboard shows the resident panels and the population chart', strpos($dash, 'id="piechart"') !== false && strpos($dash, 'panel-red') !== false);
-check('page header names the barangay above the title', (bool) preg_match('#<header class="bmis-page-head"><p class="bmis-office">Barangay #', $dash));
+check('page header names the barangay above the title', (bool) preg_match('#<header class="bmis-page-head"><div class="bmis-page-heading"><p class="bmis-office">Barangay #', $dash));
 $theme = file_get_contents(__DIR__ . '/../assets/css/bmis-theme.css');
 check('buttons use the AA-safe green #0f7a4c (white text 5.4:1)', (bool) preg_match('#\.btn-primary\s*\{[^}]*--bs-btn-bg:\s*\#0f7a4c#', $theme));
 

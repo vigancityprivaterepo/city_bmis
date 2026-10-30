@@ -32,90 +32,86 @@ $flash = app_take_flash();
 $reopen = ($flash && !$flash[0] && $flash[2]) ? $flash[2] : null;
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 
-include('inc/header.php');
+$plural = function ($n, $one, $many) { return (int) $n . ' ' . ((int) $n === 1 ? $one : $many); };
 ?>
-
-    <section class="content">
-        <div class="row">
-            <div class="col-12">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <?php echo app_head('Peace & Order'); ?>
+</head>
+<body>
 <?php if ($flash && $flash[1] !== '' && !$reopen) { ?>
-                <div class="alert <?php echo $flash[0] ? 'alert-success' : 'alert-danger'; ?>" role="<?php echo $flash[0] ? 'status' : 'alert'; ?>"><?php echo e($flash[1]); ?></div>
+    <div class="alert <?php echo $flash[0] ? 'alert-success' : 'alert-danger'; ?>" role="<?php echo $flash[0] ? 'status' : 'alert'; ?>"><?php echo e($flash[1]); ?></div>
 <?php } ?>
-                <div class="card">
-                    <div class="card-header">
-                        <h5>List of incidents <a class="btn btn-primary btn-sm float-right" href="add_blotter.php">New Incident Report</a></h5>
-                    </div>
-                    <div class="card-body">
-                        <nav class="case-filter mb-3" aria-label="Show cases">
-<?php foreach ($shows as $key => $label) { ?>
-                            <a class="chip<?php echo $key === $show ? ' active' : ''; ?>" href="incident.php?show=<?php echo $key; ?>"<?php echo $key === $show ? ' aria-current="page"' : ''; ?>><?php echo e($label); ?> <span class="chip-count"><?php echo (int) $counts[$key]; ?></span></a>
-<?php } ?>
-                        </nav>
-                        <p class="small text-muted">Offenders in an <strong>open</strong> or <strong>certified</strong> case cannot get a clearance. Mark a case settled once it is mediated, conciliated, arbitrated or dismissed.</p>
-                        <table class="table table-hover" id="blotter_table" data-order='[[0, "desc"]]'>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Incident No.</th>
-                                    <th scope="col">Blotter Type</th>
-                                    <th scope="col">Complainant</th>
-                                    <th scope="col">Offender/s</th>
-                                    <th scope="col">Date Reported</th>
-                                    <th scope="col">Date occurred</th>
-                                    <th scope="col">Status</th>
-                                    <th scope="col" class="text-center">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+<?php
+    echo ui_actions('<a class="btn btn-outline-primary" href="hearings.php"><i class="bi bi-calendar-event" aria-hidden="true"></i> Lupon hearings</a><a class="btn btn-primary" href="add_blotter.php"><i class="bi bi-plus-lg" aria-hidden="true"></i> New incident report</a>');
+    echo ui_stats([
+        ['label' => 'All cases', 'value' => (int) $counts['all'], 'icon' => 'folder-fill', 'tone' => 'ink', 'href' => 'incident.php', 'active' => $show === 'all'],
+        ['label' => 'Open', 'value' => (int) $counts['open'], 'icon' => 'exclamation-circle-fill', 'tone' => 'red', 'href' => 'incident.php?show=open', 'active' => $show === 'open'],
+        ['label' => 'Settled', 'value' => (int) $counts['settled'], 'icon' => 'hand-thumbs-up-fill', 'tone' => 'green', 'href' => 'incident.php?show=settled', 'active' => $show === 'settled'],
+        ['label' => 'Certified to court', 'value' => (int) $counts['certified'], 'icon' => 'bank2', 'tone' => 'amber', 'href' => 'incident.php?show=certified', 'active' => $show === 'certified'],
+    ]);
+    echo ui_toolbar('incidents', '', 'incidents-' . $show, 'Search cases, names');
+?>
+    <p class="small text-secondary">Respondents in an open or certified case cannot get a clearance. Mark a case settled once it is mediated, conciliated, arbitrated or dismissed.</p>
+<?php if (!$cases) { ?>
+    <div class="list-empty">No cases here.</div>
+<?php } else { ?>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="incidents" id="blotter_table">
+            <thead><tr><th>Case</th><th>Complainant</th><th>Respondent</th><th>Reported</th><th>Occurred</th><th>Status</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($cases as $row) {
         $id = (int) $row['incident_id'];
         $status = $row['status'] === null ? CASE_OPEN : (int) $row['status'];
         $settled = case_is_settled($status);
         $complainant = (int) $row['complainantType_ID'] === 1 ? $row['rp_resident'] : $row['rp_name'];
-        $stamp = $settled ? 'badge-success' : ($status === CASE_CERTIFIED ? 'badge-warning' : 'badge-danger'); ?>
-                                <tr>
-                                    <td data-order="<?php echo $id; ?>">#<?php echo $id; ?></td>
-                                    <td><?php echo (int) $row['blotterType_id'] === 2 ? 'Incident' : 'Complaint'; ?></td>
-                                    <td><?php echo e($complainant ?: 'N/A'); ?><div class="small text-muted"><?php echo (int) $row['complainantType_ID'] === 1 ? 'Resident' : 'Non resident'; ?></div></td>
-                                    <td><?php echo e(isset($offenders[$id]) ? implode(', ', $offenders[$id]) : 'N/A'); ?></td>
-                                    <td data-order="<?php echo e($row['date_reported']); ?>"><?php echo $row['date_reported'] ? e(date('F d, Y h:i a', strtotime($row['date_reported']))) : ''; ?></td>
-                                    <td data-order="<?php echo e($row['date_incident'] . ' ' . $row['time_incident']); ?>"><?php echo $row['date_incident'] && $row['date_incident'] > '1000-01-01' ? e(date('F d, Y', strtotime($row['date_incident'])) . ' ' . date('h:i a', strtotime((string) $row['time_incident']))) : '<span class="text-muted">not recorded</span>'; ?></td>
-                                    <td>
-                                        <span class="badge <?php echo $stamp; ?>"><?php echo $settled ? 'Settled' : ($status === CASE_CERTIFIED ? 'Certified' : 'Open'); ?></span>
+        $pill = $settled ? 'text-bg-success' : ($status === CASE_CERTIFIED ? 'text-bg-warning' : 'text-bg-danger');
+        $hasDate = $row['date_incident'] && $row['date_incident'] > '1000-01-01'; ?>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo (int) $row['blotterType_id'] === 2 ? 'exclamation-triangle-fill' : 'chat-square-text-fill'; ?>"></i></span><div><div class="row-title">#<?php echo $id; ?> <?php echo e($row['incident_title'] ?: ''); ?></div><div class="row-sub"><?php echo (int) $row['blotterType_id'] === 2 ? 'Incident' : 'Complaint'; ?><?php echo $row['case_incident'] ? ', ' . e($row['case_incident']) : ''; ?></div></div></div></td>
+                    <td><?php echo e($complainant ?: 'N/A'); ?><div class="row-sub"><?php echo (int) $row['complainantType_ID'] === 1 ? 'Resident' : 'Non resident'; ?></div></td>
+                    <td><?php echo e(isset($offenders[$id]) ? implode(', ', $offenders[$id]) : 'N/A'); ?></td>
+                    <td class="text-nowrap"><?php echo $row['date_reported'] ? e(date('M j, Y', strtotime($row['date_reported']))) . '<div class="row-sub">' . e(date('g:i A', strtotime($row['date_reported']))) . '</div>' : ''; ?></td>
+                    <td class="text-nowrap"><?php echo $hasDate ? e(date('M j, Y', strtotime($row['date_incident']))) . '<div class="row-sub">' . e(date('g:i A', strtotime((string) $row['time_incident']))) . '</div>' : '<span class="text-secondary">not recorded</span>'; ?></td>
+                    <td>
+                        <span class="badge <?php echo $pill; ?>"><?php echo $settled ? 'Settled' : ($status === CASE_CERTIFIED ? 'Certified' : 'Open'); ?></span>
 <?php if ($status !== CASE_OPEN) { ?>
-                                        <div class="small"><?php echo e(case_status_name($status)); ?><?php echo $row['settled_on'] ? ', ' . e(date('M j, Y', strtotime($row['settled_on']))) : ''; ?></div>
+                        <div class="row-sub"><?php echo e(case_status_name($status)); ?><?php echo $row['settled_on'] ? ', ' . e(date('M j, Y', strtotime($row['settled_on']))) : ''; ?></div>
 <?php } ?>
-<?php if ($row['settlement_remarks']) { ?>
-                                        <div class="small text-muted case-remarks"><?php echo e($row['settlement_remarks']); ?></div>
-<?php } ?>
-                                    </td>
-                                    <td class="text-center case-actions">
+                    </td>
+                    <td class="row-actions">
+                        <a class="btn btn-sm btn-primary" href="case.php?id=<?php echo $id; ?>">View</a>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for case <?php echo $id; ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
 <?php if ($settled) { ?>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary js-reopen" data-id="<?php echo $id; ?>">Reopen</button>
+                                <li><button type="button" class="dropdown-item js-reopen" data-id="<?php echo $id; ?>">Reopen</button></li>
 <?php } else { ?>
-                                        <button type="button" class="btn btn-sm btn-success js-settle" data-case="<?php echo e(json_encode(['id' => (string) $id, 'outcome' => $status === CASE_CERTIFIED ? '6' : '', 'settled_on' => $row['settled_on'] ?: date('Y-m-d'), 'remarks' => (string) $row['settlement_remarks'], 'min' => $row['date_incident'] > '1000-01-01' ? (string) $row['date_incident'] : ''])); ?>"><?php echo $status === CASE_CERTIFIED ? 'Record outcome' : 'Mark settled'; ?></button>
+                                <li><button type="button" class="dropdown-item js-settle" data-case="<?php echo e(json_encode(['id' => (string) $id, 'outcome' => $status === CASE_CERTIFIED ? '6' : '', 'settled_on' => $row['settled_on'] ?: date('Y-m-d'), 'remarks' => (string) $row['settlement_remarks'], 'min' => $hasDate ? (string) $row['date_incident'] : ''])); ?>"><?php echo $status === CASE_CERTIFIED ? 'Record outcome' : 'Mark settled'; ?></button></li>
 <?php } ?>
-                                        <a class="btn btn-sm btn-outline-primary" href="case.php?id=<?php echo $id; ?>"><i class="ti-calendar"></i> Hearings</a>
-                                        <a class="btn btn-sm btn-outline-primary" href="new_person.php?case=<?php echo $id; ?>"><i class="ti-plus"></i> New Person Involved</a>
-                                        <a class="btn btn-sm btn-outline-primary" href="involve_person.php?case=<?php echo $id; ?>"><i class="ti-eye"></i> Persons Involved</a>
-                                        <a class="btn btn-sm btn-outline-primary" href="update_incident.php?edit=<?php echo $id; ?>"><i class="ti-pencil-alt"></i> Edit</a>
-                                        <a class="btn btn-sm btn-outline-primary" href="print_incident.php?print=<?php echo $id; ?>"><i class="ti-printer"></i> Print</a>
-                                    </td>
-                                </tr>
+                                <li><a class="dropdown-item" href="case.php?id=<?php echo $id; ?>">Hearings</a></li>
+                                <li><a class="dropdown-item" href="update_incident.php?edit=<?php echo $id; ?>">Edit</a></li>
+                                <li><a class="dropdown-item" href="involve_person.php?case=<?php echo $id; ?>">Persons involved</a></li>
+                                <li><a class="dropdown-item" href="new_person.php?case=<?php echo $id; ?>">Add a person involved</a></li>
+                                <li><a class="dropdown-item" target="_blank" href="print_incident.php?print=<?php echo $id; ?>">Print</a></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
 <?php } ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+            </tbody>
+        </table>
+    </div>
+    <?php echo ui_pager('incidents'); ?>
+<?php } ?>
 
-    <div class="modal fade" id="settleModal" tabindex="-1" role="dialog" aria-labelledby="settleTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal fade" id="settleModal" tabindex="-1" aria-labelledby="settleTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <form method="post" action="settle.php" class="modal-content" id="settleForm">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="settleTitle">Mark case settled</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h2 class="modal-title h5" id="settleTitle">Mark case settled</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
 <?php if ($reopen) { ?>
@@ -125,16 +121,16 @@ include('inc/header.php');
                     <input type="hidden" name="action" value="settle">
                     <input type="hidden" name="show" value="<?php echo e($show); ?>">
                     <input type="hidden" name="id">
-                    <div class="form-group">
-                        <label for="s_outcome">How did the case end? <span class="text-danger">*</span></label>
-                        <select class="form-control" id="s_outcome" name="outcome" required>
+                    <div class="mb-3">
+                        <label class="form-label required" for="s_outcome">How did the case end?</label>
+                        <select class="form-select" id="s_outcome" name="outcome" required>
                             <option value="">Choose</option>
-                            <optgroup label="Settled (offenders cleared)">
-<?php foreach (CASE_SETTLED as $s) { ?>
-                                <option value="<?php echo $s; ?>"><?php echo e(CASE_STATUSES[$s]); ?></option>
+                            <optgroup label="Settled (respondents cleared)">
+<?php foreach (CASE_SETTLED as $st) { ?>
+                                <option value="<?php echo $st; ?>"><?php echo e(CASE_STATUSES[$st]); ?></option>
 <?php } ?>
                             </optgroup>
-                            <optgroup label="Not settled (offenders stay blocked)">
+                            <optgroup label="Not settled (respondents stay blocked)">
                                 <option value="<?php echo CASE_CERTIFIED; ?>"><?php echo e(CASE_STATUSES[CASE_CERTIFIED]); ?></option>
                             </optgroup>
                         </select>
@@ -143,29 +139,29 @@ include('inc/header.php');
                         This incident is dated <strong id="futureDate"></strong>, which is after today, so it cannot be settled yet.
                         Correct the date of the incident first. <a href="#" id="futureEdit">Edit case</a>
                     </div>
-                    <div class="form-group">
-                        <label for="s_date">Date <span class="text-danger">*</span></label>
+                    <div class="mb-3">
+                        <label class="form-label required" for="s_date">Date</label>
                         <input class="form-control" type="date" id="s_date" name="settled_on" max="<?php echo date('Y-m-d'); ?>" required>
                     </div>
-                    <div class="form-group mb-0">
-                        <label for="s_remarks">Remarks</label>
+                    <div>
+                        <label class="form-label" for="s_remarks">Remarks</label>
                         <textarea class="form-control" id="s_remarks" name="remarks" rows="3" maxlength="2000" placeholder="Terms of the settlement, who attended, or why it was dismissed"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success" id="settleSave">Save</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="settleSave">Save</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="modal fade" id="reopenModal" tabindex="-1" role="dialog" aria-labelledby="reopenTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal fade" id="reopenModal" tabindex="-1" aria-labelledby="reopenTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <form method="post" action="settle.php" class="modal-content" id="reopenForm">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="reopenTitle">Reopen case</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h2 class="modal-title h5" id="reopenTitle">Reopen case</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
@@ -175,18 +171,18 @@ include('inc/header.php');
                     <p class="mb-0" id="reopenText"></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-danger">Reopen case</button>
                 </div>
             </form>
         </div>
     </div>
-</div>
 
+<script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script>
-// Runs after the footer's jQuery and Bootstrap have loaded.
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
     var sf = document.getElementById('settleForm');
+    var modal = function (id) { return bootstrap.Modal.getOrCreateInstance(document.getElementById(id)); };
     function openSettle(c) {
         ['id', 'outcome', 'settled_on', 'remarks'].forEach(function (k) { sf.elements[k].value = c[k] || ''; });
         // An incident dated after today (a typing mistake) leaves no valid settlement date:
@@ -202,21 +198,24 @@ document.addEventListener('DOMContentLoaded', function () {
         ['outcome', 'settled_on', 'remarks'].forEach(function (k) { sf.elements[k].disabled = future; });
         document.getElementById('settleSave').disabled = future;
         document.getElementById('settleTitle').textContent = 'Case #' + c.id + ': mark settled';
-        $('#settleModal').modal('show');
+        modal('settleModal').show();
     }
-    // Delegated: DataTables re-renders rows when paging and searching.
-    $(document).on('click', '.js-settle', function () { openSettle($(this).data('case')); });
-    $(document).on('click', '.js-reopen', function () {
-        var id = String($(this).data('id'));
-        document.getElementById('reopenForm').elements.id.value = id;
-        document.getElementById('reopenText').textContent = 'Reopen case #' + id + '? Its settlement is cleared and its offenders are blocked from clearances again until it is settled.';
-        $('#reopenModal').modal('show');
+    document.addEventListener('click', function (ev) {
+        var b = ev.target.closest('button');
+        if (!b) return;
+        if (b.classList.contains('js-settle')) openSettle(JSON.parse(b.dataset.case));
+        if (b.classList.contains('js-reopen')) {
+            document.getElementById('reopenForm').elements.id.value = b.dataset.id;
+            document.getElementById('reopenText').textContent = 'Reopen case #' + b.dataset.id + '? Its settlement is cleared and its respondents are blocked from clearances again until it is settled.';
+            modal('reopenModal').show();
+        }
     });
-    $('#settleModal').on('shown.bs.modal', function () { sf.elements.outcome.focus(); })
-        .on('hidden.bs.modal', function () { $(this).find('.modal-body > .alert').remove(); });
+    document.getElementById('settleModal').addEventListener('shown.bs.modal', function () { sf.elements.outcome.focus(); });
+    document.getElementById('settleModal').addEventListener('hidden.bs.modal', function () { var a = sf.querySelector('.modal-body > .alert'); if (a) a.remove(); });
 <?php if ($reopen) { ?>
     openSettle(<?php echo json_encode($reopen, $jsonFlags); ?>);
 <?php } ?>
-});
+})();
 </script>
-<?php include('inc/footer.php'); ?>
+</body>
+</html>
