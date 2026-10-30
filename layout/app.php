@@ -114,7 +114,7 @@ function ui_actions($html) {
 }
 
 // Count cards. Each: [label, value, icon (bootstrap-icons name), tone (green|teal|amber|red|violet|ink),
-// href (optional: the card filters the list), active (optional)].
+// href (optional: the card filters the list), active (optional), id (optional, on the number)].
 function ui_stats(array $cards) {
     $out = '<div class="stat-row">';
     foreach ($cards as $c) {
@@ -122,7 +122,7 @@ function ui_stats(array $cards) {
         $out .= '<' . $tag . ' class="stat-card tone-' . e($c['tone'] ?? 'green') . (!empty($c['active']) ? ' active' : '') . '"'
             . ($tag === 'a' ? ' href="' . e($c['href']) . '"' . (!empty($c['active']) ? ' aria-current="page"' : '') : '') . '>'
             . '<span class="stat-icon" aria-hidden="true"><i class="bi bi-' . e($c['icon']) . '"></i></span>'
-            . '<span><span class="stat-label d-block">' . e($c['label']) . '</span><span class="stat-value d-block">' . e($c['value']) . '</span></span>'
+            . '<span><span class="stat-label d-block">' . e($c['label']) . '</span><span class="stat-value d-block"' . (!empty($c['id']) ? ' id="' . e($c['id']) . '"' : '') . '>' . e($c['value']) . '</span></span>'
             . '</' . $tag . '>';
     }
     return $out . '</div>';

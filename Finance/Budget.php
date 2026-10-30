@@ -197,48 +197,38 @@ $hasAny = $income + $expenses > 0;
 </head>
 <body>
     <?php echo app_alert($flash); ?>
-
-    <div class="card shadow-sm mb-3">
-        <div class="card-body d-flex flex-wrap align-items-end gap-3">
-            <form method="get" id="yearForm">
-                <label class="form-label" for="y">Budget year</label>
-                <select class="form-select" id="y" name="y">
-<?php foreach ($years as $yy) { ?>
-                    <option value="<?php echo $yy; ?>"<?php echo $year === $yy ? ' selected' : ''; ?>><?php echo $yy . ($yy === $editableYear ? ' (being prepared)' : ''); ?></option>
-<?php } ?>
-                </select>
-<?php if ($cat !== '') { ?>
-                <input type="hidden" name="cat" value="<?php echo e($cat); ?>">
-<?php } ?>
-                <noscript><button class="btn btn-outline-primary mt-2" type="submit">Show</button></noscript>
-            </form>
-            <div class="text-secondary small flex-grow-1">
-<?php if ($editable) { ?>
-                <i class="bi bi-pencil-square" aria-hidden="true"></i> You are preparing the <?php echo $year; ?> budget. Amounts can be added, changed and removed.
-<?php } else { ?>
-                <i class="bi bi-lock" aria-hidden="true"></i> The <?php echo $year; ?> budget is locked. Only the <?php echo $editableYear; ?> budget can be changed.
-<?php } ?>
-            </div>
-            <a class="btn btn-outline-primary" target="_blank" href="printFundOperation.php?year=<?php echo $year; ?>"><i class="bi bi-printer" aria-hidden="true"></i> Print <?php echo $year; ?></a>
-        </div>
-    </div>
-
+<?php
+    $withAmount = function ($key) use ($data) { return count(array_filter($data[$key], function ($a) { return (bool) $a['entries']; })); };
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="printFundOperation.php?year=' . $year . '"><i class="bi bi-printer" aria-hidden="true"></i> Print ' . $year . '</a>'
+        . ($cat !== '' ? '<button class="btn btn-primary js-account" type="button" data-cat="' . e($cat) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Account</button>' : ''));
+    if ($cat === '') {
+        $allAccounts = array_sum(array_map('count', $data));
+        $allWith = array_sum(array_map($withAmount, array_keys(CATEGORIES)));
+        echo ui_stats([
+            ['label' => "Total income, $year", 'value' => peso($income), 'icon' => 'arrow-down-circle-fill', 'tone' => 'green', 'id' => 'totalIncome', 'href' => "Budget.php?y=$year&cat=income"],
+            ['label' => "Total expenditures, $year", 'value' => peso($expenses), 'icon' => 'arrow-up-circle-fill', 'tone' => 'red', 'id' => 'totalExpenses'],
+            ['label' => "Balance, $year", 'value' => ($income - $expenses < 0 ? '−' : '') . peso(abs($income - $expenses)), 'icon' => 'wallet2', 'tone' => $income - $expenses < 0 ? 'red' : 'ink'],
+            ['label' => 'Accounts with an amount', 'value' => "$allWith of $allAccounts", 'icon' => 'list-check', 'tone' => 'teal'],
+        ]);
+    } else {
+        $n = count($data[$cat]);
+        $w = $withAmount($cat);
+        echo ui_stats([
+            ['label' => CATEGORIES[$cat]['label'] . ", $year", 'value' => peso($totals[$cat]), 'icon' => $cat === 'income' ? 'arrow-down-circle-fill' : 'arrow-up-circle-fill', 'tone' => $cat === 'income' ? 'green' : 'red'],
+            ['label' => 'Accounts', 'value' => $n, 'icon' => 'list-ul', 'tone' => 'ink'],
+            ['label' => 'With an amount', 'value' => $w, 'icon' => 'check-circle-fill', 'tone' => 'teal'],
+            ['label' => 'Still without an amount', 'value' => $n - $w, 'icon' => 'hourglass-split', 'tone' => $n - $w && $editable ? 'amber' : 'teal'],
+        ]);
+    }
+    $filter = '<form method="get" id="yearForm" class="d-flex flex-wrap align-items-end gap-2"><div><label class="form-label" for="y">Budget year</label><select class="form-select" id="y" name="y">';
+    foreach ($years as $yy) {
+        $filter .= '<option value="' . $yy . '"' . ($year === $yy ? ' selected' : '') . '>' . $yy . ($yy === $editableYear ? ' (being prepared)' : '') . '</option>';
+    }
+    $filter .= '</select></div>' . ($cat !== '' ? '<input type="hidden" name="cat" value="' . e($cat) . '">' : '') . '<noscript><button class="btn btn-primary" type="submit">Show</button></noscript>'
+        . '<p class="small text-secondary mb-2 ms-2">' . ($editable ? "You are preparing the $year budget. Amounts can be added, changed and removed." : "The $year budget is locked. Only the $editableYear budget can be changed.") . '</p></form>';
+    echo ui_toolbar('budget', $filter, 'budget-' . $year . ($cat !== '' ? '-' . $cat : ''), 'Search accounts', true);
+?>
 <?php if ($cat === '') { ?>
-    <div class="row g-3 mb-3">
-        <div class="col-sm-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Total income · <?php echo $year; ?></div>
-            <div class="fs-4 fw-bold text-success" id="totalIncome"><?php echo peso($income); ?></div>
-        </div></div></div>
-        <div class="col-sm-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Total expenditures · <?php echo $year; ?></div>
-            <div class="fs-4 fw-bold text-danger" id="totalExpenses"><?php echo peso($expenses); ?></div>
-        </div></div></div>
-        <div class="col-sm-4"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Balance · <?php echo $year; ?></div>
-            <div class="fs-4 fw-bold <?php echo $income - $expenses < 0 ? 'text-danger' : ''; ?>"><?php echo ($income - $expenses < 0 ? '−' : '') . peso(abs($income - $expenses)); ?></div>
-        </div></div></div>
-    </div>
-
 <?php if ($editable && !$hasAny && ($copyFrom = budget_latest_year_before($db, $year)) !== null) { ?>
     <form method="post" action="<?php echo e($self); ?>" class="alert alert-success d-flex flex-wrap align-items-center gap-2">
         <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
@@ -247,91 +237,81 @@ $hasAny = $income + $expenses > 0;
         <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-files" aria-hidden="true"></i> Copy amounts from <?php echo $copyFrom; ?></button>
     </form>
 <?php } ?>
-
-    <div class="card shadow-sm mb-3">
-        <div class="card-header">Parts of the <?php echo $year; ?> budget</div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" id="budgetParts">
-                <thead><tr><th>Part</th><th class="text-end">Accounts</th><th class="text-end">With an amount</th><th class="text-end">Total</th></tr></thead>
-                <tbody>
-<?php foreach (CATEGORIES as $key => $c) {
-        $withAmount = count(array_filter($data[$key], function ($a) { return (bool) $a['entries']; })); ?>
-                    <tr>
-                        <td><a class="fw-semibold" href="Budget.php?y=<?php echo $year; ?>&amp;cat=<?php echo $key; ?>"><?php echo e($c['label']); ?></a></td>
-                        <td class="text-end"><?php echo count($data[$key]); ?></td>
-                        <td class="text-end"><?php echo $withAmount; ?></td>
-                        <td class="text-end text-nowrap"><?php echo peso($totals[$key]); ?></td>
-                    </tr>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="budget" id="budgetParts">
+            <thead><tr><th>Part of the <?php echo $year; ?> budget</th><th class="text-end">Accounts</th><th class="text-end">With an amount</th><th class="text-end">Total</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
+<?php foreach (CATEGORIES as $key => $c) { ?>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo $key === 'income' ? 'arrow-down' : 'arrow-up'; ?>"></i></span><a class="row-title" href="Budget.php?y=<?php echo $year; ?>&amp;cat=<?php echo $key; ?>"><?php echo e($c['label']); ?></a></div></td>
+                    <td class="text-end"><?php echo count($data[$key]); ?></td>
+                    <td class="text-end"><?php echo $withAmount($key); ?></td>
+                    <td class="text-end text-nowrap fw-semibold"><?php echo peso($totals[$key]); ?></td>
+                    <td class="row-actions"><a class="btn btn-sm btn-primary" href="Budget.php?y=<?php echo $year; ?>&amp;cat=<?php echo $key; ?>">View</a></td>
+                </tr>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
+            </tbody>
+        </table>
     </div>
 <?php } ?>
 
 <?php foreach (CATEGORIES as $key => $c) { if ($key !== $cat) { continue; } $isPs = $c['position'] !== null; ?>
-    <div class="card shadow-sm mb-3" id="cat-<?php echo $key; ?>">
-        <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <span><?php echo e($c['label']); ?> <span class="text-secondary fw-normal ms-2"><?php echo peso($totals[$key]); ?></span></span>
-            <button class="btn btn-sm btn-outline-primary js-account" type="button" data-cat="<?php echo $key; ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Account</button>
-        </div>
 <?php if (!$data[$key]) { ?>
-        <div class="card-body text-secondary">No accounts yet. Add one with "+ Account".</div>
+    <div class="list-empty" id="cat-<?php echo $key; ?>">No accounts yet. Add one with "Account".</div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th style="width: 7rem">Code</th><th>Account</th><th class="text-end">Amount</th><th class="text-end" style="width: 1%">Actions</th></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="budget" id="cat-<?php echo $key; ?>">
+            <thead><tr><th>Account</th><th>Code</th><th class="text-end">Amount</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($data[$key] as $a) {
         $single = !$isPs ? ($a['entries'][0] ?? null) : null;
         $protected = $key === 'noe' && in_array((int) $a['id'], PROTECTED_NOE, true);
-        $canDelete = !$protected && (int) $a['used'] === 0; ?>
-                    <tr<?php echo $isPs ? ' class="table-light"' : ''; ?>>
-                        <td class="text-secondary"><?php echo e($a['code']); ?></td>
-                        <td class="fw-semibold"><?php echo e($a['name']); ?></td>
-                        <td class="text-end text-nowrap"><?php
-                            if ($isPs) {
-                                echo $a['entries'] ? '<span class="text-secondary">' . peso(array_sum(array_column($a['entries'], 'amount'))) . '</span>' : '<span class="text-secondary">&ndash;</span>';
-                            } else {
-                                echo $single ? peso($single['amount']) : '<span class="text-secondary">&ndash;</span>';
-                            } ?></td>
-                        <td class="text-end text-nowrap">
-<?php if ($editable) { if ($isPs) { ?>
-                            <button class="btn btn-sm btn-outline-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Position</button>
-<?php } elseif ($single) { ?>
-                            <button class="btn btn-sm btn-outline-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>" data-sid="<?php echo (int) $single['sid']; ?>" data-amount="<?php echo e(number_format((float) $single['amount'], 2, '.', '')); ?>">Edit amount</button>
-                            <button class="btn btn-sm btn-outline-danger js-del-amount" type="button" data-cat="<?php echo $key; ?>" data-sid="<?php echo (int) $single['sid']; ?>" data-name="<?php echo e($a['name']); ?>" aria-label="Remove amount for <?php echo e($a['name']); ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-<?php } else { ?>
-                            <button class="btn btn-sm btn-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>">Set amount</button>
-<?php } } ?>
-                            <div class="btn-group">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($a['name']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><button class="dropdown-item js-account" type="button" data-cat="<?php echo $key; ?>" data-id="<?php echo (int) $a['id']; ?>" data-code="<?php echo e($a['code']); ?>" data-name="<?php echo e($a['name']); ?>">Edit account</button></li>
-                                    <li><button class="dropdown-item text-danger js-del-account" type="button" data-cat="<?php echo $key; ?>" data-id="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>"<?php echo $canDelete ? '' : ' disabled'; ?> title="<?php echo $protected ? 'Used by Special Projects' : ($canDelete ? '' : 'Has budget amounts'); ?>">Delete account</button></li>
-                                </ul>
-                            </div>
-                        </td>
-                    </tr>
-<?php if ($isPs) { foreach ($a['entries'] as $m) { ?>
-                    <tr>
-                        <td></td>
-                        <td class="ps-4"><?php echo e($m['position']); ?></td>
-                        <td class="text-end text-nowrap"><?php echo peso($m['amount']); ?></td>
-                        <td class="text-end text-nowrap">
+        $canDelete = !$protected && (int) $a['used'] === 0;
+        $amount = $isPs ? array_sum(array_column($a['entries'], 'amount')) : ($single ? (float) $single['amount'] : null); ?>
+                <tr>
+                    <td>
+                        <div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-journal-bookmark-fill"></i></span><div class="row-title"><?php echo e($a['name']); ?></div></div>
+<?php if ($isPs && $a['entries']) { ?>
+                        <ul class="list-unstyled small mt-2 mb-0 ms-5 ps-2">
+<?php foreach ($a['entries'] as $m) { ?>
+                            <li class="d-flex flex-wrap align-items-center gap-2 py-1">
+                                <span class="me-auto"><?php echo e($m['position']); ?>: <strong><?php echo peso($m['amount']); ?></strong></span>
 <?php if ($editable) { ?>
-                            <button class="btn btn-sm btn-outline-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>" data-sid="<?php echo (int) $m['sid']; ?>" data-position="<?php echo e($m['position']); ?>" data-amount="<?php echo e(number_format((float) $m['amount'], 2, '.', '')); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-del-amount" type="button" data-cat="<?php echo $key; ?>" data-sid="<?php echo (int) $m['sid']; ?>" data-name="<?php echo e($a['name'] . ' – ' . $m['position']); ?>" aria-label="Remove <?php echo e($m['position']); ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                                <button class="btn btn-sm btn-link p-0 js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>" data-sid="<?php echo (int) $m['sid']; ?>" data-position="<?php echo e($m['position']); ?>" data-amount="<?php echo e(number_format((float) $m['amount'], 2, '.', '')); ?>">Edit</button>
+                                <button class="btn btn-sm btn-link text-danger p-0 js-del-amount" type="button" data-cat="<?php echo $key; ?>" data-sid="<?php echo (int) $m['sid']; ?>" data-name="<?php echo e($a['name'] . ' – ' . $m['position']); ?>">Remove</button>
 <?php } ?>
-                        </td>
-                    </tr>
+                            </li>
+<?php } ?>
+                        </ul>
+<?php } ?>
+                    </td>
+                    <td class="text-secondary"><?php echo e($a['code']); ?></td>
+                    <td class="text-end text-nowrap fw-semibold" data-export="<?php echo $amount !== null ? number_format($amount, 2, '.', '') : ''; ?>"><?php echo $amount !== null && ($single || $a['entries']) ? peso($amount) : '<span class="text-secondary fw-normal">not set</span>'; ?></td>
+                    <td class="row-actions">
+<?php if ($editable) { if ($isPs) { ?>
+                        <button class="btn btn-sm btn-outline-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Position</button>
+<?php } elseif (!$single) { ?>
+                        <button class="btn btn-sm btn-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>">Set amount</button>
 <?php } } ?>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($a['name']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+<?php if ($editable && $single) { ?>
+                                <li><button class="dropdown-item js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>" data-sid="<?php echo (int) $single['sid']; ?>" data-amount="<?php echo e(number_format((float) $single['amount'], 2, '.', '')); ?>">Edit amount</button></li>
+                                <li><button class="dropdown-item js-del-amount" type="button" data-cat="<?php echo $key; ?>" data-sid="<?php echo (int) $single['sid']; ?>" data-name="<?php echo e($a['name']); ?>">Remove amount</button></li>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
+                                <li><button class="dropdown-item js-account" type="button" data-cat="<?php echo $key; ?>" data-id="<?php echo (int) $a['id']; ?>" data-code="<?php echo e($a['code']); ?>" data-name="<?php echo e($a['name']); ?>">Edit account</button></li>
+                                <li><button class="dropdown-item text-danger js-del-account" type="button" data-cat="<?php echo $key; ?>" data-id="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>"<?php echo $canDelete ? '' : ' disabled'; ?> title="<?php echo $protected ? 'Used by Special Projects' : ($canDelete ? '' : 'Has budget amounts'); ?>">Delete account</button></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
 <?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('budget'); ?>
+<?php } ?>
 <?php } ?>
 
     <!-- Set or edit an amount -->

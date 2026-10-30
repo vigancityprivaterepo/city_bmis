@@ -114,89 +114,58 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
 <body>
     <?php echo app_alert($flash); ?>
 
-    <div class="row g-3 mb-3">
-        <div class="col-sm-4">
-            <div class="card shadow-sm h-100"><div class="card-body">
-                <div class="text-secondary small">Collected · <?php echo e($periodLabel); ?></div>
-                <div class="fs-4 fw-bold text-success" id="totalCollected"><?php echo peso($collected); ?></div>
-            </div></div>
-        </div>
-        <div class="col-sm-4">
-            <div class="card shadow-sm h-100"><div class="card-body">
-                <div class="text-secondary small">Disbursed · <?php echo e($periodLabel); ?></div>
-                <div class="fs-4 fw-bold text-danger" id="totalSpent"><?php echo peso($spent); ?></div>
-            </div></div>
-        </div>
-        <div class="col-sm-4">
-            <div class="card shadow-sm h-100"><div class="card-body">
-                <div class="text-secondary small">Balance · <?php echo e($periodLabel); ?></div>
-                <div class="fs-4 fw-bold <?php echo $collected - $spent < 0 ? 'text-danger' : ''; ?>" id="totalBalance"><?php echo ($collected - $spent < 0 ? '−' : '') . peso(abs($collected - $spent)); ?></div>
-            </div></div>
-        </div>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-header bg-white py-3">
-            <div class="d-flex flex-wrap align-items-end gap-2">
-                <form method="get" class="d-flex flex-wrap align-items-end gap-2" id="periodForm">
-                    <div>
-                        <label class="form-label" for="m">Month</label>
-                        <select class="form-select" id="m" name="m">
-                            <option value="0"<?php echo $month === 0 ? ' selected' : ''; ?>>All months</option>
-<?php foreach ($monthNames as $n => $name) { ?>
-                            <option value="<?php echo $n; ?>"<?php echo $month === $n ? ' selected' : ''; ?>><?php echo $name; ?></option>
-<?php } ?>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="form-label" for="y">Year</label>
-                        <select class="form-select" id="y" name="y">
-<?php foreach ($years as $yy) { ?>
-                            <option value="<?php echo $yy; ?>"<?php echo $year === $yy ? ' selected' : ''; ?>><?php echo $yy; ?></option>
-<?php } ?>
-                        </select>
-                    </div>
-<?php if ($show !== '') { ?>
-                    <input type="hidden" name="kind" value="<?php echo e($show); ?>">
-<?php } ?>
-                    <noscript><button class="btn btn-outline-primary" type="submit">Show</button></noscript>
-                </form>
-<?php if ($month > 0) { ?>
-                <a class="btn btn-outline-primary" target="_blank" href="printCollectionDisbursement.php?year=<?php echo $year; ?>&amp;month=<?php echo $month; ?>"><i class="bi bi-printer" aria-hidden="true"></i> Print month</a>
-<?php } ?>
-                <div class="ms-auto d-flex gap-2">
-<?php if ($show !== 'disbursement') { ?>
-                    <button class="btn btn-primary js-add" type="button" data-kind="collection"><i class="bi bi-plus-lg" aria-hidden="true"></i> Collection</button>
-<?php } if ($show !== 'collection') { ?>
-                    <button class="btn btn-outline-danger js-add" type="button" data-kind="disbursement"><i class="bi bi-dash-lg" aria-hidden="true"></i> Disbursement</button>
-<?php } ?>
-                </div>
-            </div>
-        </div>
+<?php
+    $base = 'Transactions.php?y=' . $year . '&m=' . $month;
+    echo ui_actions(($month > 0 ? '<a class="btn btn-outline-primary" target="_blank" href="printCollectionDisbursement.php?year=' . $year . '&amp;month=' . $month . '"><i class="bi bi-printer" aria-hidden="true"></i> Print month</a>' : '')
+        . ($show !== 'disbursement' ? '<button class="btn btn-primary js-add" type="button" data-kind="collection"><i class="bi bi-plus-lg" aria-hidden="true"></i> Collection</button>' : '')
+        . ($show !== 'collection' ? '<button class="btn btn-outline-danger js-add" type="button" data-kind="disbursement"><i class="bi bi-dash-lg" aria-hidden="true"></i> Disbursement</button>' : ''));
+    echo ui_stats([
+        ['label' => 'Collected, ' . $periodLabel, 'value' => peso($collected), 'icon' => 'arrow-down-circle-fill', 'tone' => 'green', 'href' => $base . '&kind=collection', 'active' => $show === 'collection', 'id' => 'totalCollected'],
+        ['label' => 'Disbursed, ' . $periodLabel, 'value' => peso($spent), 'icon' => 'arrow-up-circle-fill', 'tone' => 'red', 'href' => $base . '&kind=disbursement', 'active' => $show === 'disbursement', 'id' => 'totalSpent'],
+        ['label' => 'Balance, ' . $periodLabel, 'value' => ($collected - $spent < 0 ? '−' : '') . peso(abs($collected - $spent)), 'icon' => 'wallet2', 'tone' => $collected - $spent < 0 ? 'red' : 'ink', 'id' => 'totalBalance'],
+        ['label' => 'Transactions', 'value' => count($rows), 'icon' => 'receipt', 'tone' => 'teal', 'href' => $base, 'active' => $show === ''],
+    ]);
+    $filter = '<form method="get" class="d-flex flex-wrap align-items-end gap-2" id="periodForm"><div><label class="form-label" for="m">Month</label><select class="form-select" id="m" name="m">'
+        . '<option value="0"' . ($month === 0 ? ' selected' : '') . '>All months</option>';
+    foreach ($monthNames as $n => $name) {
+        $filter .= '<option value="' . $n . '"' . ($month === $n ? ' selected' : '') . '>' . $name . '</option>';
+    }
+    $filter .= '</select></div><div><label class="form-label" for="y">Year</label><select class="form-select" id="y" name="y">';
+    foreach ($years as $yy) {
+        $filter .= '<option value="' . $yy . '"' . ($year === $yy ? ' selected' : '') . '>' . $yy . '</option>';
+    }
+    $filter .= '</select></div>' . ($show !== '' ? '<input type="hidden" name="kind" value="' . e($show) . '">' : '') . '<noscript><button class="btn btn-primary" type="submit">Show</button></noscript></form>';
+    echo ui_toolbar('transactions', $filter, 'transactions-' . $year . ($month ? '-' . sprintf('%02d', $month) : ''), 'Search particulars', true);
+?>
 <?php if (!$listed) { ?>
-        <div class="card-body text-secondary">No <?php echo $show === '' ? 'collections or disbursements' : $show . 's'; ?> in <?php echo e($periodLabel); ?>.</div>
+    <div class="list-empty">No <?php echo $show === '' ? 'collections or disbursements' : $show . 's'; ?> in <?php echo e($periodLabel); ?>.</div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Date</th><th>Type</th><th>Particular</th><th class="text-end">Amount</th><th class="text-end">Actions</th></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="transactions">
+            <thead><tr><th>Particular</th><th>Date</th><th>Type</th><th class="text-end">Amount</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($listed as $r) { $in = $r['kind'] === 'collection'; ?>
-                    <tr>
-                        <td class="text-nowrap"><?php echo e(date('M j, Y', strtotime($r['date']))); ?></td>
-                        <td><span class="badge <?php echo $in ? 'text-bg-success' : 'text-bg-danger'; ?>"><?php echo $in ? 'Collection' : 'Disbursement'; ?></span></td>
-                        <td class="fw-semibold"><?php echo e($r['particular']); ?></td>
-                        <td class="text-end text-nowrap <?php echo $in ? 'text-success' : 'text-danger'; ?>"><?php echo ($in ? '+' : '−') . peso($r['amount']); ?></td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-edit" type="button" data-kind="<?php echo $r['kind']; ?>" data-id="<?php echo (int) $r['id']; ?>" data-date="<?php echo e($r['date']); ?>" data-particular="<?php echo e($r['particular']); ?>" data-amount="<?php echo e(number_format((float) $r['amount'], 2, '.', '')); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-kind="<?php echo $r['kind']; ?>" data-id="<?php echo (int) $r['id']; ?>" data-name="<?php echo e($r['particular']); ?>" data-amount="<?php echo e(peso($r['amount'])); ?>" aria-label="Delete <?php echo e($r['particular']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
-                        </td>
-                    </tr>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo $in ? 'arrow-down' : 'arrow-up'; ?>"></i></span><div class="row-title"><?php echo e($r['particular']); ?></div></div></td>
+                    <td class="text-nowrap"><?php echo e(date('M j, Y', strtotime($r['date']))); ?></td>
+                    <td><span class="badge <?php echo $in ? 'text-bg-success' : 'text-bg-danger'; ?>"><?php echo $in ? 'Collection' : 'Disbursement'; ?></span></td>
+                    <td class="text-end text-nowrap fw-semibold <?php echo $in ? 'text-success' : 'text-danger'; ?>" data-export="<?php echo ($in ? '' : '-') . number_format((float) $r['amount'], 2, '.', ''); ?>"><?php echo ($in ? '+' : '−') . peso($r['amount']); ?></td>
+                    <td class="row-actions">
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($r['particular']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-edit" type="button" data-kind="<?php echo $r['kind']; ?>" data-id="<?php echo (int) $r['id']; ?>" data-date="<?php echo e($r['date']); ?>" data-particular="<?php echo e($r['particular']); ?>" data-amount="<?php echo e(number_format((float) $r['amount'], 2, '.', '')); ?>">Edit</button></li>
+                                <li><button class="dropdown-item text-danger js-delete" type="button" data-kind="<?php echo $r['kind']; ?>" data-id="<?php echo (int) $r['id']; ?>" data-name="<?php echo e($r['particular']); ?>" data-amount="<?php echo e(peso($r['amount'])); ?>">Delete</button></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('transactions'); ?>
+<?php } ?>
 
     <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
