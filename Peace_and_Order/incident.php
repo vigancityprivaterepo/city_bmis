@@ -138,6 +138,10 @@ include('inc/header.php');
                             </optgroup>
                         </select>
                     </div>
+                    <div class="alert alert-warning" role="alert" id="futureCase" hidden>
+                        This incident is dated <strong id="futureDate"></strong>, which is after today, so it cannot be settled yet.
+                        Correct the date of the incident first. <a href="#" id="futureEdit">Edit case</a>
+                    </div>
                     <div class="form-group">
                         <label for="s_date">Date <span class="text-danger">*</span></label>
                         <input class="form-control" type="date" id="s_date" name="settled_on" max="<?php echo date('Y-m-d'); ?>" required>
@@ -149,7 +153,7 @@ include('inc/header.php');
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success">Save</button>
+                    <button type="submit" class="btn btn-success" id="settleSave">Save</button>
                 </div>
             </form>
         </div>
@@ -184,7 +188,18 @@ document.addEventListener('DOMContentLoaded', function () {
     var sf = document.getElementById('settleForm');
     function openSettle(c) {
         ['id', 'outcome', 'settled_on', 'remarks'].forEach(function (k) { sf.elements[k].value = c[k] || ''; });
-        sf.elements.settled_on.min = c.min || '';
+        // An incident dated after today (a typing mistake) leaves no valid settlement date:
+        // say so in words instead of letting the browser complain about min and max.
+        var today = sf.elements.settled_on.max;
+        var future = !!c.min && c.min > today;
+        sf.elements.settled_on.min = future ? '' : (c.min || '');
+        document.getElementById('futureCase').hidden = !future;
+        if (future) {
+            document.getElementById('futureDate').textContent = new Date(c.min + 'T00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('futureEdit').href = 'update_incident.php?edit=' + encodeURIComponent(c.id);
+        }
+        ['outcome', 'settled_on', 'remarks'].forEach(function (k) { sf.elements[k].disabled = future; });
+        document.getElementById('settleSave').disabled = future;
         document.getElementById('settleTitle').textContent = 'Case #' + c.id + ': mark settled';
         $('#settleModal').modal('show');
     }
