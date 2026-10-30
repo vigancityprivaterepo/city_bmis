@@ -86,70 +86,70 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
 <body>
     <?php echo app_alert($flash); ?>
 
-    <div class="d-flex justify-content-end mb-3">
-        <button class="btn btn-primary js-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add booklet</button>
-    </div>
-    <div class="row g-3 mb-3">
+<?php
+    echo ui_actions('<button class="btn btn-primary js-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add booklet</button>');
+    $cards = [];
+    foreach (BOOKLET_KINDS as $k => $label) {
+        $sm = $summary[$k];
+        $low = $sm['any'] && $sm['left'] <= OR_LOW_WARNING;
+        $cards[] = ['label' => "Next $k number", 'value' => $sm['next'] !== null ? $sm['next'] : '–', 'icon' => $k === 'OR' ? 'receipt' : 'card-text', 'tone' => 'ink', 'id' => 'next' . $k];
+        $cards[] = ['label' => "$k forms left", 'value' => number_format($sm['left']), 'icon' => 'stack', 'tone' => $low ? 'red' : 'green'];
+    }
+    echo ui_stats($cards);
+?>
+    <ul class="small text-secondary mb-3 ps-3">
 <?php foreach (BOOKLET_KINDS as $k => $label) { $sm = $summary[$k]; ?>
-        <div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body d-flex flex-wrap gap-4">
-            <div>
-                <div class="text-secondary small">Next <?php echo $k; ?> number</div>
-                <div class="fs-3 fw-bold" id="next<?php echo $k; ?>"><?php echo $sm['next'] !== null ? e($sm['next']) : '&ndash;'; ?></div>
-            </div>
-            <div>
-                <div class="text-secondary small"><?php echo $k; ?> forms left</div>
-                <div class="fs-3 fw-bold<?php echo $sm['any'] && $sm['left'] <= OR_LOW_WARNING ? ' text-danger' : ''; ?>"><?php echo number_format($sm['left']); ?></div>
-            </div>
-            <div class="small text-secondary w-100"><?php
-                if ($sm['next'] !== null) {
-                    echo e($label) . ' numbers fill in automatically on Issue clearance.' . ($sm['left'] <= OR_LOW_WARNING ? ' <span class="text-danger">Add the next booklet soon.</span>' : '');
-                } elseif ($sm['any']) {
-                    echo '<span class="text-danger">Every ' . $k . ' booklet is used up. Issuing ' . ($k === 'OR' ? 'is paused' : 'new CTCs is paused') . ' until the next booklet is added.</span>';
-                } else {
-                    echo 'No ' . $k . ' booklet yet. ' . ($k === 'OR' ? 'Staff type the OR by hand until one is added.' : 'Staff type the CTC by hand until one is added.');
-                } ?></div>
-        </div></div></div>
+        <li><?php
+            if ($sm['next'] !== null) {
+                echo e($label) . ' numbers fill in automatically on Issue clearance.' . ($sm['left'] <= OR_LOW_WARNING ? ' <span class="text-danger">Add the next booklet soon.</span>' : '');
+            } elseif ($sm['any']) {
+                echo '<span class="text-danger">Every ' . $k . ' booklet is used up. Issuing ' . ($k === 'OR' ? 'is paused' : 'new CTCs is paused') . ' until the next booklet is added.</span>';
+            } else {
+                echo 'No ' . $k . ' booklet yet. ' . ($k === 'OR' ? 'Staff type the OR by hand until one is added.' : 'Staff type the CTC by hand until one is added.');
+            } ?></li>
 <?php } ?>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-header">Booklets <span class="fw-normal text-secondary">· each kind is used in the order it was added</span></div>
+        <li>A spoiled or cancelled form: use "Change next" to move past it. Numbers already in the release log are skipped automatically. Each kind is used in the order it was added.</li>
+    </ul>
+    <?php echo ui_toolbar('booklets', '', 'or-ctc-booklets', 'Search booklets'); ?>
 <?php if (!$booklets) { ?>
-        <div class="card-body text-secondary">No booklets yet. Add the OR and CTC booklets in use with their first and last numbers, and Issue clearance will number them automatically.</div>
+    <div class="list-empty">No booklets yet. Add the OR and CTC booklets in use with their first and last numbers, and Issue clearance will number them automatically.</div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>Kind</th><th>Booklet</th><th>Status</th><th>Next</th><th class="text-end">Issued</th><th class="text-end">Left</th><th class="text-end">Actions</th></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="booklets">
+            <thead><tr><th>Booklet</th><th>Status</th><th>Next</th><th class="text-end">Issued</th><th class="text-end">Left</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($booklets as $b) {
         $total = (int) $b['last_no'] - (int) $b['first_no'] + 1;
         $left = max(0, (int) $b['last_no'] - (int) $b['next_no'] + 1);
         $issued = $total - $left;
         $cur = $summary[$b['kind']]['current'] ?? null;
         $inUse = $cur && (int) $cur['id'] === (int) $b['id'];
-        $status = $left === 0 ? ['Used up', 'text-bg-light border'] : ($inUse ? ['In use', 'text-bg-success'] : ['Waiting', 'text-bg-light border']); ?>
-                    <tr>
-                        <td><span class="badge text-bg-light border"><?php echo e($b['kind']); ?></span></td>
-                        <td class="fw-semibold text-nowrap"><?php echo e(or_format($b['first_no'], $b['digits']) . ' – ' . or_format($b['last_no'], $b['digits'])); ?>
-                            <div class="small text-secondary fw-normal">Added <?php echo e(date('M j, Y', strtotime($b['created_at']))); ?><?php echo $b['created_by'] ? ' by ' . e($b['created_by']) : ''; ?></div></td>
-                        <td><span class="badge <?php echo $status[1]; ?>"><?php echo $status[0]; ?></span></td>
-                        <td class="text-nowrap"><?php echo $left ? e(or_format($b['next_no'], $b['digits'])) : '<span class="text-secondary">&ndash;</span>'; ?></td>
-                        <td class="text-end"><?php echo number_format($issued); ?></td>
-                        <td class="text-end"><?php echo number_format($left); ?></td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-next" type="button" data-id="<?php echo (int) $b['id']; ?>" data-next="<?php echo e(or_format($b['next_no'], $b['digits'])); ?>" data-range="<?php echo e($b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits'])); ?>">Change next</button>
+        $status = $left === 0 ? ['Used up', 'text-bg-secondary'] : ($inUse ? ['In use', 'text-bg-success'] : ['Waiting', 'text-bg-info']);
+        $range = $b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits']); ?>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo $b['kind'] === 'OR' ? 'receipt' : 'card-text'; ?>"></i></span><div><div class="row-title"><?php echo e($b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . ' – ' . or_format($b['last_no'], $b['digits'])); ?></div><div class="row-sub">Added <?php echo e(date('M j, Y', strtotime($b['created_at']))); ?><?php echo $b['created_by'] ? ' by ' . e($b['created_by']) : ''; ?></div></div></div></td>
+                    <td><span class="badge <?php echo $status[1]; ?>"><?php echo $status[0]; ?></span></td>
+                    <td class="text-nowrap"><?php echo $left ? e(or_format($b['next_no'], $b['digits'])) : '<span class="text-secondary">&ndash;</span>'; ?></td>
+                    <td class="text-end"><?php echo number_format($issued); ?></td>
+                    <td class="text-end"><?php echo number_format($left); ?></td>
+                    <td class="row-actions">
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($range); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-next" type="button" data-id="<?php echo (int) $b['id']; ?>" data-next="<?php echo e(or_format($b['next_no'], $b['digits'])); ?>" data-range="<?php echo e($range); ?>">Change next</button></li>
 <?php if ($issued === 0) { ?>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $b['id']; ?>" data-range="<?php echo e($b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits'])); ?>" aria-label="Delete booklet"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $b['id']; ?>" data-range="<?php echo e($range); ?>">Delete booklet</button></li>
 <?php } ?>
-                        </td>
-                    </tr>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
 <?php } ?>
-                </tbody>
-            </table>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
-    <p class="small text-secondary mt-2 mb-0">A spoiled or cancelled form: use "Change next" to move past it. Numbers already in the release log are skipped automatically.</p>
+    <?php echo ui_pager('booklets'); ?>
+<?php } ?>
 
     <div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

@@ -5,6 +5,7 @@
 session_start();
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../layout/nav.php';
+require_once __DIR__ . '/../layout/ui.php';
 
 if (empty($_SESSION['id']) || !in_array('finance', bmis_role_module_keys($_SESSION['position'] ?? '', $_SESSION['committee'] ?? ''), true)) {
     header('Location: ../index.php');
@@ -186,55 +187,63 @@ if ($old && $flash && !$flash[0]) {
     <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
     <link rel="stylesheet" href="../assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . '/../assets/css/bmis-theme.css'); ?>">
+    <script src="../assets/js/bmis-list.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/bmis-list.js'); ?>" defer></script>
 </head>
 <body>
 <?php if ($flash && $flash[1] !== '' && !$reopen) { ?>
     <div class="alert <?php echo $flash[0] ? 'alert-success' : 'alert-danger'; ?>" role="<?php echo $flash[0] ? 'status' : 'alert'; ?>"><?php echo e($flash[1]); ?></div>
 <?php } ?>
 
-    <div class="card shadow-sm">
-        <div class="card-header d-flex align-items-center justify-content-between gap-2">
-            <span>Clearance types, purposes and amounts</span>
-            <button class="btn btn-primary btn-sm js-add-type" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add clearance type</button>
-        </div>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>Purpose</th><th class="text-end">Amount</th><th class="text-end">Actions</th></tr></thead>
+<?php
+    echo ui_actions('<button class="btn btn-primary js-add-type" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add clearance type</button>');
+    $purposeCount = array_sum(array_map(function ($t) { return count($t['purposes']); }, $types));
+    echo ui_stats([
+        ['label' => 'Clearance types', 'value' => count($types), 'icon' => 'file-earmark-text-fill', 'tone' => 'ink'],
+        ['label' => 'Purposes with an amount', 'value' => $purposeCount, 'icon' => 'tags-fill', 'tone' => 'green'],
+        ['label' => 'With a printable template', 'value' => count(array_filter($types, function ($t) { return is_built_in($t['clearance_form']); })), 'icon' => 'printer-fill', 'tone' => 'teal'],
+    ]);
+    echo ui_toolbar('types', '', 'clearance-types-and-amounts', 'Search types or purposes');
+?>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="types">
+            <thead><tr><th>Clearance type</th><th>Purposes and amounts</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($types as $t) { $builtIn = is_built_in($t['clearance_form']); ?>
-                <tbody>
-                    <tr class="table-light">
-                        <th colspan="2">
-                            <?php echo e($t['clearance_form']); ?>
-<?php if ($builtIn) { ?>
-                            <span class="badge text-bg-light border fw-normal ms-1" title="Has a printable template">Template</span>
-<?php } ?>
-                        </th>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-add" type="button" data-type="<?php echo e($t['clearance_form']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Purpose</button>
-<?php if (!$builtIn) { ?>
-                            <button class="btn btn-sm btn-outline-secondary js-rename" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>">Rename</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete-type" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>" data-count="<?php echo count($t['purposes']); ?>" data-logs="<?php echo (int) $t['logs']; ?>" aria-label="Delete <?php echo e($t['clearance_form']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
-<?php } ?>
-                        </td>
-                    </tr>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-file-earmark-text-fill"></i></span><div><div class="row-title"><?php echo e($t['clearance_form']); ?></div><?php echo $builtIn ? '<div class="row-sub">Has a printable template</div>' : ''; ?></div></div></td>
+                    <td data-export="<?php echo e(implode('; ', array_map(function ($p) { return $p['purpose'] . ' ' . number_format($p['price'], 2); }, $t['purposes']))); ?>">
 <?php if (!$t['purposes']) { ?>
-                    <tr><td colspan="3" class="text-secondary ps-4">No purposes yet.</td></tr>
-<?php } ?>
+                        <span class="text-secondary">No purposes yet.</span>
+<?php } else { ?>
+                        <ul class="list-unstyled mb-0">
 <?php foreach ($t['purposes'] as $p) { ?>
-                    <tr>
-                        <td class="ps-4"><?php echo e($p['purpose']); ?></td>
-                        <td class="text-end">₱<?php echo number_format($p['price'], 2); ?></td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-edit" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-type="<?php echo e($t['clearance_form']); ?>" data-purpose="<?php echo e($p['purpose']); ?>" data-amount="<?php echo (int) $p['price']; ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete-purpose" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-name="<?php echo e($p['purpose']); ?>" data-logs="<?php echo (int) $p['logs']; ?>" aria-label="Delete <?php echo e($p['purpose']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
-                        </td>
-                    </tr>
+                            <li class="d-flex flex-wrap align-items-center gap-2 py-1">
+                                <span class="me-auto"><?php echo e($p['purpose']); ?>: <strong>₱<?php echo number_format($p['price'], 2); ?></strong></span>
+                                <button class="btn btn-sm btn-link p-0 js-edit" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-type="<?php echo e($t['clearance_form']); ?>" data-purpose="<?php echo e($p['purpose']); ?>" data-amount="<?php echo (int) $p['price']; ?>">Edit</button>
+                                <button class="btn btn-sm btn-link text-danger p-0 js-delete-purpose" type="button" data-id="<?php echo (int) $p['purpose_id']; ?>" data-name="<?php echo e($p['purpose']); ?>" data-logs="<?php echo (int) $p['logs']; ?>">Delete</button>
+                            </li>
 <?php } ?>
-                </tbody>
+                        </ul>
 <?php } ?>
-            </table>
-        </div>
+                    </td>
+                    <td class="row-actions">
+                        <button class="btn btn-sm btn-outline-primary js-add" type="button" data-type="<?php echo e($t['clearance_form']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Purpose</button>
+<?php if (!$builtIn) { ?>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($t['clearance_form']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-rename" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>">Rename</button></li>
+                                <li><button class="dropdown-item text-danger js-delete-type" type="button" data-id="<?php echo (int) $t['clearance_id']; ?>" data-name="<?php echo e($t['clearance_form']); ?>" data-count="<?php echo count($t['purposes']); ?>" data-logs="<?php echo (int) $t['logs']; ?>">Delete type</button></li>
+                            </ul>
+                        </div>
+<?php } ?>
+                    </td>
+                </tr>
+<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('types'); ?>
 
     <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
