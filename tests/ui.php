@@ -84,12 +84,18 @@ if (!$realBooklet) {
 	check('next number can be moved past a spoiled receipt (here: to used up)', count_rows("SELECT next_no FROM or_booklet WHERE id = $bid") === 990000004);
 	$r = $issue();
 	check('when every booklet is used up, issuing stops with a message', $r['redirect'] === '' && strpos($r['body'], 'OR booklet is used up') !== false);
-	$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL LIMIT 1");
+	// A temporary open case makes a resident blocked (deleted below).
+	mysqli_query($db, "INSERT INTO ms_incident (incident_title, status, date_incident) VALUES ('ZZTEST', 0, CURDATE())");
+	$zzCase = (int) mysqli_insert_id($db);
+	mysqli_query($db, "INSERT INTO ms_incident_offender (incident_id, res_ID, complainantType_ID) VALUES ($zzCase, $rid, 1)");
+	$blockedRid = $rid;
 	if ($blockedRid > 0) {
 		$orPost(['action' => 'next', 'id' => (string) $bid, 'next' => '990000003']);
 		http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $blockedRid, 'crc' => 'ZZCTC', 'labuleh' => 1], $jar);
 		check('a resident with an open case does not use up an OR', count_rows("SELECT next_no FROM or_booklet WHERE id = $bid") === 990000003);
 	}
+	mysqli_query($db, "DELETE FROM ms_incident_offender WHERE incident_id = $zzCase");
+	mysqli_query($db, "DELETE FROM ms_incident WHERE incident_id = $zzCase");
 	mysqli_query($db, "DELETE FROM or_booklet WHERE first_no >= 990000000 AND last_no <= 990000009");
 
 	echo "Automatic CTC numbers\n";
@@ -259,11 +265,17 @@ check('step bar shows the 4 steps', preg_match_all('#class="step[ "]#', $issue) 
 check('preselected resident clear: green result box', (bool) preg_match('#class="alert alert-success[^"]*"[^>]*>[^<]*(<[^>]+>[^<]*)*Resident is clear!#', $issue));
 check('resident search still posts searchbtn', strpos($issue, 'name="searchbtn"') !== false);
 check('clear resident: form choice opens in a popup', strpos($issue, 'id="issueModal"') !== false && strpos($issue, 'issueModal.show()') !== false);
-$blockedRid = count_rows("SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL LIMIT 1");
-if ($blockedRid > 0) {
-	$blocked = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$blockedRid", null, $jar)['body'];
-	check('unsettled case: red popup lists the open case', strpos($blocked, 'blockedModal.show()') !== false && strpos($blocked, 'Peace_and_Order/update_incident.php?edit=') !== false);
-}
+// A temporary open case for a clear resident, removed right after.
+mysqli_query($db, "INSERT INTO ms_incident (incident_title, status, date_incident) VALUES ('ZZTEST', 0, CURDATE())");
+$zzCase = (int) mysqli_insert_id($db);
+mysqli_query($db, "INSERT INTO ms_incident_offender (incident_id, res_ID, complainantType_ID) VALUES ($zzCase, $rid, 1)");
+$blocked = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
+check('unsettled case: red popup lists the open case', strpos($blocked, 'blockedModal.show()') !== false && strpos($blocked, "Peace_and_Order/update_incident.php?edit=$zzCase") !== false);
+mysqli_query($db, "UPDATE ms_incident SET status = 1, settled_on = CURDATE() WHERE incident_id = $zzCase");
+$cleared = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
+check('once the case is settled the same resident is clear', strpos($cleared, 'blockedModal.show()') === false && strpos($cleared, 'issueModal.show()') !== false);
+mysqli_query($db, "DELETE FROM ms_incident_offender WHERE incident_id = $zzCase");
+mysqli_query($db, "DELETE FROM ms_incident WHERE incident_id = $zzCase");
 $logs = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar)['body'];
 check('logs page uses Bootstrap 5 and keeps FROM/TO/SEARCH/PRINT', strpos($logs, 'assets/vendor/bootstrap/css/bootstrap.min.css') !== false
 	&& strpos($logs, 'name="from"') !== false && strpos($logs, 'name="to"') !== false && strpos($logs, 'name="search"') !== false && strpos($logs, 'name="print"') !== false);

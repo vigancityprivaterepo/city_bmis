@@ -56,7 +56,8 @@ function check($name, $ok, $detail = '') {
 function count_rows($sql) {
 	global $db;
 	$r = mysqli_query($db, $sql);
-	return $r ? (int) mysqli_fetch_row($r)[0] : -1;
+	$row = $r ? mysqli_fetch_row($r) : null;
+	return $row ? (int) $row[0] : -1;
 }
 
 function log_size() {
