@@ -289,6 +289,14 @@ $datedate = date('Y-m-d H:i:s');
 require_once __DIR__ . '/../release_log.php';
 bmis_log_release($db, 'Business Permit', isset($res_IDnow) ? $res_IDnow : null,
     $_GET['or'] ?? $_POST['orNo'] ?? '', $_GET['crc'] ?? $_POST['ctcNo'] ?? '');
+// Record the business and this year's permit in the Business Registry. A problem there
+// must never stop the permit from printing.
+require_once __DIR__ . '/../../Business_Registry/record.php';
+try {
+    biz_record_permit($db, isset($res_IDnow) ? $res_IDnow : $res_ID, $businessName, trim($house_No . ' ' . $street), $_GET['or'] ?? $_POST['orNo'] ?? '');
+} catch (Throwable $e) {
+    error_log('Business Registry: ' . $e->getMessage());
+}
 ?>
 <!DOCTYPE>
 <html>

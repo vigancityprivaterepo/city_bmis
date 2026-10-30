@@ -6,7 +6,7 @@ require __DIR__ . '/lib.php';
 require_once BMIS_ROOT . '/layout/nav.php';
 
 echo "Role visibility\n";
-$all = ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster', 'reports'];
+$all = ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster', 'business', 'reports'];
 $councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
 $cases = [
 	['Barangay Secretary', 'None', $all],
@@ -17,7 +17,7 @@ $cases = [
 	['Barangay Councilor', 'Education', $councilBase],
 	['Barangay Councilor', 'Sports and Youth', $councilBase],
 	['Barangay Councilor', 'Agriculture', $councilBase],
-	['Barangay Councilor', 'Ways and Means', $councilBase],
+	['Barangay Councilor', 'Ways and Means', array_merge($councilBase, ['business'])],
 	['Barangay Councilor', 'Budget & Appropriation', $councilBase],
 	['Barangay Councilor', 'Infrastructure', $councilBase],
 	['Barangay Councilor', 'Clean and Green', $councilBase],
@@ -25,7 +25,7 @@ $cases = [
 	['Barangay Councilor', 'Sports', $councilBase],
 	['Barangay Councilor', 'Tourism', []],
 	['Barangay Health Worker', 'None', ['dashboard', 'account', 'residents', 'health', 'announcements', 'officials', 'disaster']],
-	['Barangay Treasurer', 'None', ['dashboard', 'account', 'finance', 'projects', 'announcements', 'officials', 'reports']],
+	['Barangay Treasurer', 'None', ['dashboard', 'account', 'finance', 'projects', 'announcements', 'officials', 'business', 'reports']],
 	['SK Chairman', 'None', ['account', 'projects', 'announcements', 'officials', 'legislation']],
 	['Visitor', 'None', []],
 ];

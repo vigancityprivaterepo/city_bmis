@@ -90,6 +90,11 @@ if (!function_exists('bmis_nav_modules')) {
 				$item('Vulnerable residents', 'Disaster_Response/vulnerable.php'),
 				$item('Evacuation centers', 'Disaster_Response/centers.php', 'Settings'),
 			]],
+			['key' => 'business', 'label' => 'Business Registry', 'icon' => 'shop', 'href' => 'Business_Registry/index.php', 'items' => [
+				$item('Businesses', 'Business_Registry/index.php', null, [
+					'Active' => '', 'Due for renewal' => 'show=due', 'Closed' => 'show=closed', 'All' => 'show=all',
+				]),
+			]],
 			['key' => 'reports', 'label' => 'Reports', 'icon' => 'file-earmark-bar-graph', 'href' => 'Report/viewreport.php', 'items' => []],
 		];
 	}
@@ -130,19 +135,21 @@ if (!function_exists('bmis_nav_modules')) {
 		$committee = bmis_committee_canonical($committee);
 		switch ($position) {
 			case 'Barangay Secretary':
-				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster', 'reports'];
+				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster', 'business', 'reports'];
 			case 'Barangay Captain':
-				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
+				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster', 'business'];
 			case 'Barangay Councilor':
 				switch ($committee) {
 					case 'Peace and Order':
 						return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
 					case 'Health and Sanitation':
 						return ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials', 'legislation', 'disaster'];
+					case 'Ways and Means':
+						// Ways and Means looks after the barangay's revenue, business permits included.
+						return array_merge($councilBase, ['business']);
 					case 'Education':
 					case 'Sports and Youth':
 					case 'Agriculture':
-					case 'Ways and Means':
 					case 'Budget & Appropriation':
 					case 'Infrastructure':
 					case 'Clean and Green':
@@ -153,7 +160,7 @@ if (!function_exists('bmis_nav_modules')) {
 			case 'Barangay Health Worker':
 				return ['dashboard', 'account', 'residents', 'health', 'announcements', 'officials', 'disaster'];
 			case 'Barangay Treasurer':
-				return ['dashboard', 'account', 'finance', 'projects', 'announcements', 'officials', 'reports'];
+				return ['dashboard', 'account', 'finance', 'projects', 'announcements', 'officials', 'business', 'reports'];
 			case 'SK Chairman':
 				return ['account', 'projects', 'announcements', 'officials', 'legislation'];
 		}

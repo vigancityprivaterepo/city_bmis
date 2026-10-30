@@ -2,6 +2,18 @@
   $ctc = $_GET['ctc'];
   $or = $_GET['or'];
   $busid = $_GET['res_ID'];
+  // The applicant's businesses already in the Business Registry, offered as they type.
+  include_once '../connection.php';
+  $knownBusinesses = [];
+  try {
+    $st = $db->prepare("SELECT name, address FROM biz_business WHERE owner_res_ID = ? ORDER BY status = 'Active' DESC, name");
+    $rid = (int) $busid;
+    $st->bind_param('i', $rid);
+    $st->execute();
+    $knownBusinesses = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+  } catch (Throwable $e) {
+    $knownBusinesses = [];
+  }
 ?>
 
 <!DOCTYPE>
@@ -34,7 +46,8 @@
                   </div>
                   <div class="right">
                     <label for="businessName">:</label>
-                    <input type="text" name="businessName" id="businessName" placeholder="Input Business Name"  /><br><br>
+                    <input type="text" name="businessName" id="businessName" placeholder="Input Business Name" list="knownBusinesses" autocomplete="off" />
+                    <datalist id="knownBusinesses"><?php foreach ($knownBusinesses as $kb) { ?><option value="<?php echo htmlspecialchars($kb['name'], ENT_QUOTES, 'UTF-8'); ?>" data-address="<?php echo htmlspecialchars($kb['address'], ENT_QUOTES, 'UTF-8'); ?>"></option><?php } ?></datalist><br><br>
                   </div>
               </div>
               <div class = "perBox margint100">
@@ -86,7 +99,19 @@
       document.getElementById("orNo").value = <?php echo $or; ?>;
       document.getElementById("busid").value = <?php echo $busid; ?>;
     </script>
-  </body>
+      <script>
+    // Picking a registered business fills its address (house number and street together).
+    document.getElementById('businessName').addEventListener('change', function () {
+      var v = this.value;
+      Array.prototype.forEach.call(document.querySelectorAll('#knownBusinesses option'), function (o) {
+        if (o.value === v && o.dataset.address) {
+          document.getElementById('houseNo').value = '';
+          document.getElementById('street').value = o.dataset.address;
+        }
+      });
+    });
+    </script>
+</body>
 
 
 </html>

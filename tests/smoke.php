@@ -46,6 +46,8 @@ function cleanup() {
 	mysqli_query($db, "DELETE FROM accounts WHERE Username LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM sb_measure WHERE title LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM drr_event WHERE name LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM biz_business WHERE name LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM form_release WHERE or_number LIKE 'ZZTEST-OR%'");
 	mysqli_query($db, "DELETE FROM drr_center WHERE name LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM sb_session WHERE minutes LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE s FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE rd.res_fName = 'ZZTEST'");
@@ -693,6 +695,76 @@ check('the Health Worker can read an event but not change it', strpos($hwPage, '
 $tj = login('Treasurer', 'Treasurer');
 check('the Treasurer does not get Disaster Response', strpos((string) http('GET', "$base/Disaster_Response/events.php", null, $tj)['redirect'], 'index.php') !== false);
 @unlink($tj);
+
+echo "Business Registry\n";
+$page = http('GET', "$base/Business_Registry/index.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$btok = $m[1] ?? '';
+check('business registry loads for the Secretary', $page['code'] === 200 && strpos($page['body'], 'Add business') !== false && $btok !== '');
+$biz = function ($fields, $cookies = null, $token = null) use ($base, $jar, &$btok) {
+	return http('POST', "$base/Business_Registry/index.php", $fields + ['token' => $token ?? $btok, 'id' => '0'], $cookies ?? $jar);
+};
+$owner = count_rows("SELECT res_ID FROM resident_detail WHERE Status = 'Active' AND res_ID NOT IN (SELECT res_ID FROM resident_death) ORDER BY res_ID LIMIT 1");
+$ownerName = mysqli_fetch_row(mysqli_query($db, "SELECT CONCAT_WS(' ', res_fName, res_mName, res_lName) FROM resident_detail WHERE res_ID = $owner"))[0];
+$ownerPick = trim(preg_replace('/\s+/', ' ', $ownerName)) . " (#$owner)";
+$shop = ['action' => 'save', 'name' => 'ZZTEST Sari-sari', 'line' => 'Sari-sari store', 'owner' => $ownerPick, 'address' => 'ZZTEST 1 Rizal St', 'purok' => '', 'contact' => '', 'started_year' => '2019', 'notes' => ''];
+$biz(['started_year' => '2999'] + $shop);
+check('a start year in the future is refused', count_rows("SELECT COUNT(*) FROM biz_business WHERE name = 'ZZTEST Sari-sari'") === 0);
+$biz(['owner' => ''] + $shop);
+check('a business needs an owner', count_rows("SELECT COUNT(*) FROM biz_business WHERE name = 'ZZTEST Sari-sari'") === 0);
+$biz($shop);
+$bid = count_rows("SELECT business_id FROM biz_business WHERE name = 'ZZTEST Sari-sari' AND owner_res_ID = $owner AND status = 'Active'");
+check('business added with a resident as owner', $bid > 0);
+$biz($shop);
+check('the same business at the same address twice is refused', count_rows("SELECT COUNT(*) FROM biz_business WHERE name = 'ZZTEST Sari-sari'") === 1);
+$biz(['name' => 'ZZTEST Hardware', 'owner' => 'ZZTEST Outside Owner', 'address' => 'ZZTEST 2 Rizal St'] + $shop);
+check('an owner who is not a resident is kept by name', count_rows("SELECT COUNT(*) FROM biz_business WHERE name = 'ZZTEST Hardware' AND owner_res_ID IS NULL AND owner_name = 'ZZTEST Outside Owner'") === 1);
+$due = http('GET', "$base/Business_Registry/index.php?show=due&q=ZZTEST", null, $jar)['body'];
+check('new businesses without this year\'s permit are due', strpos($due, 'ZZTEST Sari-sari') !== false && strpos($due, 'ZZTEST Hardware') !== false);
+$y = (int) date('Y');
+$biz(['action' => 'permit', 'id' => (string) $bid, 'year' => (string) $y, 'or_number' => 'ZZTEST-OR0', 'amount' => '300', 'issued_on' => date('Y-m-d')]);
+check('permit recorded by hand', count_rows("SELECT COUNT(*) FROM biz_permit WHERE business_id = $bid AND year = $y AND amount = 300") === 1);
+$biz(['action' => 'permit', 'id' => (string) $bid, 'year' => (string) $y, 'or_number' => '', 'amount' => '', 'issued_on' => date('Y-m-d')]);
+check('a second permit for the same year is refused', count_rows("SELECT COUNT(*) FROM biz_permit WHERE business_id = $bid") === 1);
+http('GET', "$base/Business_Registry/index.php", null, $jar); // shows (and clears) the message, which names the business
+$due = http('GET', "$base/Business_Registry/index.php?show=due&q=ZZTEST", null, $jar)['body'];
+check('a renewed business is no longer due', strpos($due, 'ZZTEST Sari-sari') === false && strpos($due, 'ZZTEST Hardware') !== false);
+$hw = count_rows("SELECT business_id FROM biz_business WHERE name = 'ZZTEST Hardware'");
+$biz(['action' => 'close', 'id' => (string) $hw, 'closed_on' => date('Y-m-d')]);
+http('GET', "$base/Business_Registry/index.php", null, $jar);
+check('a closed business stops being due', count_rows("SELECT COUNT(*) FROM biz_business WHERE business_id = $hw AND status = 'Closed'") === 1
+	&& strpos(http('GET', "$base/Business_Registry/index.php?show=due&q=ZZTEST", null, $jar)['body'], 'ZZTEST Hardware') === false);
+$biz(['action' => 'delete', 'id' => (string) $bid]);
+check('a business with permits cannot be deleted', count_rows("SELECT COUNT(*) FROM biz_business WHERE business_id = $bid") === 1);
+$biz(['action' => 'delete', 'id' => (string) $hw]);
+check('a business without permits can be deleted', count_rows("SELECT COUNT(*) FROM biz_business WHERE business_id = $hw") === 0);
+$pdf = http('GET', "$base/Business_Registry/print.php?show=all&q=ZZTEST", null, $jar);
+check('business list prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0, substr(strip_tags($pdf['body']), 0, 120));
+
+// Printing a Business Permit through Clearance & Forms records the business and its permit.
+$permitPost = ['busid' => (string) $owner, 'businessName' => 'ZZTEST Bakery', 'houseNo' => '7', 'street' => 'ZZTEST Quezon Ave', 'ctcNo' => '', 'orNo' => 'ZZTEST-OR1'];
+http('POST', "$base/Clearance_and_Forms/Clearances/BusinessPermit.php", $permitPost, $jar);
+http('POST', "$base/Clearance_and_Forms/Clearances/BusinessPermit.php", $permitPost, $jar);
+$bak = count_rows("SELECT business_id FROM biz_business WHERE name = 'ZZTEST Bakery' AND owner_res_ID = $owner AND address = '7 ZZTEST Quezon Ave'");
+check('issuing a Business Permit adds the business to the registry', $bak > 0);
+check('... with this year\'s permit linked to its release and OR, once', count_rows("SELECT COUNT(*) FROM biz_permit WHERE business_id = $bak AND year = $y AND or_number = 'ZZTEST-OR1' AND release_ID IS NOT NULL") === 1
+	&& count_rows("SELECT COUNT(*) FROM biz_permit WHERE business_id = $bak") === 1);
+$creator = http('GET', "$base/Clearance_and_Forms/Creator/CreateBusinessPermit.php?res_ID=$owner&or=X&ctc=Y", null, $jar)['body'];
+check('the permit form suggests the owner\'s registered businesses', strpos($creator, 'value="ZZTEST Bakery"') !== false);
+
+$tj = login('Treasurer', 'Treasurer');
+$tp = http('GET', "$base/Business_Registry/index.php", null, $tj)['body'];
+preg_match('/name="token" value="([0-9a-f]+)"/', $tp, $m);
+$biz(['name' => 'ZZTEST Treasurer Added', 'address' => 'ZZTEST 3 Rizal St'] + $shop, $tj, $m[1] ?? '');
+check('the Treasurer can add businesses', count_rows("SELECT COUNT(*) FROM biz_business WHERE name = 'ZZTEST Treasurer Added'") === 1);
+@unlink($tj);
+$cj = login('captain', 'captain');
+$cp = http('GET', "$base/Business_Registry/index.php", null, $cj)['body'];
+check('the Captain reads the registry but cannot add', strpos($cp, 'ZZTEST Sari-sari') !== false && strpos($cp, 'btn-primary js-business') === false);
+@unlink($cj);
+$pj = login('Peace', 'Peace');
+check('a councilor outside Ways and Means does not get the registry', strpos((string) http('GET', "$base/Business_Registry/index.php", null, $pj)['redirect'], 'index.php') !== false);
+@unlink($pj);
 
 echo "Clearance settings\n";
 $page = http('GET', "$base/Finance/ClearanceSettings.php", null, $jar);

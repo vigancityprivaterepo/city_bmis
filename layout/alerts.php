@@ -85,6 +85,16 @@ if (!function_exists('bmis_alerts')) {
 			}
 		}
 
+		// Business permits not renewed after the January 20 deadline.
+		$isWaysAndMeans = $position === 'Barangay Councilor' && function_exists('bmis_committee_canonical') && bmis_committee_canonical($committee) === 'Ways and Means';
+		if (($isTreasurer || $isWaysAndMeans) && date('m-d') > '01-20') {
+			$y = (int) date('Y');
+			$due = (int) $one("SELECT COUNT(*) FROM biz_business b WHERE b.status = 'Active' AND NOT EXISTS (SELECT 1 FROM biz_permit p WHERE p.business_id = b.business_id AND p.year = $y)");
+			if ($due > 0) {
+				$alerts[] = ['level' => 'warning', 'text' => $plural($due, 'business has', 'businesses have') . " not renewed the $y business permit.", 'href' => 'Business_Registry/index.php?show=due'];
+			}
+		}
+
 		// Incidents.
 		if ($isCaptain || $isPeace) {
 			$new = (int) $one("SELECT COUNT(*) FROM ms_incident WHERE date_reported >= NOW() - INTERVAL 3 DAY");
