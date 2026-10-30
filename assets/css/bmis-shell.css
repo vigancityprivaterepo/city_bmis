@@ -9,7 +9,7 @@ body.bmis-shell {
 	min-height: 100vh;
 	display: flex;
 	background: #f7f6f1;
-	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+	font-family: Bahnschrift, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
 /* Sidebar */
@@ -43,7 +43,7 @@ body.bmis-shell {
 /* The seal, at the size it has on the printed forms' letterhead. */
 #bmis-sidebar .bmis-brand-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fff; flex: 0 0 44px; }
 #bmis-sidebar .bmis-brand-text { display: flex; flex-direction: column; min-width: 0; }
-#bmis-sidebar .bmis-brand-name { font-family: Georgia, "Times New Roman", Times, serif; font-weight: 700; font-size: 20px; line-height: 1.1; letter-spacing: .02em; }
+#bmis-sidebar .bmis-brand-name { font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif; font-weight: 700; font-size: 20px; line-height: 1.1; letter-spacing: .02em; }
 #bmis-sidebar .bmis-brand-sub { font-size: 12px; color: #bfe3d3; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; }
 #bmis-sidebar .bmis-brand-dot { width: 32px; height: 32px; border-radius: 50%; background: #0f7a4c; display: inline-block; }
 /* Rows sized for quick, sure clicks at the counter: 42px modules, 36px submodules. */
@@ -132,7 +132,7 @@ body.bmis-shell {
 	color: #4f6359;
 }
 #bmis-content > .bmis-page-head .bmis-page-title {
-	font-family: Georgia, "Times New Roman", Times, serif;
+	font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif;
 	font-size: 28px;
 	font-weight: 700;
 	color: #0e3b2c;
@@ -145,7 +145,7 @@ body.bmis-shell {
 	color: #4f6359;
 	border-top: 1px solid #d9d6cb;
 	background: #fff;
-	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+	font-family: Bahnschrift, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
 /* Defend the shell against old module stylesheets that use !important on
@@ -157,11 +157,11 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 #bmis-topbar,
 #bmis-footer,
 #bmis-content > .bmis-page-head .bmis-office {
-	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
+	font-family: Bahnschrift, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
 	font-style: normal !important;
 }
-#bmis-content > .bmis-page-head .bmis-page-title { font-family: Georgia, "Times New Roman", Times, serif !important; font-style: normal !important; }
-#bmis-sidebar .bmis-brand-name { font-family: Georgia, "Times New Roman", Times, serif !important; }
+#bmis-content > .bmis-page-head .bmis-page-title { font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif !important; font-style: normal !important; }
+#bmis-sidebar .bmis-brand-name { font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif !important; }
 #bmis-sidebar .bmis-nav-group { font-style: italic !important; }
 #bmis-sidebar { background-color: #0e3b2c !important; color: #bfe3d3 !important; }
 #bmis-sidebar .bmis-brand { color: #fff !important; }
@@ -230,7 +230,7 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 	margin: 0;
 	padding: 10px 14px;
 	border-bottom: 3px double #d9d6cb;
-	font-family: Georgia, "Times New Roman", Times, serif;
+	font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif;
 	font-weight: 700;
 	color: #0e3b2c;
 }
@@ -255,6 +255,24 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 /* Phones: the bell is not at the screen edge, so the list spans the screen under the top bar. */
 @media (max-width: 600px) {
 	#bmis-topbar .bmis-alerts-panel { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; max-width: none; }
+}
+
+/* Motion (DESIGN.md, MOTION 2). A new page settles in top-down: the header first, then
+   the content, so the eye starts at the title. Menu rows and top-bar controls fade their
+   colours; the bell list drops in. Off when the system asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+	@keyframes bmis-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+	@keyframes bmis-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+	#bmis-content > .bmis-page-head { animation: bmis-rise .3s cubic-bezier(.2, .7, .3, 1) both; }
+	#bmis-content > :not(.bmis-page-head):not(.modal):not(.modal-backdrop):not(script):not(style):not(datalist) {
+		animation: bmis-rise .38s cubic-bezier(.2, .7, .3, 1) .07s both;
+	}
+	#bmis-sidebar .bmis-nav-module,
+	#bmis-sidebar .bmis-nav-item,
+	#bmis-topbar .bmis-logout,
+	#bmis-topbar .bmis-alerts-toggle,
+	#bmis-breadcrumb a { transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
+	#bmis-topbar .bmis-alerts-panel:not([hidden]) { animation: bmis-drop .18s cubic-bezier(.2, .7, .3, 1) both; }
 }
 
 /* Hamburger menu: hidden on wide screens */

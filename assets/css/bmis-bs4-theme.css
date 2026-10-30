@@ -5,7 +5,7 @@
 
 body,
 html {
-	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
+	font-family: Bahnschrift, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
 	color: #16241e;
 }
 
@@ -17,7 +17,7 @@ a:hover { color: #0b6a43; }
 .card .card-header h5,
 .modal-title,
 .section-title {
-	font-family: Georgia, "Times New Roman", Times, serif !important;
+	font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif !important;
 }
 
 /* Buttons: #0f7a4c keeps white text at 5.4:1 (WCAG AA). */
@@ -125,7 +125,7 @@ select.form-control { height: calc(2.25rem + 2px); }
 
 /* "Select resident" button inside a section heading */
 .section-title .btn {
-	font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
+	font-family: Bahnschrift, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
 	font-size: .8rem;
 	margin-top: -.35rem;
 }
@@ -142,4 +142,12 @@ select.form-control { height: calc(2.25rem + 2px); }
 	color: #0b6a43 !important;
 	background-color: #eaf4ee !important;
 	border-color: #0f7a4c !important;
+}
+
+/* Motion (DESIGN.md, MOTION 2): colour transitions on controls, popups ease into place.
+   Off when the system asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+	.btn, .form-control, a, .page-link, .table tbody tr { transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+	.modal.fade .modal-dialog { transform: translateY(14px) scale(.985); transition: transform .24s cubic-bezier(.2, .7, .3, 1); }
+	.modal.show .modal-dialog { transform: none; }
 }

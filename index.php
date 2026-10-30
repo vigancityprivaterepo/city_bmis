@@ -41,7 +41,7 @@ $h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); 
 	}
 	/* Letterhead: Republic line, barangay, place, double rule, then the system name. */
 	.login-brand .republic { color: #bfe3d3; margin: 0 0 .35rem; font-size: .95rem; }
-	.login-brand h1 { font-family: Georgia, "Times New Roman", Times, serif; font-size: 2.6rem; font-weight: 700; color: #fff; margin: 0; line-height: 1.15; }
+	.login-brand h1 { font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif; font-size: 2.6rem; font-weight: 700; color: #fff; margin: 0; line-height: 1.15; }
 	.login-brand .place { color: #e6f4ed; font-size: 1.1rem; margin: .35rem 0 0; }
 	.login-brand .rule { border: 0; border-top: 3px double rgba(255, 255, 255, .45); opacity: 1; margin: 1.25rem 0; max-width: 28rem; }
 	.login-brand .system { color: #bfe3d3; max-width: 26rem; margin: 0; }

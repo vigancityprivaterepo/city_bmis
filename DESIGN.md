@@ -4,7 +4,7 @@ Chosen by the product owner on 2026-10-29: **Official records office.** The inte
 should feel like the barangay's own records office and printed forms, calm and
 trustworthy, not like a generic web dashboard.
 
-Dial: ENERGY 1 / RHYTHM 2 / MOTION 1
+Dial: ENERGY 1 / RHYTHM 2 / MOTION 2
 
 ## Who uses it
 
@@ -34,11 +34,14 @@ only as stamp marks.
 
 ## Typography
 
-- Headings (page titles, card titles, popup titles): **Georgia**, falling back to
-  Times New Roman. Reason: the printouts (clearances, reports) are set in a Times-style
-  serif, so the screen and the paper match; Georgia ships with Windows, no download.
-- Everything else: **Segoe UI** (system). Reason: the hall PCs run Windows; it is the
-  most legible UI face there and needs no download.
+Updated 2026-10-30: the owner found Segoe UI + Georgia too generic. Both faces below ship
+with Windows 10/11, so nothing is downloaded and the app stays offline-ready.
+
+- Interface, labels, buttons, tables and every number: **Bahnschrift** (Windows' DIN
+  typeface, the face of signage and plates). Reason: civic and precise; its figures make
+  OR/CTC numbers and peso amounts easy to read and compare. Falls back to Segoe UI.
+- Page, section and popup titles: **Sitka Heading** (Matthew Carter's serif). Reason: the
+  serif of the printed forms, sharper and less default than Georgia. Falls back to Georgia.
 - Money, OR, CTC and other numbers use tabular figures so columns line up like a ledger.
 - No monospace and no wide-tracked uppercase labels. Stamp marks are the one place
   for capitals (rubber stamps are set in caps), with modest tracking.
@@ -60,8 +63,16 @@ only as stamp marks.
 
 ## Motion
 
-Hover and focus states only, plus the sidebar's hover preview of submodules (it
-answers the pointer, it never loops). Respect reduced-motion settings.
+MOTION 2 (owner asked for smooth animations and transitions, 2026-10-30). Every movement
+has a job and nothing loops; all of it is off when the system asks for reduced motion.
+
+- Page entrance: the page header, then its content, rise in briefly (~0.3s) so the eye
+  starts at the title of the new page.
+- Popups ease up into place; the notification list drops in.
+- Saved / error messages slide in so they are noticed.
+- Share and budget bars grow from zero, because the proportion is what they show.
+- Hover, focus and press: colours fade (~0.15s); buttons sink a pixel when pressed.
+- The sidebar previews a module's submodules on hover (it answers the pointer).
 
 ## Exceptions chosen by the owner
 

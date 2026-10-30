@@ -14,7 +14,7 @@
 	--bmis-paper: #f7f6f1;
 	--bmis-rule: #d9d6cb;
 	--bmis-muted: #4f6359;
-	--bmis-serif: Georgia, "Times New Roman", Times, serif;
+	--bmis-serif: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif;
 
 	--bs-primary: #0f7a4c;
 	--bs-primary-rgb: 15, 122, 76;
@@ -28,7 +28,7 @@
 	--bs-body-color: #16241e;
 	--bs-border-color: #d9d6cb;
 	--bs-secondary-color: #4f6359;
-	--bs-body-font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+	--bs-body-font-family: Bahnschrift, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 	/* Documents are square: small radius everywhere. */
 	--bs-border-radius: .25rem;
 	--bs-border-radius-sm: .2rem;
@@ -214,3 +214,45 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .modal-title, .card-header {
 
 .modal-content { border-radius: .375rem; border-color: var(--bmis-rule); }
 .modal-header { border-bottom: 3px double var(--bmis-rule); }
+
+/* Tabs: an emerald underline marks the current view (stock folder tabs looked generic). */
+.nav-tabs { border-bottom: 1px solid var(--bmis-rule); gap: .25rem; }
+.nav-tabs .nav-link {
+	border: 0;
+	border-bottom: 3px solid transparent;
+	border-radius: 0;
+	margin-bottom: -1px;
+	padding: .55rem .9rem;
+	color: #34473e;
+	background: transparent;
+}
+.nav-tabs .nav-link:hover { border-bottom-color: #b9d9c6; color: var(--bmis-ink); }
+.nav-tabs .nav-link.active { border-bottom-color: var(--bmis-action); color: var(--bmis-ink); background: transparent; font-weight: 700; }
+
+.btn { letter-spacing: .01em; }
+
+/* Motion (DESIGN.md, MOTION 2): short transitions that confirm hover, focus and presses,
+   plus a few entrances that point the eye at what changed. Nothing loops; all of it is
+   switched off when the system asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+	.btn, .form-control, .form-select, .form-check-input, .chip, .choice-card, .nav-link,
+	.dropdown-item, .page-link, a, .table > tbody > tr > * {
+		transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+	}
+	/* A press sinks the button a pixel: the click registered. */
+	.btn { transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .08s ease; }
+	.btn:active:not(:disabled) { transform: translateY(1px); }
+
+	/* Popups ease up into place instead of dropping from the top. */
+	.modal.fade .modal-dialog { transform: translateY(14px) scale(.985); transition: transform .24s cubic-bezier(.2, .7, .3, 1); }
+	.modal.show .modal-dialog { transform: none; }
+	.modal-backdrop.fade { transition: opacity .2s ease; }
+
+	/* Saved / error messages slide in so they are noticed. */
+	@keyframes bmis-note-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+	.alert { animation: bmis-note-in .3s cubic-bezier(.2, .7, .3, 1) both; }
+
+	/* Share and budget bars grow from zero: the proportions are the point of the bar. */
+	@keyframes bmis-bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+	.progress-bar { transform-origin: left center; animation: bmis-bar-grow .7s cubic-bezier(.2, .7, .3, 1) .15s both; }
+}
