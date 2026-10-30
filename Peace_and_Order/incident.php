@@ -94,6 +94,7 @@ include('inc/header.php');
 <?php } else { ?>
                                         <button type="button" class="btn btn-sm btn-success js-settle" data-case="<?php echo e(json_encode(['id' => (string) $id, 'outcome' => $status === CASE_CERTIFIED ? '6' : '', 'settled_on' => $row['settled_on'] ?: date('Y-m-d'), 'remarks' => (string) $row['settlement_remarks'], 'min' => (string) $row['date_incident']])); ?>"><?php echo $status === CASE_CERTIFIED ? 'Record outcome' : 'Mark settled'; ?></button>
 <?php } ?>
+                                        <a class="btn btn-sm btn-outline-primary" href="case.php?id=<?php echo $id; ?>"><i class="ti-calendar"></i> Hearings</a>
                                         <a class="btn btn-sm btn-outline-primary" href="new_person.php?case=<?php echo $id; ?>"><i class="ti-plus"></i> New Person Involved</a>
                                         <a class="btn btn-sm btn-outline-primary" href="involve_person.php?case=<?php echo $id; ?>"><i class="ti-eye"></i> Persons Involved</a>
                                         <a class="btn btn-sm btn-outline-primary" href="update_incident.php?edit=<?php echo $id; ?>"><i class="ti-pencil-alt"></i> Edit</a>

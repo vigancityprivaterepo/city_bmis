@@ -83,6 +83,7 @@ function cleanup() {
 	$r = mysqli_query($db, "SELECT incident_id FROM ms_incident WHERE incident_title = 'ZZTEST'");
 	while ($r && $row = mysqli_fetch_row($r)) {
 		$id = (int) $row[0];
+		mysqli_query($db, "DELETE FROM kp_hearing WHERE incident_id = $id");
 		mysqli_query($db, "DELETE FROM ms_incident_offender WHERE incident_id = $id");
 		mysqli_query($db, "DELETE FROM ms_reporting_person WHERE incident_id = $id");
 		mysqli_query($db, "DELETE FROM ms_incident WHERE incident_id = $id");
@@ -421,6 +422,47 @@ $list = http('GET', "$base/Peace_and_Order/incident.php?show=settled", null, $ja
 check('Settled filter lists it with the outcome and a Reopen button', strpos($list, ">#$incidentId<") !== false && strpos($list, 'Mediated (4a)') !== false && strpos($list, 'js-reopen') !== false);
 $settle(['action' => 'reopen']);
 check('reopen clears the settlement and blocks the offender again', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND status = 0 AND settled_on IS NULL AND settlement_remarks IS NULL") === 1 && $blocked());
+
+echo "Lupon hearings (Katarungang Pambarangay)\n";
+// Date the test incident 40 days back so past hearings are allowed.
+mysqli_query($db, "UPDATE ms_incident SET date_incident = CURDATE() - INTERVAL 40 DAY WHERE incident_id = $incidentId");
+$casePage = http('GET', "$base/Peace_and_Order/case.php?id=$incidentId", null, $jar)['body'];
+preg_match('/name="token" value="([0-9a-f]+)"/', $casePage, $m);
+$ktok = $m[1] ?? '';
+check('case page shows the parties and that no hearing is set yet', strpos($casePage, 'No hearing yet') !== false && strpos($casePage, 'Pedro O&#039;Neil') !== false && $ktok !== '');
+$kp = function ($fields) use ($base, $jar, &$ktok, $incidentId) {
+	return http('POST', "$base/Peace_and_Order/case.php?id=$incidentId", $fields + ['token' => $ktok, 'hearing_id' => '0'], $jar);
+};
+$day = function ($n) { return date('Y-m-d', strtotime("$n days")); };
+$kp(['action' => 'save', 'stage' => 'Mediation', 'date' => $day(-50), 'time' => '09:00', 'venue' => 'ZZTEST Hall', 'presiding' => 'ZZTEST Captain', 'summons_served_on' => '']);
+check('a hearing before the incident is refused', count_rows("SELECT COUNT(*) FROM kp_hearing WHERE incident_id = $incidentId") === 0);
+$kp(['action' => 'save', 'stage' => 'Mediation', 'date' => $day(-20), 'time' => '09:00', 'venue' => 'ZZTEST Hall', 'presiding' => 'ZZTEST Captain', 'summons_served_on' => $day(-22)]);
+$med = count_rows("SELECT hearing_id FROM kp_hearing WHERE incident_id = $incidentId AND stage = 'Mediation' AND outcome = 'Scheduled'");
+check('mediation hearing scheduled with its summons date', $med > 0 && count_rows("SELECT COUNT(*) FROM kp_hearing WHERE hearing_id = $med AND summons_served_on = '" . $day(-22) . "'") === 1);
+$casePage = http('GET', "$base/Peace_and_Order/case.php?id=$incidentId", null, $jar)['body'];
+check('a mediation past its 15 days is flagged', strpos($casePage, 'Mediation: day 21 of 15') !== false && strpos($casePage, 'refer the case to the Pangkat') !== false);
+$act = http('GET', "$base/Peace_and_Order/hearings.php?show=action", null, $jar)['body'];
+check('Cases needing action lists it', strpos($act, "Case No. $incidentId:") !== false);
+$kp(['action' => 'save', 'stage' => 'Mediation', 'date' => $day(1), 'time' => '10:00', 'venue' => '', 'presiding' => '', 'summons_served_on' => '']);
+$next = count_rows("SELECT hearing_id FROM kp_hearing WHERE incident_id = $incidentId AND DATE(hearing_at) = '" . $day(1) . "'");
+$kp(['action' => 'outcome', 'hearing_id' => (string) $next, 'outcome' => 'Settled', 'notes' => '']);
+check('an outcome cannot be recorded before the hearing is held', count_rows("SELECT COUNT(*) FROM kp_hearing WHERE hearing_id = $next AND outcome = 'Scheduled'") === 1
+	&& count_rows("SELECT status FROM ms_incident WHERE incident_id = $incidentId") === 0);
+$up = http('GET', "$base/Peace_and_Order/hearings.php", null, $jar)['body'];
+check('Upcoming lists tomorrow\'s hearing and flags the unserved summons', strpos($up, "Case No. $incidentId</a>") !== false && strpos($up, 'not yet served') !== false);
+$kp(['action' => 'delete', 'hearing_id' => (string) $next]);
+$kp(['action' => 'outcome', 'hearing_id' => (string) $med, 'outcome' => 'Failed', 'notes' => 'ZZTEST no agreement']);
+$casePage = http('GET', "$base/Peace_and_Order/case.php?id=$incidentId", null, $jar)['body'];
+check('a failed mediation leaves the case open and points to the Pangkat', count_rows("SELECT status FROM ms_incident WHERE incident_id = $incidentId") === 0 && strpos($casePage, 'Constitute the Pangkat') !== false);
+$kp(['action' => 'save', 'stage' => 'Conciliation', 'date' => $day(-5), 'time' => '14:00', 'venue' => 'ZZTEST Hall', 'presiding' => 'ZZTEST Pangkat Chair', 'summons_served_on' => '']);
+$con = count_rows("SELECT hearing_id FROM kp_hearing WHERE incident_id = $incidentId AND stage = 'Conciliation'");
+$pdf = http('GET', "$base/Peace_and_Order/summons.php?hearing=$con", null, $jar);
+check('summons (KP Form 9) prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0, substr(strip_tags($pdf['body']), 0, 120));
+$kp(['action' => 'outcome', 'hearing_id' => (string) $con, 'outcome' => 'Settled', 'notes' => 'ZZTEST both parties signed']);
+check('settling at conciliation settles the case as Conciliated (4b) on the hearing date', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND status = 2 AND settled_on = '" . $day(-5) . "' AND settlement_remarks = 'ZZTEST both parties signed'") === 1);
+check('the respondent can get a clearance again', !$blocked());
+$kp(['action' => 'save', 'stage' => 'Conciliation', 'date' => $day(-1), 'time' => '09:00', 'venue' => '', 'presiding' => '', 'summons_served_on' => '']);
+check('no new hearing on a closed case', count_rows("SELECT COUNT(*) FROM kp_hearing WHERE incident_id = $incidentId") === 2);
 
 echo "Clearances\n";
 $rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL) LIMIT 1");

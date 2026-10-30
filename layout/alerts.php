@@ -96,6 +96,21 @@ if (!function_exists('bmis_alerts')) {
 			if ($old > 0) {
 				$alerts[] = ['level' => 'warning', 'text' => $plural($old, 'case has', 'cases have') . ' been open for more than 15 days.', 'href' => 'Peace_and_Order/incident.php'];
 			}
+			// Lupon hearings today or tomorrow.
+			$soon = (int) $one("SELECT COUNT(*) FROM kp_hearing h JOIN ms_incident i ON i.incident_id = h.incident_id
+			                    WHERE h.outcome = 'Scheduled' AND DATE(h.hearing_at) BETWEEN CURDATE() AND CURDATE() + INTERVAL 1 DAY");
+			if ($soon > 0) {
+				$alerts[] = ['level' => 'info', 'text' => $plural($soon, 'Lupon hearing') . ' today or tomorrow.', 'href' => 'Peace_and_Order/hearings.php'];
+			}
+			// Open cases whose mediation or conciliation has run past 15 days (from the first hearing of that stage).
+			$late = (int) $one("SELECT COUNT(*) FROM (SELECT i.incident_id FROM ms_incident i JOIN kp_hearing h ON h.incident_id = i.incident_id
+			                    WHERE (i.status IS NULL OR i.status = 0) AND h.stage IN ('Mediation', 'Conciliation')
+			                      AND NOT EXISTS (SELECT 1 FROM kp_hearing f WHERE f.incident_id = i.incident_id AND f.stage = h.stage AND f.outcome = 'Failed')
+			                      AND NOT EXISTS (SELECT 1 FROM kp_hearing c WHERE c.incident_id = i.incident_id AND c.stage = 'Conciliation' AND h.stage = 'Mediation')
+			                    GROUP BY i.incident_id, h.stage HAVING MIN(DATE(h.hearing_at)) < CURDATE() - INTERVAL 15 DAY) t");
+			if ($late > 0) {
+				$alerts[] = ['level' => 'warning', 'text' => $plural($late, 'Lupon case is', 'Lupon cases are') . ' past the 15 days for mediation or conciliation.', 'href' => 'Peace_and_Order/hearings.php?show=action'];
+			}
 		}
 
 		// Projects still on-going after their completion date.

@@ -55,7 +55,8 @@ if (!function_exists('bmis_render_shell')) {
 					}
 				}
 				$on = $active && $currentItem !== null && bmis_nav_normalize($item['href']) === bmis_nav_normalize($currentItem);
-				$sectionAt = $on && !empty($item['sections']) ? bmis_nav_section_index($item, $query) : null;
+				// A page opened from the item (its 'also' pages) shows the sections but none is current.
+				$sectionAt = $on && !empty($item['sections']) && $isCurrentPath($item['href']) ? bmis_nav_section_index($item, $query) : null;
 				$nav .= '<a class="bmis-nav-item' . ($on ? ' is-active' : '') . '" href="' . bmis_e($base . $item['href']) . '"'
 					. ($on && $sectionAt === null ? ' aria-current="page"' : '') . '>' . bmis_e($item['label']) . '</a>';
 				// The parts of the open page, one level further in.

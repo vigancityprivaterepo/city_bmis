@@ -184,7 +184,7 @@ foreach (['fileblotter.php' => 'add_blotter.php', 'view.php' => 'incident.php', 
 	check("Peace & Order $old redirects to $new", str_ends_with($r['redirect'], "/Peace_and_Order/$new"), "redirect: {$r['redirect']}");
 }
 $poItems = array_column(bmis_nav_modules()[4]['items'], 'href');
-check('Peace & Order sidebar lists only working pages', $poItems === ['Peace_and_Order/incident.php', 'Peace_and_Order/add_blotter.php'], implode(', ', $poItems));
+check('Peace & Order sidebar lists only working pages', $poItems === ['Peace_and_Order/incident.php', 'Peace_and_Order/add_blotter.php', 'Peace_and_Order/hearings.php'], implode(', ', $poItems));
 $poCss = (string) @file_get_contents(BMIS_ROOT . '/assets/css/bmis-bs4-theme.css');
 check('Bootstrap 4 theme makes primary buttons green (AA-safe #0f7a4c)', (bool) preg_match('#\.btn-primary\b[^{]*\{[^}]*background-color:\s*\#0f7a4c\s*!important#i', $poCss));
 check('Bootstrap 4 theme overrides the module font', (bool) preg_match('#body[^{]*\{[^}]*font-family:[^;]*Segoe UI[^;]*!important#i', $poCss));

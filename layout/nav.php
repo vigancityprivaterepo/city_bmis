@@ -39,6 +39,9 @@ if (!function_exists('bmis_nav_modules')) {
 					'All cases' => '', 'Open' => 'show=open', 'Settled' => 'show=settled', 'Certified to court' => 'show=certified',
 				]),
 				$item('New incident report', 'Peace_and_Order/add_blotter.php'),
+				$item('Lupon hearings', 'Peace_and_Order/hearings.php', null, [
+					'Upcoming' => '', 'Cases needing action' => 'show=action', 'Past hearings' => 'show=past',
+				]) + ['also' => ['Peace_and_Order/case.php']],
 			]],
 			['key' => 'finance', 'label' => 'Finance', 'icon' => 'cash-coin', 'href' => 'Finance/Transactions.php', 'items' => [
 				$item('Transactions', 'Finance/Transactions.php', null, [
