@@ -78,6 +78,14 @@
     <link href="../vendor/font-awesome/css/font-awesome.min.css" rel="stylesheet" type="text/css">
 
     <script src="../../../assets/vendor/chartjs/2.5.0/Chart.min.js"></script>
+    <style>
+        /* Solid colours like the other panels, ones not used elsewhere on this page:
+           teal for solo parents, violet for persons with disability (white text, AA). */
+        .panel-solo { border-color: #0e7c86; }
+        .panel-solo > .panel-heading { background-color: #0e7c86; border-color: #0e7c86; color: #fff; }
+        .panel-pwd { border-color: #6a3fb5; }
+        .panel-pwd > .panel-heading { background-color: #6a3fb5; border-color: #6a3fb5; color: #fff; }
+    </style>
 
 </head>
 
@@ -198,7 +206,7 @@
             </div>
         </div>
         <div class="col-md-6">
-            <div class="panel panel-success">
+            <div class="panel panel-solo">
                 <div class="panel-heading">
                     <div class="row">
                         <div class="col-xs-3"></div>
@@ -211,7 +219,7 @@
             </div>
         </div>
         <div class="col-md-6">
-            <div class="panel panel-warning">
+            <div class="panel panel-pwd">
                 <div class="panel-heading">
                     <div class="row">
                         <div class="col-xs-3"></div>
@@ -264,7 +272,7 @@
                 datasets: [{
                     label: 'Residents',
                     data: [<?php echo (int) $soloParents; ?>, <?php echo (int) $pwds; ?>, <?php echo (int) $query11111; ?>],
-                    backgroundColor: ['#14aa6c', '#f59e0b', '#c0392b']
+                    backgroundColor: ['#0e7c86', '#6a3fb5', '#c0392b']
                 }]
             },
             options: {
