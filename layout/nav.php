@@ -19,6 +19,7 @@ if (!function_exists('bmis_nav_modules')) {
 			]],
 			['key' => 'residents', 'label' => 'Residents', 'icon' => 'people', 'href' => 'Resident_Profiling/resident.php', 'items' => [
 				$item('Residents list', 'Resident_Profiling/resident.php'),
+				$item('Households', 'Resident_Profiling/households.php'),
 			]],
 			['key' => 'clearance', 'label' => 'Clearance & Forms', 'icon' => 'file-earmark-check', 'href' => 'Clearance_and_Forms/index.php', 'items' => [
 				$item('Issue clearance', 'Clearance_and_Forms/index.php'),

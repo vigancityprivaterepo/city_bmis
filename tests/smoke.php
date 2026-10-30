@@ -43,6 +43,8 @@ endstream/s', $pdf, $m)) {
 
 function cleanup() {
 	global $db;
+	mysqli_query($db, "DELETE m FROM household_member m JOIN household h ON h.household_id = m.household_id WHERE h.address LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM household WHERE address LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM annual_project WHERE program LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM youth_investment WHERE programs LIKE 'ZZTEST%' OR issues = 'ZZTEST'");
 	mysqli_query($db, "DELETE r FROM inventory_drugs_release r JOIN inventory_drugs d ON d.drug_ID = r.drug_ID WHERE d.drug_Name = 'ZZTEST'");
@@ -191,6 +193,48 @@ $list = http('GET', "$base/Health_and_Sanitation/Records.php?tab=deaths", null, 
 check('deaths tab lists it', strpos($list, 'ZZTEST') !== false);
 check('newborns tab loads', http('GET', "$base/Health_and_Sanitation/Records.php?tab=newborns", null, $jar)['code'] === 200);
 check('old drug page redirects to Medicines', strpos(http('GET', "$base/Health_and_Sanitation/view.php", null, $jar)['redirect'], 'Medicines.php') !== false);
+
+echo "Households\n";
+$hhPage = http('GET', "$base/Resident_Profiling/households.php", null, $jar)['body'];
+preg_match('/name="token" value="([0-9a-f]+)"/', $hhPage, $m);
+$htok2 = $m[1] ?? '';
+preg_match('#<datalist id="freeResidents">(.*?)</datalist>#s', $hhPage, $m);
+preg_match_all('#<option value="([^"]+)">#', $m[1] ?? '', $opts);
+$free = array_map(function ($v) { return html_entity_decode($v, ENT_QUOTES); }, $opts[1]);
+check('households page loads with the residents not yet in a household', $htok2 !== '' && strpos($hhPage, '>Households</a>') !== false);
+if (count($free) >= 2) {
+	$hh = function ($path, $fields) use ($base, $jar, $htok2) {
+		return http('POST', "$base/Resident_Profiling/$path", $fields + ['token' => $htok2], $jar);
+	};
+	$idOf = function ($label) { return preg_match('/\(#(\d+)\)$/', $label, $m) ? (int) $m[1] : 0; };
+	[$a, $b] = [$free[0], $free[1]];
+	$hh('households.php', ['action' => 'create', 'head' => $a, 'address' => 'ZZTEST St', 'purok' => '1', 'housing' => 'Nowhere']);
+	check('household with an unknown housing value is refused', count_rows("SELECT COUNT(*) FROM household WHERE address = 'ZZTEST St'") === 0);
+	$r = $hh('households.php', ['action' => 'create', 'head' => $a, 'address' => 'ZZTEST St', 'purok' => '1', 'housing' => 'Owned']);
+	$hid = count_rows("SELECT household_id FROM household WHERE address = 'ZZTEST St'");
+	check('household created with its head and a household number', $hid > 0 && strpos($r['redirect'], "households.php?id=$hid") !== false
+		&& count_rows("SELECT COUNT(*) FROM household_member WHERE household_id = $hid AND res_ID = " . $idOf($a) . " AND relationship = 'Head'") === 1
+		&& count_rows("SELECT COUNT(*) FROM household WHERE household_id = $hid AND household_no LIKE 'HH-____'") === 1);
+	$hh("households.php?id=$hid", ['action' => 'add_member', 'member' => $b, 'relationship' => 'Spouse']);
+	check('member added with their relationship', count_rows("SELECT COUNT(*) FROM household_member WHERE household_id = $hid AND res_ID = " . $idOf($b) . " AND relationship = 'Spouse'") === 1);
+	$hh('households.php', ['action' => 'create', 'head' => $b, 'address' => 'ZZTEST Other', 'purok' => '1', 'housing' => 'Owned']);
+	check('a resident cannot be in two households', count_rows("SELECT COUNT(*) FROM household WHERE address = 'ZZTEST Other'") === 0);
+	$hh("households.php?id=$hid", ['action' => 'relationship', 'res' => (string) $idOf($b), 'relationship' => 'Son/Daughter']);
+	check('relationship can be changed', count_rows("SELECT COUNT(*) FROM household_member WHERE res_ID = " . $idOf($b) . " AND relationship = 'Son/Daughter'") === 1);
+	$hh("households.php?id=$hid", ['action' => 'remove', 'res' => (string) $idOf($a)]);
+	check('the head cannot be removed while others are in the household', count_rows("SELECT COUNT(*) FROM household_member WHERE household_id = $hid") === 2);
+	$hh("households.php?id=$hid", ['action' => 'make_head', 'res' => (string) $idOf($b)]);
+	check('another member can be made head (one head only)', count_rows("SELECT COUNT(*) FROM household_member WHERE household_id = $hid AND relationship = 'Head'") === 1
+		&& count_rows("SELECT COUNT(*) FROM household_member WHERE res_ID = " . $idOf($b) . " AND relationship = 'Head'") === 1);
+	$pdf = http('GET', "$base/Resident_Profiling/household_print.php?id=$hid", null, $jar)['body'];
+	check('household record prints as a PDF', strncmp($pdf, '%PDF', 4) === 0);
+	$prof = http('GET', "$base/Resident_Profiling/profile-final.php?id=" . $idOf($a), null, $jar)['body'];
+	check('resident profile links to their household', strpos($prof, "households.php?id=$hid") !== false);
+	$hh("households.php?id=$hid", ['action' => 'delete']);
+	check('deleting the household frees its members', count_rows("SELECT COUNT(*) FROM household WHERE household_id = $hid") === 0 && count_rows("SELECT COUNT(*) FROM household_member WHERE household_id = $hid") === 0);
+} else {
+	echo "  SKIP  household tests: fewer than 2 residents are free of a household\n";
+}
 
 echo "Finance transactions
 ";

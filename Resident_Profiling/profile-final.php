@@ -473,6 +473,23 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
 
 <div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Civil Status:</div><div class="col-7"><?php echo $db_res_mstat;?></div></div>
 
+<?php
+// Household (Residents > Households): number and relationship to the head, linked.
+$hhStmt = mysqli_prepare($db, "SELECT h.household_id, h.household_no, hm.relationship FROM household_member hm JOIN household h ON h.household_id = hm.household_id WHERE hm.res_ID = ?");
+$hhRow = null;
+if ($hhStmt) {
+  $hhRes = (int) $db_res_id;
+  mysqli_stmt_bind_param($hhStmt, 'i', $hhRes);
+  mysqli_stmt_execute($hhStmt);
+  $hhRow = mysqli_fetch_assoc(mysqli_stmt_get_result($hhStmt));
+}
+?>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Household:</div><div class="col-7" id="profileHousehold"><?php
+  echo $hhRow
+    ? '<a href="households.php?id=' . (int) $hhRow['household_id'] . '">' . htmlspecialchars($hhRow['household_no']) . '</a> · ' . htmlspecialchars($hhRow['relationship'] === 'Head' ? 'Head of household' : $hhRow['relationship'])
+    : '<span class="text-secondary">Not in a household yet</span> · <a href="households.php">Households</a>';
+?></div></div>
+
 
 
  

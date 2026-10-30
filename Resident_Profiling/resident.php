@@ -338,6 +338,10 @@ res_fName, res_mName,res_lName,suffix_ID, gender_ID, res_Bday, marital_ID,religi
 require_once __DIR__ . '/../layout/nav.php';
 $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['position'] ?? '', $_SESSION['committee'] ?? ''), true);
 ?>
+<ul class="nav nav-tabs mb-3" aria-label="Residents views">
+  <li class="nav-item"><a class="nav-link active" aria-current="page" href="resident.php">Residents</a></li>
+  <li class="nav-item"><a class="nav-link" href="households.php">Households</a></li>
+</ul>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
   <p class="text-secondary mb-0">Active residents of the barangay. Search by name, purok or status, or narrow the list with a filter.</p>
   <div class="d-flex gap-2">
