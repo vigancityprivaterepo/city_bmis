@@ -83,6 +83,13 @@ $today = date('Y-m-d');
 $soon = date('Y-m-d', strtotime('+30 days'));
 $expired = count(all_rows($db, 'SELECT drug_ID FROM inventory_drugs WHERE drug_Expiration_Date < CURDATE()'));
 $low = count(array_filter($allDrugs, function ($d) { return (int) $d['drug_Qnty'] <= LOW_STOCK; }));
+// Cards: all, low on stock, expired (each also filters the list).
+$show = in_array($_GET['show'] ?? '', ['low', 'expired'], true) ? $_GET['show'] : '';
+if ($show === 'low') {
+    $drugs = array_values(array_filter($drugs, function ($d) { return (int) $d['drug_Qnty'] <= LOW_STOCK; }));
+} elseif ($show === 'expired') {
+    $drugs = array_values(array_filter($drugs, function ($d) use ($today) { return $d['drug_Expiration_Date'] && $d['drug_Expiration_Date'] < $today; }));
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -92,75 +99,52 @@ $low = count(array_filter($allDrugs, function ($d) { return (int) $d['drug_Qnty'
 <body>
     <?php echo app_alert($flash); ?>
 
-<?php if ($expired || $low) { ?>
-    <div class="alert alert-warning d-flex flex-wrap gap-3" role="status">
-<?php if ($expired) { ?>
-        <span><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <?php echo $expired; ?> expired <?php echo $expired === 1 ? 'medicine' : 'medicines'; ?></span>
-<?php } ?>
-<?php if ($low) { ?>
-        <span><i class="bi bi-box-seam" aria-hidden="true"></i> <?php echo $low; ?> low on stock (<?php echo LOW_STOCK; ?> or fewer)</span>
-<?php } ?>
-    </div>
-<?php } ?>
-
-    <div class="card shadow-sm">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center gap-2">
-            <form method="get" class="d-flex gap-2 flex-grow-1" style="max-width: 420px" role="search">
-                <input class="form-control" type="search" name="q" value="<?php echo e($q); ?>" placeholder="Search medicines" aria-label="Search medicines">
-                <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
-            </form>
-            <div class="ms-auto d-flex gap-2">
-                <a class="btn btn-outline-primary" href="print.php" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>
-                <button class="btn btn-outline-primary js-give" type="button"><i class="bi bi-capsule" aria-hidden="true"></i> Give medicine</button>
-                <button class="btn btn-primary js-medicine" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Medicine</button>
-            </div>
-        </div>
+<?php
+    echo ui_actions('<a class="btn btn-outline-primary" href="print.php" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
+        . '<button class="btn btn-outline-primary js-give" type="button"><i class="bi bi-capsule" aria-hidden="true"></i> Give medicine</button>'
+        . '<button class="btn btn-primary js-medicine" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Medicine</button>');
+    echo ui_stats([
+        ['label' => 'Medicines', 'value' => count($allDrugs), 'icon' => 'capsule', 'tone' => 'ink', 'href' => 'Medicines.php', 'active' => $show === ''],
+        ['label' => 'Units in stock', 'value' => number_format(array_sum(array_map('intval', array_column($allDrugs, 'drug_Qnty')))), 'icon' => 'box-seam-fill', 'tone' => 'green'],
+        ['label' => 'Low on stock (' . LOW_STOCK . ' or fewer)', 'value' => $low, 'icon' => 'exclamation-circle-fill', 'tone' => $low ? 'amber' : 'teal', 'href' => 'Medicines.php?show=low', 'active' => $show === 'low'],
+        ['label' => 'Expired', 'value' => $expired, 'icon' => 'calendar-x-fill', 'tone' => $expired ? 'red' : 'teal', 'href' => 'Medicines.php?show=expired', 'active' => $show === 'expired'],
+    ]);
+    echo ui_toolbar('medicines', '', 'medicines', 'Search medicines');
+?>
 <?php if (!$drugs) { ?>
-        <div class="card-body text-secondary"><?php echo $q !== '' ? 'No medicine matches "' . e($q) . '".' : 'No medicines yet. Add one with "+ Medicine".'; ?></div>
+    <div class="list-empty"><?php echo $q !== '' ? 'No medicine matches "' . e($q) . '".' : ($show !== '' ? 'None.' : 'No medicines yet. Add one with "Medicine".'); ?></div>
 <?php } else { ?>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Medicine</th><th class="text-end">In stock</th><th>Expires</th><th class="text-end">Actions</th></tr></thead>
-                <tbody>
+    <div class="table-responsive">
+        <table class="table list-rows" data-list="medicines">
+            <thead><tr><th>Medicine</th><th class="text-end">In stock</th><th>Expires</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
+            <tbody>
 <?php foreach ($drugs as $d) {
         $exp = $d['drug_Expiration_Date'];
         $isExpired = $exp && $exp < $today;
         $isSoon = !$isExpired && $exp && $exp <= $soon;
         $isLow = (int) $d['drug_Qnty'] <= LOW_STOCK; ?>
-                    <tr>
-                        <td>
-                            <div class="fw-semibold"><?php echo e($d['drug_Name']); ?></div>
-<?php if ($d['drug_Description'] !== '' && $d['drug_Description'] !== null) { ?>
-                            <div class="small text-secondary"><?php echo e($d['drug_Description']); ?></div>
+                <tr>
+                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-capsule"></i></span><div><div class="row-title"><?php echo e($d['drug_Name']); ?></div><?php echo $d['drug_Description'] !== '' && $d['drug_Description'] !== null ? '<div class="row-sub">' . e($d['drug_Description']) . '</div>' : ''; ?></div></div></td>
+                    <td class="text-end text-nowrap"><?php echo number_format((int) $d['drug_Qnty']); ?><?php echo $isLow ? ' <span class="badge text-bg-warning ms-1">Low stock</span>' : ''; ?></td>
+                    <td class="text-nowrap"><?php echo $exp ? e(date('M j, Y', strtotime($exp))) : '<span class="text-secondary">&ndash;</span>'; ?><?php echo $isExpired ? ' <span class="badge text-bg-danger ms-1">Expired</span>' : ($isSoon ? ' <span class="badge text-bg-warning ms-1">Expires soon</span>' : ''); ?></td>
+                    <td class="row-actions">
+                        <button class="btn btn-sm btn-primary js-give" type="button" data-drug="<?php echo (int) $d['drug_ID']; ?>"<?php echo (int) $d['drug_Qnty'] < 1 || $isExpired ? ' disabled' : ''; ?><?php echo $isExpired ? ' title="Expired"' : ''; ?>>Give</button>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($d['drug_Name']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item js-restock" type="button" data-id="<?php echo (int) $d['drug_ID']; ?>" data-name="<?php echo e($d['drug_Name']); ?>">Add stock</button></li>
+                                <li><button class="dropdown-item js-medicine" type="button" data-id="<?php echo (int) $d['drug_ID']; ?>" data-name="<?php echo e($d['drug_Name']); ?>" data-description="<?php echo e($d['drug_Description']); ?>" data-qty="<?php echo (int) $d['drug_Qnty']; ?>" data-expiry="<?php echo e($exp); ?>">Edit</button></li>
+                                <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $d['drug_ID']; ?>" data-name="<?php echo e($d['drug_Name']); ?>" data-given="<?php echo (int) $d['given']; ?>">Delete</button></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
 <?php } ?>
-                        </td>
-                        <td class="text-end text-nowrap">
-                            <?php echo number_format((int) $d['drug_Qnty']); ?>
-<?php if ($isLow) { ?>
-                            <span class="badge text-bg-warning ms-1">Low stock</span>
-<?php } ?>
-                        </td>
-                        <td class="text-nowrap">
-                            <?php echo $exp ? e(date('M j, Y', strtotime($exp))) : '<span class="text-secondary">&ndash;</span>'; ?>
-<?php if ($isExpired) { ?>
-                            <span class="badge text-bg-danger ms-1">Expired</span>
-<?php } elseif ($isSoon) { ?>
-                            <span class="badge text-bg-warning ms-1">Expires soon</span>
-<?php } ?>
-                        </td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-give" type="button" data-drug="<?php echo (int) $d['drug_ID']; ?>"<?php echo (int) $d['drug_Qnty'] < 1 || $isExpired ? ' disabled' : ''; ?><?php echo $isExpired ? ' title="Expired"' : ''; ?>>Give</button>
-                            <button class="btn btn-sm btn-outline-primary js-restock" type="button" data-id="<?php echo (int) $d['drug_ID']; ?>" data-name="<?php echo e($d['drug_Name']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Stock</button>
-                            <button class="btn btn-sm btn-outline-secondary js-medicine" type="button" data-id="<?php echo (int) $d['drug_ID']; ?>" data-name="<?php echo e($d['drug_Name']); ?>" data-description="<?php echo e($d['drug_Description']); ?>" data-qty="<?php echo (int) $d['drug_Qnty']; ?>" data-expiry="<?php echo e($exp); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $d['drug_ID']; ?>" data-name="<?php echo e($d['drug_Name']); ?>" data-given="<?php echo (int) $d['given']; ?>" aria-label="Delete <?php echo e($d['drug_Name']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
-                        </td>
-                    </tr>
-<?php } ?>
-                </tbody>
-            </table>
-        </div>
-<?php } ?>
+            </tbody>
+        </table>
     </div>
+    <?php echo ui_pager('medicines'); ?>
+<?php } ?>
 
     <!-- Add or edit a medicine -->
     <div class="modal fade" id="medicineModal" tabindex="-1" aria-labelledby="medicineTitle" aria-hidden="true">
