@@ -41,15 +41,17 @@ with Windows 10/11, so nothing is downloaded and the app stays offline-ready.
 - Interface, labels, buttons, tables and every number: **Bahnschrift** (Windows' DIN
   typeface, the face of signage and plates). Reason: civic and precise; its figures make
   OR/CTC numbers and peso amounts easy to read and compare. Falls back to Segoe UI.
-- Page, section and popup titles: **Sitka Heading** (Matthew Carter's serif). Reason: the
-  serif of the printed forms, sharper and less default than Georgia. Falls back to Georgia.
+- Page, section and popup titles: the same **Bahnschrift**, semibold to bold and at its
+  narrower (semi-condensed) width. Reason: one face reads as one system; weight and width
+  give titles their rank. (Sitka Heading was dropped on 2026-10-30: the owner found the
+  serif titles generic.)
 - Money, OR, CTC and other numbers use tabular figures so columns line up like a ledger.
 - No monospace and no wide-tracked uppercase labels. Stamp marks are the one place
   for capitals (rubber stamps are set in caps), with modest tracking.
 
 ## Motif (repeated on every page)
 
-- Page header: barangay line and serif title, set apart by space. (The double rule that
+- Page header: barangay line and a bold, narrow title, set apart by space. (The double rule that
   ran under every title was dropped on 2026-10-30: the owner found it generic.)
 - Tables are ledgers: an ink-green rule under the column heads, thin ruling between
   rows, totals under a double rule.

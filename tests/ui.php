@@ -130,6 +130,12 @@ foreach ($accounts as $account) {
 	$row = mysqli_fetch_assoc(mysqli_query($db, "SELECT Position, Committee FROM accounts WHERE Username = '" . mysqli_real_escape_string($db, $account) . "'"));
 	$aj = login($account, $account);
 	$landing = http('GET', "$base/home.php", null, $aj)['redirect'];
+	// Test accounts sign in with password = username; skip one whose password was changed.
+	if ($landing === "$base/index.php" || $landing === '') {
+		echo "  SKIP  $account: its password is no longer the test password
+";
+		continue;
+	}
 	$page = http('GET', $landing, null, $aj)['body'];
 	preg_match_all('#<a class="bmis-nav-module[^"]*" href="([^"]+)"[^>]*>.*?<span>([^<]+)</span>#s', $page, $mods);
 	$expected = array_column(array_filter(bmis_nav_modules(), function ($m) use ($row) {

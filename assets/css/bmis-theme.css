@@ -1,6 +1,6 @@
 /* BMIS theme on top of Bootstrap 5.3: the "official records office" direction in
    DESIGN.md. Screens read like the barangay's printed forms: paper, ink-green rules,
-   serif titles, ledger tables, stamp-style statuses. Used by redesigned pages and
+   bold narrow titles, ledger tables, stamp-style statuses. Used by redesigned pages and
    the login page. Load after assets/vendor/bootstrap/css/bootstrap.min.css. */
 
 :root,
@@ -14,7 +14,7 @@
 	--bmis-paper: #f7f6f1;
 	--bmis-rule: #d9d6cb;
 	--bmis-muted: #4f6359;
-	--bmis-serif: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif;
+	--bmis-heading: Bahnschrift, "Segoe UI", system-ui, sans-serif;
 
 	--bs-primary: #0f7a4c;
 	--bs-primary-rgb: 15, 122, 76;
@@ -36,9 +36,13 @@
 	--bs-focus-ring-color: rgba(20, 170, 108, .35);
 }
 
-/* Titles are set like the printouts (serif); body text stays in the system face. */
+/* One typeface. Titles stand apart by weight and Bahnschrift's narrower width,
+   not by a second (serif) face. */
 h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .modal-title, .card-header {
-	font-family: var(--bmis-serif);
+	font-family: var(--bmis-heading);
+	font-weight: 600;
+	font-stretch: 87.5%;
+	letter-spacing: .005em;
 }
 .modal-title { color: var(--bmis-ink); }
 
@@ -95,12 +99,13 @@ h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .modal-title, .card-header {
 	font-weight: 700;
 	color: var(--bmis-ink);
 }
-/* Only the header's title is serif; filters, buttons and notes inside it are not. */
+/* Only the header's title is narrowed; filters, buttons and notes inside it are not. */
 .card-header :is(form, label, input, select, button, .btn, .form-text, .small, small, .fw-normal, .badge, p, a) {
 	font-family: var(--bs-body-font-family);
+	font-stretch: 100%;
 }
 .section-title {
-	font-family: var(--bmis-serif);
+	font-family: var(--bmis-heading);
 	font-size: 1rem;
 	font-weight: 700;
 	color: var(--bmis-ink);
@@ -267,7 +272,7 @@ a.chip { text-decoration: none; }
 .roster .roster-group th {
 	background: #f3f1ea;
 	border-top: 1px solid var(--bmis-rule);
-	font-family: var(--bmis-serif);
+	font-family: var(--bmis-heading);
 	font-size: 1rem;
 	font-weight: 600;
 	color: var(--bmis-ink);
@@ -306,7 +311,7 @@ a.chip { text-decoration: none; }
 
 /* Disaster Response: evacuees grouped by center then family; vulnerable list by purok then household. */
 .evac-center + .evac-center { border-top: 1px solid var(--bmis-rule); }
-.evac-center-head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; margin: 0; padding: .75rem 1rem; background: #f3f1ea; font-family: var(--bmis-serif); font-size: 1.05rem; color: var(--bmis-ink); }
+.evac-center-head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; margin: 0; padding: .75rem 1rem; background: #f3f1ea; font-family: var(--bmis-heading); font-size: 1.05rem; color: var(--bmis-ink); }
 .evac-center-head span { font-family: Bahnschrift, "Segoe UI", sans-serif; font-size: .875rem; }
 .evac-family th, .vul-family td { background: #fbfaf6; font-weight: 600; color: var(--bmis-ink); }
-.vul-purok th { background: #f3f1ea; font-family: var(--bmis-serif); font-weight: 600; color: var(--bmis-ink); }
+.vul-purok th { background: #f3f1ea; font-family: var(--bmis-heading); font-weight: 600; color: var(--bmis-ink); }

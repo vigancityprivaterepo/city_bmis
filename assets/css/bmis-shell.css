@@ -1,5 +1,5 @@
 /* BMIS app shell, "official records office" direction (DESIGN.md): the barangay
-   heads every page like its printed forms, titles are serif over a double rule, the
+   heads every page like its printed forms, titles are bold narrow Bahnschrift, the
    page is paper. Every rule is scoped to the shell's own ids/classes so the legacy
    page content (often Bootstrap 3) inside #bmis-content is left alone. */
 
@@ -43,7 +43,7 @@ body.bmis-shell {
 /* The seal, at the size it has on the printed forms' letterhead. */
 #bmis-sidebar .bmis-brand-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fff; flex: 0 0 44px; }
 #bmis-sidebar .bmis-brand-text { display: flex; flex-direction: column; min-width: 0; }
-#bmis-sidebar .bmis-brand-name { font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif; font-weight: 700; font-size: 20px; line-height: 1.1; letter-spacing: .02em; }
+#bmis-sidebar .bmis-brand-name { font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; font-weight: 700; font-stretch: 87.5%; font-size: 21px; line-height: 1.1; letter-spacing: .04em; }
 #bmis-sidebar .bmis-brand-sub { font-size: 12px; color: #bfe3d3; line-height: 1.3; margin-top: 2px; overflow-wrap: anywhere; }
 #bmis-sidebar .bmis-brand-dot { width: 32px; height: 32px; border-radius: 50%; background: #0f7a4c; display: inline-block; }
 /* Rows sized for quick, sure clicks at the counter: 42px modules, 36px submodules. */
@@ -126,7 +126,7 @@ body.bmis-shell {
 }
 #bmis-topbar .bmis-logout:hover { background: #eaf4ee; }
 #bmis-content { flex: 1; padding: 22px 28px 32px; }
-/* Page header: barangay line and serif title, set apart by space alone. */
+/* Page header: barangay line and a bold, narrow title, set apart by space alone. */
 #bmis-content > .bmis-page-head {
 	margin: 0 0 22px;
 }
@@ -136,9 +136,11 @@ body.bmis-shell {
 	color: #4f6359;
 }
 #bmis-content > .bmis-page-head .bmis-page-title {
-	font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif;
-	font-size: 28px;
+	font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif;
+	font-size: 30px;
 	font-weight: 700;
+	font-stretch: 87.5%;
+	letter-spacing: -.005em;
 	color: #0e3b2c;
 	margin: 0;
 	line-height: 1.2;
@@ -164,8 +166,8 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 	font-family: Bahnschrift, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif !important;
 	font-style: normal !important;
 }
-#bmis-content > .bmis-page-head .bmis-page-title { font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif !important; font-style: normal !important; }
-#bmis-sidebar .bmis-brand-name { font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif !important; }
+#bmis-content > .bmis-page-head .bmis-page-title { font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif !important; font-style: normal !important; }
+#bmis-sidebar .bmis-brand-name { font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif !important; }
 #bmis-sidebar .bmis-nav-group { font-style: italic !important; }
 #bmis-sidebar { background-color: #0e3b2c !important; color: #bfe3d3 !important; }
 #bmis-sidebar .bmis-brand { color: #fff !important; }
@@ -236,7 +238,7 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 	margin: 0;
 	padding: 10px 14px;
 	border-bottom: 1px solid #d9d6cb;
-	font-family: "Sitka Heading", "Sitka Text", Georgia, "Times New Roman", serif;
+	font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif;
 	font-weight: 700;
 	color: #0e3b2c;
 }
