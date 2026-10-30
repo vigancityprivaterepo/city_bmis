@@ -440,7 +440,7 @@ check('accounts list does not show password hashes', strpos($acc, '$2y$') === fa
 $dash = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar)['body'];
 // The owner kept the original dashboard (coloured panels and pie chart).
 check('dashboard shows the resident panels and the population chart', strpos($dash, 'id="piechart"') !== false && strpos($dash, 'panel-red') !== false);
-check('page header names the barangay above the title', (bool) preg_match('#<header class="bmis-page-head"><div class="bmis-page-heading"><p class="bmis-office">Barangay #', $dash));
+check('the barangay is named once, in the sidebar, not again above each title', strpos($dash, 'class="bmis-office"') === false && strpos($dash, 'class="bmis-brand-sub">Barangay ') !== false);
 $theme = file_get_contents(__DIR__ . '/../assets/css/bmis-theme.css');
 check('buttons use the AA-safe green #0f7a4c (white text 5.4:1)', (bool) preg_match('#\.btn-primary\s*\{[^}]*--bs-btn-bg:\s*\#0f7a4c#', $theme));
 

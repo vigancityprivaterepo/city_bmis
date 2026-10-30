@@ -51,7 +51,7 @@ with Windows 10/11, so nothing is downloaded and the app stays offline-ready.
 
 ## Motif (repeated on every page)
 
-- Page header: barangay line and a bold, narrow title, set apart by space. (The double rule that
+- Page header: a bold, narrow title with the page's main buttons beside it. The barangay is named once, in the sidebar (the line above each title was dropped on 2026-10-30 as redundant). (The double rule that
   ran under every title was dropped on 2026-10-30: the owner found it generic.)
 - Tables are ledgers: an ink-green rule under the column heads, thin ruling between
   rows, totals under a double rule.

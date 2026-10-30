@@ -104,7 +104,7 @@ if (!function_exists('bmis_render_shell')) {
 		$logo = $page['logo_src']
 			? '<img class="bmis-brand-logo" src="' . bmis_e($page['logo_src']) . '" alt="">'
 			: '<span class="bmis-brand-dot" aria-hidden="true"></span>';
-		// The barangay heads every page, like the header of its printed forms.
+		// The barangay is named once, under BMIS in the sidebar.
 		$office = $page['office'] ?? null;
 		$brgy = $office && $office['brgy'] !== '' ? 'Barangay ' . $office['brgy'] : '';
 		$brandSub = $brgy !== '' ? '<span class="bmis-brand-sub">' . bmis_e($brgy) . '</span>' : '';
@@ -122,7 +122,6 @@ if (!function_exists('bmis_render_shell')) {
 			. '<i class="bi bi-bell" aria-hidden="true"></i>' . ($count ? '<span class="bmis-alerts-count" aria-hidden="true">' . $count . '</span>' : '') . '</button>'
 			. '<div class="bmis-alerts-panel" id="bmis-alerts-panel" hidden><p class="bmis-alerts-head">Needs your attention</p>'
 			. ($count ? '<ul>' . $items . '</ul>' : '<p class="bmis-alerts-empty">Nothing needs your attention right now.</p>') . '</div></div>';
-		$officeLine = $brgy !== '' ? '<p class="bmis-office">' . bmis_e($brgy . ($office['place'] !== '' ? ' · ' . $office['place'] : '')) . '</p>' : '';
 
 		return '<!DOCTYPE html>
 <html lang="en" class="bmis-html">
@@ -150,7 +149,7 @@ if (!function_exists('bmis_render_shell')) {
 			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountLogout.php"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout</a></div>
 </header>
 <main id="bmis-content">
-<header class="bmis-page-head"><div class="bmis-page-heading">' . $officeLine . '<h1 class="bmis-page-title">' . bmis_e($title) . '</h1></div>' . $actions . '</header>
+<header class="bmis-page-head"><div class="bmis-page-heading"><h1 class="bmis-page-title">' . bmis_e($title) . '</h1></div>' . $actions . '</header>
 ' . $body . '
 </main>
 <footer id="bmis-footer">Copyright © 2026 - All Rights Reserved | Management Information System Vigan</footer>

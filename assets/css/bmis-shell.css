@@ -126,7 +126,7 @@ body.bmis-shell {
 }
 #bmis-topbar .bmis-logout:hover { background: #eaf4ee; }
 #bmis-content { flex: 1; padding: 22px 28px 32px; }
-/* Page header: barangay line and a bold, narrow title, set apart by space alone. */
+/* Page header: a bold, narrow title with the page's main buttons beside it. */
 #bmis-content > .bmis-page-head {
 	margin: 0 0 22px;
 	display: flex;
