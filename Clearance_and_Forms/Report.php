@@ -243,9 +243,18 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
     <?php echo app_head('Clearance report'); ?>
 </head>
 <body>
-    <div class="card shadow-sm mb-3">
-        <div class="card-body">
-            <form method="get" class="d-flex flex-wrap align-items-end gap-2" id="reportForm">
+<?php
+    echo ui_actions('<a class="btn btn-outline-primary" href="' . e($query(['export' => 'csv'])) . '"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>'
+        . '<a class="btn btn-primary" target="_blank" href="' . e($query(['export' => 'pdf'])) . '"><i class="bi bi-printer" aria-hidden="true"></i> Print report</a>');
+    echo ui_stats([
+        ['label' => 'Released, ' . $periodLabel, 'value' => number_format($total['count']), 'icon' => 'file-earmark-check-fill', 'tone' => 'ink', 'id' => 'totalCount'],
+        ['label' => 'Amount', 'value' => peso($total['amount']), 'icon' => 'cash-coin', 'tone' => 'green', 'id' => 'totalAmount'],
+        ['label' => 'Residents served', 'value' => number_format(count($residents)), 'icon' => 'people-fill', 'tone' => 'teal'],
+        ['label' => 'Most released' . ($topType !== '' ? ' (' . $byType[$topType]['count'] . ')' : ''), 'value' => $topType !== '' ? $topType : '–', 'icon' => 'trophy-fill', 'tone' => 'amber'],
+    ]);
+?>
+    <div class="list-filter">
+        <form method="get" class="d-flex flex-wrap align-items-end gap-2" id="reportForm">
                 <div>
                     <label class="form-label" for="from">From</label>
                     <input class="form-control" type="date" id="from" name="from" value="<?php echo e($from); ?>">
@@ -271,39 +280,12 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
                     </select>
                 </div>
                 <button class="btn btn-primary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Show</button>
-                <div class="ms-auto d-flex gap-2">
-                    <a class="btn btn-outline-primary" href="<?php echo e($query(['export' => 'csv'])); ?>"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>
-                    <a class="btn btn-outline-primary" target="_blank" href="<?php echo e($query(['export' => 'pdf'])); ?>"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>
-                </div>
             </form>
             <div class="d-flex flex-wrap gap-2 mt-3" aria-label="Quick periods">
 <?php foreach ($presets as $label => [$pf, $pt]) { $on = $pf === $from && $pt === $to; ?>
                 <a class="chip text-decoration-none<?php echo $on ? ' active' : ''; ?>" href="<?php echo e($query(['from' => $pf, 'to' => $pt])); ?>"<?php echo $on ? ' aria-current="true"' : ''; ?>><?php echo $label; ?></a>
 <?php } ?>
             </div>
-        </div>
-    </div>
-
-    <div class="row g-3 mb-3">
-        <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Released</div>
-            <div class="fs-4 fw-bold" id="totalCount"><?php echo number_format($total['count']); ?></div>
-        </div></div></div>
-        <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Amount</div>
-            <div class="fs-4 fw-bold text-success" id="totalAmount"><?php echo peso($total['amount']); ?></div>
-        </div></div></div>
-        <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Residents served</div>
-            <div class="fs-4 fw-bold"><?php echo number_format(count($residents)); ?></div>
-        </div></div></div>
-        <div class="col-6 col-lg-3"><div class="card shadow-sm h-100"><div class="card-body">
-            <div class="text-secondary small">Most released</div>
-            <div class="fs-6 fw-bold text-truncate" title="<?php echo e($topType); ?>"><?php echo $topType !== '' ? e($topType) : '&ndash;'; ?></div>
-<?php if ($topType !== '') { ?>
-            <div class="small text-secondary"><?php echo $byType[$topType]['count']; ?> released</div>
-<?php } ?>
-        </div></div></div>
     </div>
 
     <div class="card shadow-sm mb-3">
