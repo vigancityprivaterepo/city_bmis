@@ -7,8 +7,15 @@
 if (!function_exists('bmis_nav_modules')) {
 
 	function bmis_nav_modules() {
-		$item = function ($label, $href, $group = null) {
-			return ['label' => $label, 'href' => $href, 'group' => $group];
+		// $sections: the parts of one page, label => query string ('' = the page as it opens).
+		// They show under the item while that page is open (see layout/shell.php).
+		$item = function ($label, $href, $group = null, $sections = []) {
+			$list = [];
+			foreach ($sections as $sectionLabel => $query) {
+				parse_str($query, $params);
+				$list[] = ['label' => $sectionLabel, 'query' => $params];
+			}
+			return ['label' => $label, 'href' => $href, 'group' => $group, 'sections' => $list];
 		};
 		return [
 			['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'speedometer2', 'href' => 'Resident_Profiling/Dash/pages/index.php', 'items' => []],
@@ -28,21 +35,34 @@ if (!function_exists('bmis_nav_modules')) {
 				$item('Logos', 'Clearance_and_Forms/inputLogo.php', 'Settings'),
 			]],
 			['key' => 'peace', 'label' => 'Peace & Order', 'icon' => 'shield-check', 'href' => 'Peace_and_Order/incident.php', 'items' => [
-				$item('Incidents', 'Peace_and_Order/incident.php'),
+				$item('Incidents', 'Peace_and_Order/incident.php', null, [
+					'All cases' => '', 'Open' => 'show=open', 'Settled' => 'show=settled', 'Certified to court' => 'show=certified',
+				]),
 				$item('New incident report', 'Peace_and_Order/add_blotter.php'),
 			]],
 			['key' => 'finance', 'label' => 'Finance', 'icon' => 'cash-coin', 'href' => 'Finance/Transactions.php', 'items' => [
-				$item('Transactions', 'Finance/Transactions.php'),
-				$item('Budget', 'Finance/Budget.php'),
+				$item('Transactions', 'Finance/Transactions.php', null, [
+					'All transactions' => '', 'Collections' => 'kind=collection', 'Disbursements' => 'kind=disbursement',
+				]),
+				$item('Budget', 'Finance/Budget.php', null, [
+					'Summary' => '', 'Income' => 'cat=income', 'Personal Services' => 'cat=ps',
+					'Maintenance and Other Operating Expenses (MOOE)' => 'cat=mooe', 'Non-Office Expenditures (NOE)' => 'cat=noe',
+				]),
 				$item('Print reports', 'Finance/Reports.php'),
 				$item('Clearance types & amounts', 'Finance/ClearanceSettings.php', 'Settings'),
 			]],
 			['key' => 'health', 'label' => 'Health & Sanitation', 'icon' => 'heart-pulse', 'href' => 'Health_and_Sanitation/Records.php', 'items' => [
-				$item('Records', 'Health_and_Sanitation/Records.php'),
+				$item('Records', 'Health_and_Sanitation/Records.php', null, [
+					'Medicine given' => '', 'Vaccinations' => 'tab=vaccinations', 'Pregnancies' => 'tab=pregnancies',
+					'Deaths' => 'tab=deaths', 'Newborns' => 'tab=newborns',
+				]),
 				$item('Medicines', 'Health_and_Sanitation/Medicines.php'),
 			]],
 			['key' => 'projects', 'label' => 'Special Projects', 'icon' => 'kanban', 'href' => 'Special_Projects/Projects.php', 'items' => [
-				$item('Projects', 'Special_Projects/Projects.php'),
+				$item('Projects', 'Special_Projects/Projects.php', null, [
+					'All funds' => '', 'Development Fund' => 'f=bdf', 'SK Fund' => 'f=sk', 'Senior Citizen & PWD' => 'f=scpd',
+					'BCPC Fund' => 'f=bcpc', 'BDRRM Fund' => 'f=bdrrm',
+				]),
 				$item('Youth plan', 'Special_Projects/Youth.php'),
 				$item('Procurement plan', 'Special_Projects/Procurement.php'),
 			]],
@@ -116,6 +136,39 @@ if (!function_exists('bmis_nav_modules')) {
 			$modules[$m['key']] = $m['href'];
 		}
 		return $modules['dashboard'] ?? $modules['announcements'] ?? reset($modules) ?: 'account.php';
+	}
+
+	// Index of the item's section that matches $query (the request's GET values):
+	// the one whose values all match, else the plain one ('' query), else null.
+	function bmis_nav_section_index(array $item, array $query) {
+		$plain = null;
+		foreach ($item['sections'] ?? [] as $i => $s) {
+			if (!$s['query']) {
+				$plain = $i;
+				continue;
+			}
+			$match = true;
+			foreach ($s['query'] as $k => $v) {
+				if ((string) ($query[$k] ?? '') !== (string) $v) {
+					$match = false;
+				}
+			}
+			if ($match) {
+				return $i;
+			}
+		}
+		return $plain;
+	}
+
+	// Link to one section, keeping the page's other GET values (year, month, search).
+	function bmis_nav_section_href(array $item, array $section, array $query) {
+		foreach ($item['sections'] as $s) {
+			foreach (array_keys($s['query']) as $k) {
+				unset($query[$k]);
+			}
+		}
+		$query = $section['query'] + $query;
+		return $item['href'] . ($query ? '?' . http_build_query($query) : '');
 	}
 
 	function bmis_nav_normalize($path) {

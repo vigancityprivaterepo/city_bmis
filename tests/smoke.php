@@ -261,6 +261,8 @@ $tx(['kind' => 'collection', 'id' => (string) $colId, 'date' => $lastMonth, 'par
 check('editing a collection also moves its month key', count_rows("SELECT COUNT(*) FROM finance_collection WHERE collection_id = $colId AND collection_amount = 99 AND col = '" . substr($lastMonth, 0, 7) . "'") === 1);
 $list = http('GET', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n'), null, $jar)['body'];
 check('month list shows the disbursement and the totals', strpos($list, 'ZZTEST') !== false && strpos($list, 'id="totalSpent"') !== false);
+$only = http('GET', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n') . '&kind=disbursement', null, $jar)['body'];
+check('Disbursements section lists no collections and offers only a disbursement', strpos($only, '>Collection</span>') === false && strpos($only, 'data-kind="collection"') === false && strpos($only, 'data-kind="disbursement"') !== false);
 http('POST', "$base/Finance/Transactions.php", ['token' => $ftok, 'action' => 'delete', 'kind' => 'collection', 'id' => (string) $colId], $jar);
 check('collection deleted', count_rows("SELECT COUNT(*) FROM finance_collection WHERE collection_id = $colId") === 0);
 http('POST', "$base/Finance/Transactions.php", ['token' => 'wrong', 'action' => 'delete', 'kind' => 'disbursement', 'id' => (string) count_rows("SELECT disbursement_id FROM finance_disbursement WHERE disbursement_particular = 'ZZTEST'")], $jar);
@@ -273,7 +275,10 @@ $next = (int) date('Y') + 1;
 $bud = function ($fields, $y = null) use ($base, $jar, $ftok, $next) {
 	return http('POST', "$base/Finance/Budget.php?y=" . ($y ?? $next), $fields + ['token' => $ftok], $jar);
 };
-check('budget page loads', http('GET', "$base/Finance/Budget.php", null, $jar)['code'] === 200);
+$r = http('GET', "$base/Finance/Budget.php", null, $jar);
+check('budget opens on the summary of its parts', $r['code'] === 200 && strpos($r['body'], 'id="budgetParts"') !== false && strpos($r['body'], 'id="cat-income"') === false);
+$r = http('GET', "$base/Finance/Budget.php?cat=mooe", null, $jar)['body'];
+check('a budget part shows only its own accounts', strpos($r, 'id="cat-mooe"') !== false && strpos($r, 'id="cat-income"') === false && strpos($r, 'id="budgetParts"') === false);
 $bud(['action' => 'save_account', 'cat' => 'mooe', 'account_id' => '0', 'code' => '987654321', 'name' => 'ZZTEST Account']);
 $acct = count_rows("SELECT mooe_id FROM finance_fundoperation_mooe WHERE mooe_type = 'ZZTEST Account' AND mooe_code = 987654321");
 check('account added', $acct > 0);

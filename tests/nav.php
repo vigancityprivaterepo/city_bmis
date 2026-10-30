@@ -87,6 +87,18 @@ check('user name in top bar', (bool) preg_match('#id="bmis-topbar".*Test Secreta
 check('logout link present', strpos($html, '/BMIS-master/accountLogout.php') !== false);
 check('no external asset URLs', !preg_match('#(src|href)="https?://#', $html) && strpos($html, '//fonts.') === false);
 
+echo "Sections of a page (third level)
+";
+$html = bmis_render_shell(['path' => 'Finance/Budget.php', 'query' => ['y' => '2027', 'cat' => 'mooe']] + $page);
+check('open page lists its sections under the item', strpos($html, 'class="bmis-nav-sections"') !== false && substr_count($html, 'class="bmis-nav-subitem') === 5);
+check('current section is marked', (bool) preg_match('#class="bmis-nav-subitem is-active"[^>]*aria-current="page">Maintenance and Other Operating Expenses \(MOOE\)<#', $html));
+check('section links keep the year', strpos($html, 'href="/BMIS-master/Finance/Budget.php?cat=income&amp;y=2027"') !== false && strpos($html, 'href="/BMIS-master/Finance/Budget.php?y=2027">Summary<') !== false);
+check('breadcrumb names the section', (bool) preg_match('#id="bmis-breadcrumb".*Budget</a>.*MOOE\)</span>#s', $html));
+$html = bmis_render_shell(['path' => 'Finance/Budget.php', 'query' => []] + $page);
+check('no section chosen: the first (Summary) is current', (bool) preg_match('#class="bmis-nav-subitem is-active"[^>]*>Summary<#', $html));
+$html = bmis_render_shell(['path' => 'Clearance_and_Forms/filter.php', 'query' => []] + $page);
+check('sections stay hidden while another page is open', strpos($html, 'bmis-nav-subitem') === false);
+
 $treasurer = ['id' => 2, 'position' => 'Barangay Treasurer', 'committee' => 'None', 'fullname' => 'T'];
 $html = bmis_render_shell(['session' => $treasurer, 'path' => 'Finance/Transactions.php'] + $page);
 check('Treasurer shell has no residents link', strpos($html, 'Resident_Profiling/resident.php') === false);

@@ -80,6 +80,12 @@ body.bmis-shell {
 #bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 8px 12px 8px 44px; min-height: 36px; display: flex; align-items: center; border-radius: 4px; font-size: 14.5px; }
 #bmis-sidebar .bmis-nav-item:hover { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-item.is-active { background: #0f7a4c; color: #fff; font-weight: 600; }
+/* Third level: the parts of the open page (Budget > Income, ...), set further in
+   under a thin line that ties them to their page. */
+#bmis-sidebar .bmis-nav-sections { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 6px 50px; padding-left: 10px; border-left: 1px solid #2f7a5c; }
+#bmis-sidebar .bmis-nav-subitem { color: #bfe3d3; padding: 6px 10px; min-height: 32px; display: flex; align-items: center; border-radius: 4px; font-size: 13.5px; line-height: 1.3; }
+#bmis-sidebar .bmis-nav-subitem:hover { background: #145a42; color: #fff; }
+#bmis-sidebar .bmis-nav-subitem.is-active { background: #145a42; color: #fff; font-weight: 600; box-shadow: inset 2px 0 0 #7fd1ab; }
 #bmis-sidebar .bmis-nav-group {
 	font-size: 12px;
 	font-style: italic;
@@ -166,9 +172,11 @@ html.bmis-html body.bmis-shell { background-color: #f7f6f1 !important; }
 #bmis-sidebar .bmis-nav-module { color: #e6f4ed !important; }
 #bmis-sidebar .bmis-nav-module:hover,
 #bmis-sidebar .bmis-nav-module.is-active { color: #fff !important; }
-#bmis-sidebar .bmis-nav-item { color: #bfe3d3 !important; }
+#bmis-sidebar .bmis-nav-item, #bmis-sidebar .bmis-nav-subitem { color: #bfe3d3 !important; }
 #bmis-sidebar .bmis-nav-item:hover,
-#bmis-sidebar .bmis-nav-item.is-active { color: #fff !important; }
+#bmis-sidebar .bmis-nav-item.is-active,
+#bmis-sidebar .bmis-nav-subitem:hover,
+#bmis-sidebar .bmis-nav-subitem.is-active { color: #fff !important; }
 #bmis-sidebar .bmis-nav-group { color: #9cc9b4 !important; }
 #bmis-topbar { background-color: #fff !important; color: #16241e !important; }
 #bmis-footer { background-color: #fff !important; color: #4f6359 !important; }

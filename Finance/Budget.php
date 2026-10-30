@@ -25,7 +25,9 @@ $year = (int) ($_GET['y'] ?? $editableYear);
 if ($year < 1900 || $year > 2100) {
     $year = $editableYear;
 }
-$self = 'Budget.php?y=' . $year;
+// One part of the budget at a time (sidebar: Budget > Income, ...); none = the summary.
+$cat = isset(CATEGORIES[$_GET['cat'] ?? '']) ? $_GET['cat'] : '';
+$self = 'Budget.php?y=' . $year . ($cat !== '' ? '&cat=' . $cat : '');
 
 // Most recent year before $y that has any amounts (the source for "Copy amounts").
 function budget_latest_year_before($db, $y) {
@@ -205,6 +207,9 @@ $hasAny = $income + $expenses > 0;
                     <option value="<?php echo $yy; ?>"<?php echo $year === $yy ? ' selected' : ''; ?>><?php echo $yy . ($yy === $editableYear ? ' (being prepared)' : ''); ?></option>
 <?php } ?>
                 </select>
+<?php if ($cat !== '') { ?>
+                <input type="hidden" name="cat" value="<?php echo e($cat); ?>">
+<?php } ?>
                 <noscript><button class="btn btn-outline-primary mt-2" type="submit">Show</button></noscript>
             </form>
             <div class="text-secondary small flex-grow-1">
@@ -218,6 +223,7 @@ $hasAny = $income + $expenses > 0;
         </div>
     </div>
 
+<?php if ($cat === '') { ?>
     <div class="row g-3 mb-3">
         <div class="col-sm-4"><div class="card shadow-sm h-100"><div class="card-body">
             <div class="text-secondary small">Total income · <?php echo $year; ?></div>
@@ -242,7 +248,28 @@ $hasAny = $income + $expenses > 0;
     </form>
 <?php } ?>
 
-<?php foreach (CATEGORIES as $key => $c) { $isPs = $c['position'] !== null; ?>
+    <div class="card shadow-sm mb-3">
+        <div class="card-header">Parts of the <?php echo $year; ?> budget</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="budgetParts">
+                <thead><tr><th>Part</th><th class="text-end">Accounts</th><th class="text-end">With an amount</th><th class="text-end">Total</th></tr></thead>
+                <tbody>
+<?php foreach (CATEGORIES as $key => $c) {
+        $withAmount = count(array_filter($data[$key], function ($a) { return (bool) $a['entries']; })); ?>
+                    <tr>
+                        <td><a class="fw-semibold" href="Budget.php?y=<?php echo $year; ?>&amp;cat=<?php echo $key; ?>"><?php echo e($c['label']); ?></a></td>
+                        <td class="text-end"><?php echo count($data[$key]); ?></td>
+                        <td class="text-end"><?php echo $withAmount; ?></td>
+                        <td class="text-end text-nowrap"><?php echo peso($totals[$key]); ?></td>
+                    </tr>
+<?php } ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php } ?>
+
+<?php foreach (CATEGORIES as $key => $c) { if ($key !== $cat) { continue; } $isPs = $c['position'] !== null; ?>
     <div class="card shadow-sm mb-3" id="cat-<?php echo $key; ?>">
         <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
             <span><?php echo e($c['label']); ?> <span class="text-secondary fw-normal ms-2"><?php echo peso($totals[$key]); ?></span></span>

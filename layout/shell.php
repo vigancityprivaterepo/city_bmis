@@ -29,6 +29,7 @@ if (!function_exists('bmis_render_shell')) {
 		$current = bmis_nav_find($page['path']);
 		$currentModule = $current['module']['key'] ?? null;
 		$currentItem = $current['item']['href'] ?? null;
+		$query = $page['query'] ?? $_GET;
 		$isCurrentPath = function ($href) use ($page) {
 			return bmis_nav_normalize($href) === bmis_nav_normalize($page['path']);
 		};
@@ -54,8 +55,19 @@ if (!function_exists('bmis_render_shell')) {
 					}
 				}
 				$on = $active && $currentItem !== null && bmis_nav_normalize($item['href']) === bmis_nav_normalize($currentItem);
+				$sectionAt = $on && !empty($item['sections']) ? bmis_nav_section_index($item, $query) : null;
 				$nav .= '<a class="bmis-nav-item' . ($on ? ' is-active' : '') . '" href="' . bmis_e($base . $item['href']) . '"'
-					. ($on ? ' aria-current="page"' : '') . '>' . bmis_e($item['label']) . '</a>';
+					. ($on && $sectionAt === null ? ' aria-current="page"' : '') . '>' . bmis_e($item['label']) . '</a>';
+				// The parts of the open page, one level further in.
+				if ($on && !empty($item['sections'])) {
+					$nav .= '<div class="bmis-nav-sections">';
+					foreach ($item['sections'] as $i => $s) {
+						$here = $i === $sectionAt;
+						$nav .= '<a class="bmis-nav-subitem' . ($here ? ' is-active' : '') . '" href="' . bmis_e($base . bmis_nav_section_href($item, $s, $query)) . '"'
+							. ($here ? ' aria-current="page"' : '') . '>' . bmis_e($s['label']) . '</a>';
+					}
+					$nav .= '</div>';
+				}
 			}
 			$nav .= '</div></details>';
 		}
@@ -64,7 +76,14 @@ if (!function_exists('bmis_render_shell')) {
 		if ($current) {
 			$crumbs .= '<a href="' . bmis_e($base . $current['module']['href']) . '">' . bmis_e($current['module']['label']) . '</a>';
 			if ($current['item'] !== null) {
-				$crumbs .= '<span class="bmis-crumb-sep" aria-hidden="true">›</span><span>' . bmis_e($current['item']['label']) . '</span>';
+				$sectionAt = !empty($current['item']['sections']) ? bmis_nav_section_index($current['item'], $query) : null;
+				$section = $sectionAt !== null ? $current['item']['sections'][$sectionAt] : null;
+				if ($section && $section['query']) {
+					$crumbs .= '<span class="bmis-crumb-sep" aria-hidden="true">›</span><a href="' . bmis_e($base . $current['item']['href']) . '">' . bmis_e($current['item']['label']) . '</a>'
+						. '<span class="bmis-crumb-sep" aria-hidden="true">›</span><span>' . bmis_e($section['label']) . '</span>';
+				} else {
+					$crumbs .= '<span class="bmis-crumb-sep" aria-hidden="true">›</span><span>' . bmis_e($current['item']['label']) . '</span>';
+				}
 			}
 		}
 

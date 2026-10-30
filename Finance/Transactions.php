@@ -18,7 +18,9 @@ if ($year < 1900 || $year > 2100) {
 if ($month < 0 || $month > 12) {
     $month = 0;
 }
-$self = 'Transactions.php?y=' . $year . '&m=' . $month;
+// Which transactions to list (sidebar: Transactions > Collections / Disbursements); none = both.
+$show = isset(KINDS[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
+$self = 'Transactions.php?y=' . $year . '&m=' . $month . ($show !== '' ? '&kind=' . $show : '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -85,6 +87,7 @@ usort($rows, function ($a, $b) {
 });
 $collected = array_sum(array_map(function ($r) { return $r['kind'] === 'collection' ? $r['amount'] : 0; }, $rows));
 $spent = array_sum(array_map(function ($r) { return $r['kind'] === 'disbursement' ? $r['amount'] : 0; }, $rows));
+$listed = $show === '' ? $rows : array_values(array_filter($rows, function ($r) use ($show) { return $r['kind'] === $show; }));
 
 $years = [(int) date('Y'), $year];
 foreach (KINDS as $k) {
@@ -153,25 +156,31 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
 <?php } ?>
                         </select>
                     </div>
+<?php if ($show !== '') { ?>
+                    <input type="hidden" name="kind" value="<?php echo e($show); ?>">
+<?php } ?>
                     <noscript><button class="btn btn-outline-primary" type="submit">Show</button></noscript>
                 </form>
 <?php if ($month > 0) { ?>
                 <a class="btn btn-outline-primary" target="_blank" href="printCollectionDisbursement.php?year=<?php echo $year; ?>&amp;month=<?php echo $month; ?>"><i class="bi bi-printer" aria-hidden="true"></i> Print month</a>
 <?php } ?>
                 <div class="ms-auto d-flex gap-2">
+<?php if ($show !== 'disbursement') { ?>
                     <button class="btn btn-primary js-add" type="button" data-kind="collection"><i class="bi bi-plus-lg" aria-hidden="true"></i> Collection</button>
+<?php } if ($show !== 'collection') { ?>
                     <button class="btn btn-outline-danger js-add" type="button" data-kind="disbursement"><i class="bi bi-dash-lg" aria-hidden="true"></i> Disbursement</button>
+<?php } ?>
                 </div>
             </div>
         </div>
-<?php if (!$rows) { ?>
-        <div class="card-body text-secondary">No collections or disbursements in <?php echo e($periodLabel); ?>.</div>
+<?php if (!$listed) { ?>
+        <div class="card-body text-secondary">No <?php echo $show === '' ? 'collections or disbursements' : $show . 's'; ?> in <?php echo e($periodLabel); ?>.</div>
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead><tr><th>Date</th><th>Type</th><th>Particular</th><th class="text-end">Amount</th><th class="text-end">Actions</th></tr></thead>
                 <tbody>
-<?php foreach ($rows as $r) { $in = $r['kind'] === 'collection'; ?>
+<?php foreach ($listed as $r) { $in = $r['kind'] === 'collection'; ?>
                     <tr>
                         <td class="text-nowrap"><?php echo e(date('M j, Y', strtotime($r['date']))); ?></td>
                         <td><span class="badge <?php echo $in ? 'text-bg-success' : 'text-bg-danger'; ?>"><?php echo $in ? 'Collection' : 'Disbursement'; ?></span></td>
