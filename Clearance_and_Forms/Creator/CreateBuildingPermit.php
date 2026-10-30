@@ -31,6 +31,7 @@
         <div class="qwe">
           <div class="input-container">
             <form action="../Clearances/BuildingPermit.php" method="POST">
+              <input type="hidden" name="purpose" value="<?php echo (int) ($_GET['purpose'] ?? 0); ?>">
               <div class = "perBox">
                   <div class="titele center borderNow">
                     Applicant

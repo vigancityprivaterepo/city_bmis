@@ -267,19 +267,36 @@ check('forms are radio cards with the same values', (bool) preg_match('#<input[^
 // With an OR booklet registered the OR is shown read-only (no name); otherwise it is typed as "or".
 check('OR and CTC inputs keep their names', ((bool) preg_match('#name="or"#', $issue) || (bool) preg_match('#id="or" value="[^"]+" readonly#', $issue)) && (bool) preg_match('#name="crc"#', $issue));
 check('submit keeps name labuleh', (bool) preg_match('#<(button|input)[^>]*name="labuleh"#', $issue));
-check('step bar shows the 4 steps', preg_match_all('#class="step[ "]#', $issue) === 4);
+check('the popup shows its 4 steps', preg_match_all('#class="wizard-step"#', $issue) === 4 && strpos($issue, 'id="stepText"') !== false);
 check('preselected resident clear: green result box', (bool) preg_match('#class="alert alert-success[^"]*"[^>]*>[^<]*(<[^>]+>[^<]*)*Resident is clear!#', $issue));
-check('resident search still posts searchbtn', strpos($issue, 'name="searchbtn"') !== false);
-check('clear resident: form choice opens in a popup', strpos($issue, 'id="issueModal"') !== false && strpos($issue, 'issueModal.show()') !== false);
+$lname = mysqli_fetch_row(mysqli_query($db, "SELECT res_lName FROM resident_detail WHERE res_ID = $rid"))[0];
+$found = json_decode(http('GET', "$base/Clearance_and_Forms/index.php?ajax=search&q=" . rawurlencode($lname), null, $jar, ['X-Requested-With' => 'XMLHttpRequest'])['body'], true);
+check('resident search answers in the popup (JSON, not the page)', is_array($found) && in_array((string) $rid, array_column($found, 'id'), true));
+$frag = http('GET', "$base/Clearance_and_Forms/index.php?ajax=check&id=$rid", null, $jar, ['X-Requested-With' => 'XMLHttpRequest'])['body'];
+check('blotter check answers with the step 2 panel only', strpos($frag, 'data-clear="1"') !== false && shell_count($frag) === 0 && strpos($frag, '<body') === false);
+check('clear resident: the popup opens at the blotter check', strpos($issue, 'id="issueModal"') !== false && strpos($issue, 'show(2);') !== false && strpos($issue, 'data-clear="1"') !== false);
 // A temporary open case for a clear resident, removed right after.
 mysqli_query($db, "INSERT INTO ms_incident (incident_title, status, date_incident) VALUES ('ZZTEST', 0, CURDATE())");
 $zzCase = (int) mysqli_insert_id($db);
 mysqli_query($db, "INSERT INTO ms_incident_offender (incident_id, res_ID, complainantType_ID) VALUES ($zzCase, $rid, 1)");
 $blocked = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
-check('unsettled case: red popup lists the open case', strpos($blocked, 'blockedModal.show()') !== false && strpos($blocked, "Peace_and_Order/update_incident.php?edit=$zzCase") !== false);
+check('unsettled case: step 2 is blocked and lists the open case', strpos($blocked, 'data-clear="0"') !== false && strpos($blocked, "Peace_and_Order/update_incident.php?edit=$zzCase") !== false);
 mysqli_query($db, "UPDATE ms_incident SET status = 1, settled_on = CURDATE() WHERE incident_id = $zzCase");
 $cleared = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
-check('once the case is settled the same resident is clear', strpos($cleared, 'blockedModal.show()') === false && strpos($cleared, 'issueModal.show()') !== false);
+check('once the case is settled the same resident is clear', strpos($cleared, 'data-clear="0"') === false && strpos($cleared, 'data-clear="1"') !== false);
+// The chosen purpose sets the fee in the release log; a purpose of another form is refused.
+$pid = count_rows("SELECT s.purpose_id FROM finance_clearance_set s JOIN finance_clearance_list l ON l.clearance_id = s.clearance_id WHERE l.clearance_form = 'Barangay Clearance' ORDER BY s.purpose_id DESC LIMIT 1");
+if ($pid > 0) {
+	$other = count_rows("SELECT s.purpose_id FROM finance_clearance_set s JOIN finance_clearance_list l ON l.clearance_id = s.clearance_id WHERE l.clearance_form <> 'Barangay Clearance' LIMIT 1");
+	if ($other > 0) {
+		$r = http('POST', "$base/Clearance_and_Forms/index.php", ['forms' => 'Barangay Clearance', 'a1' => $rid, 'purpose' => (string) $other, 'ctc_mode' => 'own', 'crc' => 'ZZCTC', 'or' => 'ZZOR', 'labuleh' => 1], $jar);
+		check('a purpose that is not of the chosen form is refused before any number is taken', $r['redirect'] === '' && strpos($r['body'], 'Choose a purpose of Barangay Clearance') !== false && strpos($r['body'], 'show(3);') !== false);
+	}
+	$before = count_rows("SELECT COALESCE(MAX(release_ID), 0) FROM form_release");
+	http('GET', "$base/Clearance_and_Forms/Clearances/BarangayClearance.php?res_ID=$rid&or=ZZTEST-OR9&crc=ZZCTC&purpose=$pid", null, $jar);
+	check('the printout logs the chosen purpose and its fee', count_rows("SELECT COUNT(*) FROM form_release fr JOIN finance_clearance_set s ON s.purpose_id = fr.purpose_ID WHERE fr.release_ID > $before AND fr.purpose_ID = $pid AND fr.amount_paid = s.price") === 1);
+	mysqli_query($db, "DELETE FROM form_release WHERE release_ID > $before AND or_number = 'ZZTEST-OR9'");
+}
 mysqli_query($db, "DELETE FROM ms_incident_offender WHERE incident_id = $zzCase");
 mysqli_query($db, "DELETE FROM ms_incident WHERE incident_id = $zzCase");
 $logs = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar)['body'];

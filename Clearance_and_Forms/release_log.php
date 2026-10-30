@@ -24,6 +24,19 @@ function bmis_log_release($db, $formName, $resId, $orNo, $ctcNo) {
     $purposeId = $form['purpose_id'] !== null ? (int) $form['purpose_id'] : null;
     $amount = $form['price'] !== null ? (float) $form['price'] : null;
 
+    // The purpose chosen on Issue clearance travels with the request ("purpose": its id).
+    // Used only if it belongs to this form; otherwise the form's first purpose stays.
+    $chosen = (int) ($_GET['purpose'] ?? $_POST['purpose'] ?? 0);
+    if ($chosen > 0) {
+        $st = $db->prepare('SELECT purpose_id, price FROM finance_clearance_set WHERE purpose_id = ? AND clearance_id = ?');
+        $st->bind_param('ii', $chosen, $formId);
+        $st->execute();
+        if ($row = $st->get_result()->fetch_assoc()) {
+            $purposeId = (int) $row['purpose_id'];
+            $amount = (float) $row['price'];
+        }
+    }
+
     if ($orNo !== '') {
         $st = $db->prepare('SELECT 1 FROM form_release WHERE or_number = ? AND form_ID = ? LIMIT 1');
         $st->bind_param('si', $orNo, $formId);

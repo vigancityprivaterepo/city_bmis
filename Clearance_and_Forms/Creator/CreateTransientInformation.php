@@ -19,6 +19,7 @@
         <div class="qwe">
           <div class="input-container">
             <form action="../Clearances/TransientInformation.php" method="POST" enctype="multipart/form-data">
+              <input type="hidden" name="purpose" value="<?php echo (int) ($_GET['purpose'] ?? 0); ?>">
 
                               <div class = "perBox">
                                 <div class="titele center borderNow">

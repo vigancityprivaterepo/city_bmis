@@ -402,7 +402,7 @@ check('a new case starts Open', count_rows("SELECT COUNT(*) FROM ms_incident WHE
 $offRes = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL) LIMIT 1");
 mysqli_query($db, "INSERT INTO ms_incident_offender (incident_id, res_ID, description, complainantType_ID) VALUES ($incidentId, $offRes, 'ZZTEST', 1)");
 $blocked = function () use ($base, $jar, $offRes) {
-	return strpos(http('POST', "$base/Clearance_and_Forms/index.php", ['verify_Res' => 1, 'a1' => $offRes], $jar)['body'], 'blockedModal.show();') !== false;
+	return strpos(http('POST', "$base/Clearance_and_Forms/index.php", ['verify_Res' => 1, 'a1' => $offRes], $jar)['body'], 'data-clear="0"') !== false;
 };
 check('the offender of an open case is blocked from clearances', $blocked());
 $list = http('GET', "$base/Peace_and_Order/incident.php?show=open", null, $jar)['body'];
