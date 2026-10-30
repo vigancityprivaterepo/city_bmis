@@ -78,64 +78,53 @@ rsort($years);
 <body>
     <?php echo app_alert($flash); ?>
 
-    <div class="row g-3 mb-3">
-        <div class="col-md-8">
-            <div class="card shadow-sm h-100">
-                <div class="card-body d-flex flex-wrap align-items-end gap-2">
-                    <form method="get" id="filterForm">
-                        <label class="form-label" for="y">Plan year</label>
-                        <select class="form-select" id="y" name="y">
-<?php foreach ($years as $yy) { ?>
-                            <option value="<?php echo $yy; ?>"<?php echo $yy === $year ? ' selected' : ''; ?>><?php echo $yy; ?></option>
-<?php } ?>
-                        </select>
-                        <noscript><button class="btn btn-outline-primary mt-2" type="submit">Show</button></noscript>
-                    </form>
-                    <p class="text-secondary small mb-0 flex-grow-1">Programs for the youth, planned against the <?php echo e(YOUTH_FUND[0]); ?> set in Finance → Budget.</p>
-                    <div class="d-flex gap-2">
-                        <a class="btn btn-outline-primary" target="_blank" href="print.php?list=youth&amp;y=<?php echo $year; ?>"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>
-                        <button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Program</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4"><?php echo fund_tile(YOUTH_FUND[0] . ' · ' . $year, fund_allotted($db, YOUTH_FUND[1], $year), $total); ?></div>
-    </div>
-
-    <div class="card shadow-sm">
-        <div class="card-header d-flex justify-content-between">
-            <span>Youth investment plan · <?php echo $year; ?></span>
-            <span class="fw-normal text-secondary"><?php echo count($rows); ?> <?php echo count($rows) === 1 ? 'program' : 'programs'; ?> · <?php echo peso($total); ?></span>
-        </div>
+<?php
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=youth&amp;y=' . $year . '"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
+        . '<button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Program</button>');
+?>
+    <div class="row g-3 mb-3"><div class="col-md-5 col-xl-4"><?php echo fund_tile(YOUTH_FUND[0] . ' · ' . $year, fund_allotted($db, YOUTH_FUND[1], $year), $total); ?></div></div>
+<?php
+    $filter = '<form method="get" id="filterForm" class="d-flex flex-wrap align-items-end gap-2"><div><label class="form-label" for="y">Plan year</label><select class="form-select" id="y" name="y">';
+    foreach ($years as $yy) {
+        $filter .= '<option value="' . $yy . '"' . ($yy === $year ? ' selected' : '') . '>' . $yy . '</option>';
+    }
+    $filter .= '</select></div><noscript><button class="btn btn-primary" type="submit">Show</button></noscript><p class="small text-secondary mb-2 ms-2">Programs for the youth, planned against the ' . e(YOUTH_FUND[0]) . ' set in Finance, Budget.</p></form>';
+    echo ui_toolbar('youth', $filter, 'youth-plan-' . $year, 'Search programs', true);
+?>
 <?php if (!$rows) { ?>
-        <div class="card-body text-secondary">No youth programs for <?php echo $year; ?> yet. Add one with "+ Program".</div>
+        <div class="list-empty">No youth programs for <?php echo $year; ?> yet. Add one with "+ Program".</div>
 <?php } else { ?>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Gap / issue</th><th>Program / project / activity</th><th>Result / beneficiaries</th><th>Dates</th><th class="text-end">Cost</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <table class="table list-rows" data-list="youth">
+                <thead><tr><th>Program / project / activity</th><th>Gap / issue</th><th>Result / beneficiaries</th><th>Dates</th><th class="text-end">Cost</th><th>Status</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
                 <tbody>
 <?php foreach ($rows as $r) {
         $data = ['id' => (int) $r['youth_id'], 'year' => (string) $r['year'], 'issues' => $r['issues'], 'programs' => $r['programs'], 'result' => $r['result'],
                  'start' => $r['start'] !== '0000-00-00' ? $r['start'] : '', 'end' => $r['end'] !== '0000-00-00' ? $r['end'] : '',
                  'amount' => (string) $r['amount'], 'status' => strcasecmp($r['status'], 'Completed') === 0 ? 'Completed' : 'On-Going']; ?>
                     <tr>
+                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-people-fill"></i></span><div class="row-title"><?php echo e($r['programs']); ?></div></div></td>
                         <td><?php echo e($r['issues']); ?></td>
-                        <td class="fw-semibold"><?php echo e($r['programs']); ?></td>
                         <td><?php echo e($r['result']); ?></td>
                         <td class="text-nowrap small"><?php echo show_date($r['start']); ?> –<br><?php echo show_date($r['end']); ?></td>
                         <td class="text-end text-nowrap"><?php echo peso($r['amount']); ?></td>
                         <td><?php echo status_badge($r['status'], $r['end']); ?></td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-edit" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $r['youth_id']; ?>" data-name="<?php echo e($r['programs']); ?>" aria-label="Delete <?php echo e($r['programs']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                        <td class="row-actions">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($r['programs']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item js-edit" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button></li>
+                                    <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $r['youth_id']; ?>" data-name="<?php echo e($r['programs']); ?>">Delete</button></li>
+                                </ul>
+                            </div>
                         </td>
                     </tr>
 <?php } ?>
                 </tbody>
             </table>
         </div>
+        <?php echo ui_pager('youth'); ?>
 <?php } ?>
-    </div>
 
     <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">

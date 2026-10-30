@@ -65,48 +65,46 @@ $units = array_column(all_rows($db, 'SELECT DISTINCT unit FROM annual_procuremen
 <body>
     <?php echo app_alert($flash); ?>
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-white py-3 d-flex flex-wrap align-items-center gap-3">
-            <div>
-                <div class="text-secondary small fw-normal">Total of the plan</div>
-                <div class="fs-4 fw-bold" id="grandTotal"><?php echo peso($grand); ?></div>
-            </div>
-            <div class="ms-auto d-flex gap-2">
-                <a class="btn btn-outline-primary" target="_blank" href="print.php?list=procurement"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>
-                <button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Item</button>
-            </div>
-        </div>
+<?php
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=procurement"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
+        . '<button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Item</button>');
+    echo ui_stats([
+        ['label' => 'Total of the plan', 'value' => peso($grand), 'icon' => 'cart-fill', 'tone' => 'green', 'id' => 'grandTotal'],
+        ['label' => 'Items', 'value' => count($rows), 'icon' => 'list-ul', 'tone' => 'ink'],
+    ]);
+    echo ui_toolbar('procurement', '', 'procurement-plan', 'Search items');
+?>
 <?php if (!$rows) { ?>
-        <div class="card-body text-secondary">No items in the procurement plan yet. Add one with "+ Item".</div>
+        <div class="list-empty">No items in the procurement plan yet. Add one with "+ Item".</div>
 <?php } else { ?>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Item</th><th class="text-end">Quantity</th><th class="text-end">Unit cost</th><th class="text-end">Total</th><th class="text-end">Actions</th></tr></thead>
+            <table class="table list-rows" data-list="procurement">
+                <thead><tr><th>Item</th><th class="text-end">Quantity</th><th class="text-end">Unit cost</th><th class="text-end">Total</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
                 <tbody>
 <?php foreach ($rows as $r) {
         $data = ['id' => (int) $r['id'], 'item' => $r['item'], 'description' => $r['description'], 'unit' => $r['unit'],
                  'ucost' => number_format((float) $r['ucost'], 2, '.', ''), 'quantity' => (string) $r['quantity']]; ?>
                     <tr>
-                        <td>
-                            <div class="fw-semibold"><?php echo e($r['item']); ?></div>
-<?php if ($r['description'] !== '') { ?>
-                            <div class="small text-secondary"><?php echo e($r['description']); ?></div>
-<?php } ?>
-                        </td>
+                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-box-seam-fill"></i></span><div><div class="row-title"><?php echo e($r['item']); ?></div><?php echo $r['description'] !== '' ? '<div class="row-sub">' . e($r['description']) . '</div>' : ''; ?></div></div></td>
                         <td class="text-end text-nowrap"><?php echo number_format((int) $r['quantity']) . ' ' . e($r['unit']); ?></td>
                         <td class="text-end text-nowrap"><?php echo peso($r['ucost']); ?></td>
                         <td class="text-end text-nowrap fw-semibold"><?php echo peso($r['total']); ?></td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-edit" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $r['id']; ?>" data-name="<?php echo e($r['item']); ?>" aria-label="Delete <?php echo e($r['item']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                        <td class="row-actions">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($r['item']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item js-edit" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button></li>
+                                    <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $r['id']; ?>" data-name="<?php echo e($r['item']); ?>">Delete</button></li>
+                                </ul>
+                            </div>
                         </td>
                     </tr>
 <?php } ?>
                 </tbody>
             </table>
         </div>
+        <?php echo ui_pager('procurement'); ?>
 <?php } ?>
-    </div>
 
     <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

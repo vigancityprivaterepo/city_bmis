@@ -100,78 +100,63 @@ $total = array_sum(array_column($rows, 'amount'));
 <body>
     <?php echo app_alert($flash); ?>
 
-    <div class="card shadow-sm mb-3">
-        <div class="card-body d-flex flex-wrap align-items-end gap-2">
-            <form method="get" id="filterForm" class="d-flex flex-wrap align-items-end gap-2">
-                <div>
-                    <label class="form-label" for="y">Plan year</label>
-                    <select class="form-select" id="y" name="y">
-<?php foreach ($years as $yy) { ?>
-                        <option value="<?php echo $yy; ?>"<?php echo $yy === $year ? ' selected' : ''; ?>><?php echo $yy; ?></option>
-<?php } ?>
-                    </select>
-                </div>
-                <div>
-                    <label class="form-label" for="f">Source of funds</label>
-                    <select class="form-select" id="f" name="f">
-                        <option value="">All funds</option>
-<?php foreach (PROJECT_FUNDS as $key => $fd) { ?>
-                        <option value="<?php echo $key; ?>"<?php echo $key === $fund ? ' selected' : ''; ?>><?php echo e($fd[0]); ?></option>
-<?php } ?>
-                    </select>
-                </div>
-                <noscript><button class="btn btn-outline-primary" type="submit">Show</button></noscript>
-            </form>
-            <div class="ms-auto d-flex gap-2">
-                <a class="btn btn-outline-primary" target="_blank" href="print.php?list=projects&amp;y=<?php echo $year; ?><?php echo $fund ? '&amp;f=' . $fund : ''; ?>"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>
-                <button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Project</button>
-            </div>
-        </div>
-    </div>
-
+<?php
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=projects&amp;y=' . $year . ($fund ? '&amp;f=' . $fund : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
+        . '<button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Project</button>');
+?>
     <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-3" aria-label="Funds for <?php echo $year; ?>">
 <?php foreach (PROJECT_FUNDS as $key => $fd) { ?>
         <div class="col"><?php echo fund_tile($fd[2], fund_allotted($db, $fd[1], $year), $planned[$key], 'Projects.php?y=' . $year . ($fund === $key ? '' : '&f=' . $key), $fund === $key); ?></div>
 <?php } ?>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header d-flex justify-content-between">
-            <span><?php echo $fund ? e(PROJECT_FUNDS[$fund][0]) : 'All projects'; ?> · <?php echo $year; ?></span>
-            <span class="fw-normal text-secondary"><?php echo count($rows); ?> <?php echo count($rows) === 1 ? 'project' : 'projects'; ?> · <?php echo peso($total); ?></span>
-        </div>
+<?php
+    $filter = '<form method="get" id="filterForm" class="d-flex flex-wrap align-items-end gap-2"><div><label class="form-label" for="y">Plan year</label><select class="form-select" id="y" name="y">';
+    foreach ($years as $yy) {
+        $filter .= '<option value="' . $yy . '"' . ($yy === $year ? ' selected' : '') . '>' . $yy . '</option>';
+    }
+    $filter .= '</select></div><div><label class="form-label" for="f">Source of funds</label><select class="form-select" id="f" name="f"><option value="">All funds</option>';
+    foreach (PROJECT_FUNDS as $key => $fd) {
+        $filter .= '<option value="' . $key . '"' . ($key === $fund ? ' selected' : '') . '>' . e($fd[0]) . '</option>';
+    }
+    $filter .= '</select></div><noscript><button class="btn btn-primary" type="submit">Show</button></noscript></form>';
+    echo ui_toolbar('projects', $filter, 'projects-' . $year . ($fund ? '-' . $fund : ''), 'Search projects', true);
+?>
+    <p class="small text-secondary"><?php echo $fund ? e(PROJECT_FUNDS[$fund][0]) : 'All funds'; ?>, <?php echo $year; ?>: <?php echo count($rows); ?> <?php echo count($rows) === 1 ? 'project' : 'projects'; ?>, <?php echo peso($total); ?></p>
 <?php if (!$rows) { ?>
-        <div class="card-body text-secondary">No projects for <?php echo $year; ?><?php echo $fund ? ' under ' . e(PROJECT_FUNDS[$fund][0]) : ''; ?> yet. Add one with "+ Project".</div>
+        <div class="list-empty">No projects for <?php echo $year; ?><?php echo $fund ? ' under ' . e(PROJECT_FUNDS[$fund][0]) : ''; ?> yet. Add one with "+ Project".</div>
 <?php } else { ?>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>AIP code</th><th>Program / project / activity</th><th>Dates</th><th>Fund</th><th class="text-end">Cost</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <table class="table list-rows" data-list="projects">
+                <thead><tr><th>Program / project / activity</th><th>AIP code</th><th>Dates</th><th>Fund</th><th class="text-end">Cost</th><th>Status</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
                 <tbody>
 <?php foreach ($rows as $r) {
         $data = ['id' => (int) $r['project_id'], 'year' => (string) $r['year'], 'aip' => (string) $r['aip'], 'program' => $r['program'], 'department' => $r['department'],
                  'start' => $r['start'] && $r['start'] !== '0000-00-00' ? $r['start'] : '', 'end' => $r['end'] && $r['end'] !== '0000-00-00' ? $r['end'] : '',
                  'e_output' => $r['e_output'], 'fund' => (string) $r['fund_key'], 'amount' => (string) $r['amount'], 'status' => strcasecmp($r['status'], 'Completed') === 0 ? 'Completed' : 'On-Going']; ?>
                     <tr>
+                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-kanban-fill"></i></span><div><div class="row-title"><?php echo e($r['program']); ?></div><div class="row-sub"><?php echo e($r['department']); ?> · <?php echo e($r['e_output']); ?></div></div></div></td>
                         <td class="text-secondary"><?php echo (int) $r['aip'] ?: '&ndash;'; ?></td>
-                        <td>
-                            <div class="fw-semibold"><?php echo e($r['program']); ?></div>
-                            <div class="small text-secondary"><?php echo e($r['department']); ?> · <?php echo e($r['e_output']); ?></div>
-                        </td>
                         <td class="text-nowrap small"><?php echo show_date($r['start']); ?> –<br><?php echo show_date($r['end']); ?></td>
                         <td class="small"><?php echo $r['fund_key'] ? e(PROJECT_FUNDS[$r['fund_key']][2]) : e($r['source']); ?></td>
                         <td class="text-end text-nowrap"><?php echo peso($r['amount']); ?></td>
                         <td><?php echo status_badge($r['status'], $r['end']); ?></td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sm btn-outline-primary js-edit" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button>
-                            <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $r['project_id']; ?>" data-name="<?php echo e($r['program']); ?>" aria-label="Delete <?php echo e($r['program']); ?>"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                        <td class="row-actions">
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for <?php echo e($r['program']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item js-edit" type="button" data-row="<?php echo e(json_encode($data)); ?>">Edit</button></li>
+                                    <li><button class="dropdown-item text-danger js-delete" type="button" data-id="<?php echo (int) $r['project_id']; ?>" data-name="<?php echo e($r['program']); ?>">Delete</button></li>
+                                </ul>
+                            </div>
                         </td>
                     </tr>
 <?php } ?>
                 </tbody>
             </table>
         </div>
+        <?php echo ui_pager('projects'); ?>
 <?php } ?>
-    </div>
 
     <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
