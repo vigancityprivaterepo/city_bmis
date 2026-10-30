@@ -334,21 +334,15 @@ res_fName, res_mName,res_lName,suffix_ID, gender_ID, res_Bday, marital_ID,religi
     <link href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
     <link href="../assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . "/../assets/css/bmis-theme.css"); ?>" rel="stylesheet">
     <script src="../assets/vendor/jquery/jquery-3.3.1.min.js"></script>
+    <script src="../assets/js/bmis-list.js?v=<?php echo filemtime(__DIR__ . "/../assets/js/bmis-list.js"); ?>" defer></script>
       </head>
   <body>
 <?php
 require_once __DIR__ . '/../layout/nav.php';
 $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['position'] ?? '', $_SESSION['committee'] ?? ''), true);
 ?>
-<ul class="nav nav-tabs mb-3" aria-label="Residents views">
-  <li class="nav-item"><a class="nav-link active" aria-current="page" href="resident.php">Residents</a></li>
-  <li class="nav-item"><a class="nav-link" href="households.php">Households</a></li>
-</ul>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <p class="text-secondary mb-0">Active residents of the barangay. Search by name, purok or status, or narrow the list with a filter.</p>
-  <div class="d-flex gap-2">
-    <div class="dropdown">
-      <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download" aria-hidden="true"></i> Export</button>
+<div class="bmis-page-actions"><span class="dropdown">
+      <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download" aria-hidden="true"></i> Excel lists</button>
       <form class="dropdown-menu dropdown-menu-end p-1" method="post" action="resident-export.php" target="_blank">
         <button class="dropdown-item" type="submit" name="resident">All residents (Excel)</button>
         <button class="dropdown-item" type="submit" name="male">Male (Excel)</button>
@@ -364,12 +358,7 @@ $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['posi
         <button class="dropdown-item" type="submit" name="unemployed">Unemployed (Excel)</button>
         <button class="dropdown-item" type="submit" name="death">Deceased (Excel)</button>
       </form>
-    </div>
-<?php if ($_SESSION['position']=='Barangay Secretary') { ?>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add resident</button>
-<?php } ?>
-  </div>
-</div>
+    </span><a class="btn btn-outline-primary" href="households.php"><i class="bi bi-house-door" aria-hidden="true"></i> Households</a><?php if ($_SESSION['position'] == 'Barangay Secretary') { ?><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add resident</button><?php } ?></div>
 
 <!-- Modal -->
 <div class="modal fade" id="myModal" tabindex="-1" aria-labelledby="myModalLabel" aria-hidden="true">
@@ -611,66 +600,80 @@ $options = function ($sql, $column) use ($db) {
          $result = mysqli_query($db, $query);
          $e = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
 ?>
-<div class="card shadow-sm">
-  <div class="card-body">
-    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-      <div class="input-group" style="max-width: 360px;">
-        <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
-        <input type="search" class="form-control" id="residentSearch" placeholder="Search name, purok, status…" aria-label="Search residents">
-      </div>
-      <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter residents">
-<?php foreach (['all' => 'All', 'male' => 'Male', 'female' => 'Female', 'infant' => 'Infant', 'minor' => 'Minor', 'teen' => 'Teen', 'adult' => 'Adult', 'senior' => 'Senior', 'employed' => 'Employed', 'unemployed' => 'Unemployed', 'solo' => 'Solo parent', 'pwd' => 'PWD'] as $key => $label) { ?>
-        <input type="radio" class="btn-check" name="residentFilter" id="filter-<?php echo $key; ?>" value="<?php echo $key; ?>"<?php echo $key === 'all' ? ' checked' : ''; ?>>
-        <label class="chip" for="filter-<?php echo $key; ?>"><?php echo $label; ?></label>
+<?php
+  $listRows = [];
+  while ($row = mysqli_fetch_array($result)) {
+    $listRows[] = $row;
+  }
+  $countOf = function ($test) use ($listRows) { return count(array_filter($listRows, $test)); };
+  $cards = [
+    'all' => ['Residents', count($listRows), 'people-fill', 'ink'],
+    'male' => ['Male', $countOf(function ($r) { return strtolower((string) $r['gender_Name']) === 'male'; }), 'gender-male', 'teal'],
+    'female' => ['Female', $countOf(function ($r) { return strtolower((string) $r['gender_Name']) === 'female'; }), 'gender-female', 'violet'],
+    'senior' => ['Senior citizens', $countOf(function ($r) { return $r['res_Bday'] && (int) $r['age'] >= 60; }), 'person-standing', 'amber'],
+    'solo' => ['Solo parents', $countOf(function ($r) { return strpos((string) $r['sectors'], 'Solo parent') !== false; }), 'person-fill', 'green'],
+    'pwd' => ['Persons with disability', $countOf(function ($r) { return strpos((string) $r['sectors'], 'PWD') !== false; }), 'universal-access', 'red'],
+  ];
+?>
+<div class="stat-row" role="group" aria-label="Show residents">
+<?php foreach ($cards as $key => $c) { ?>
+  <label class="stat-card tone-<?php echo $c[3]; ?>" for="filter-<?php echo $key; ?>" data-card="<?php echo $key; ?>" role="button">
+    <span class="stat-icon" aria-hidden="true"><i class="bi bi-<?php echo $c[2]; ?>"></i></span>
+    <span><span class="stat-label d-block"><?php echo $c[0]; ?></span><span class="stat-value d-block"><?php echo (int) $c[1]; ?></span></span>
+  </label>
 <?php } ?>
-      </div>
-      <span class="ms-auto text-secondary small" id="residentCount" aria-live="polite"></span>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" id="mytable">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Sex</th>
-            <th scope="col">Age</th>
-            <th scope="col">Purok</th>
-            <th scope="col">Civil status</th>
-            <th scope="col" class="text-end">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-<?php while ($row = mysqli_fetch_array($result)) {
+</div>
+<div class="list-toolbar">
+  <button class="btn btn-sm btn-tool" type="button" data-list-filter="residents" aria-expanded="false" aria-controls="filter-residents"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Filter</button>
+  <button class="btn btn-sm btn-tool" type="button" data-list-export="residents" data-file="residents"><i class="bi bi-file-earmark-arrow-down-fill" aria-hidden="true"></i> Export</button>
+  <input type="search" class="form-control form-control-sm list-search" id="residentSearch" data-list-search="residents" placeholder="Search name, purok, status" aria-label="Search residents">
+</div>
+<div class="list-filter" id="filter-residents" hidden>
+  <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter residents">
+<?php foreach (['all' => 'All', 'male' => 'Male', 'female' => 'Female', 'infant' => 'Infant', 'minor' => 'Minor', 'teen' => 'Teen', 'adult' => 'Adult', 'senior' => 'Senior', 'employed' => 'Employed', 'unemployed' => 'Unemployed', 'solo' => 'Solo parent', 'pwd' => 'PWD'] as $key => $label) { ?>
+    <input type="radio" class="btn-check" name="residentFilter" id="filter-<?php echo $key; ?>" value="<?php echo $key; ?>"<?php echo $key === 'all' ? ' checked' : ''; ?>>
+    <label class="chip" for="filter-<?php echo $key; ?>"><?php echo $label; ?></label>
+<?php } ?>
+  </div>
+</div>
+<div class="table-responsive">
+  <table class="table list-rows" id="mytable" data-list="residents">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Sex</th><th scope="col">Age</th><th scope="col">Purok</th><th scope="col">Civil status</th><th scope="col" data-no-export><span class="visually-hidden">Action</span></th></tr>
+    </thead>
+    <tbody>
+<?php foreach ($listRows as $row) {
           $status = (string) $row['occuStat_Name'];
           $employment = stripos($status, 'Unemployed') === 0 ? 'unemployed' : ((stripos($status, 'Employed') === 0 || stripos($status, 'Overseas') === 0) ? 'employed' : '');
           $name = $row['res_lName'] . ', ' . $row['res_fName'] . ($row['res_mName'] !== '' ? ' ' . $row['res_mName'] : '') . ($row['suffix'] && $row['suffix'] !== 'N/A' ? ' ' . $row['suffix'] : '');
-?>
-          <?php $sectors = $row['sectors'] ? explode('|', $row['sectors']) : []; ?>
-          <tr data-sex="<?php echo $e(strtolower($row['gender_Name'])); ?>" data-age="<?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?>" data-employment="<?php echo $employment; ?>" data-sectors="<?php echo $e(strtolower(implode(' ', str_replace(' ', '-', $sectors)))); ?>">
-            <td class="fw-semibold"><?php echo $e($name); ?><?php foreach ($sectors as $sec) { ?> <span class="badge text-bg-light ms-1"><?php echo $e($sec === 'PWD' ? 'PWD' : 'Solo parent'); ?></span><?php } ?></td>
-            <td><?php echo $e($row['gender_Name']); ?></td>
-            <td><?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?></td>
-            <td><?php echo $e($row['purok_Name']); ?></td>
-            <td><?php echo $e($row['marital_Name']); ?></td>
-            <td class="text-end text-nowrap">
-              <a href="profile-final.php?id=<?php echo (int) $row['res_ID']; ?>" class="btn btn-sm btn-outline-primary">View</a>
+          $sectors = $row['sectors'] ? explode('|', $row['sectors']) : []; ?>
+      <tr data-sex="<?php echo $e(strtolower($row['gender_Name'])); ?>" data-age="<?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?>" data-employment="<?php echo $employment; ?>" data-sectors="<?php echo $e(strtolower(implode(' ', str_replace(' ', '-', $sectors)))); ?>">
+        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><?php echo $e(strtoupper(substr((string) $row['res_lName'], 0, 1))); ?></span><div><div class="row-title"><?php echo $e($name); ?></div><div class="row-sub"><?php echo $e($status !== '' ? $status : 'Occupation not recorded'); ?><?php foreach ($sectors as $sec) { ?> <span class="badge text-bg-info ms-1"><?php echo $e($sec === 'PWD' ? 'PWD' : 'Solo parent'); ?></span><?php } ?></div></div></div></td>
+        <td><?php echo $e($row['gender_Name']); ?></td>
+        <td><?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?></td>
+        <td><?php echo $e($row['purok_Name']); ?></td>
+        <td><?php echo $e($row['marital_Name']); ?></td>
+        <td class="row-actions">
+          <a href="profile-final.php?id=<?php echo (int) $row['res_ID']; ?>" class="btn btn-sm btn-primary">View</a>
+          <div class="btn-group">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo $e($name); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+            <ul class="dropdown-menu dropdown-menu-end">
 <?php if ($_SESSION['position'] != "Barangay Captain") { ?>
-              <a href="Edit.php?id=<?php echo (int) $row['res_ID']; ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+              <li><a class="dropdown-item" href="Edit.php?id=<?php echo (int) $row['res_ID']; ?>">Edit</a></li>
 <?php } ?>
 <?php if ($canIssueClearance) { ?>
-              <a href="../Clearance_and_Forms/index.php?res_ID=<?php echo (int) $row['res_ID']; ?>" class="btn btn-sm btn-primary">Issue clearance</a>
+              <li><a class="dropdown-item" href="../Clearance_and_Forms/index.php?res_ID=<?php echo (int) $row['res_ID']; ?>">Issue clearance</a></li>
 <?php } ?>
-            </td>
-          </tr>
+              <li><a class="dropdown-item" href="households.php">Households</a></li>
+            </ul>
+          </div>
+        </td>
+      </tr>
 <?php } ?>
-        </tbody>
-      </table>
-      <p class="text-secondary text-center py-4 mb-0 d-none" id="residentEmpty">No residents match this search.</p>
-    </div>
-  </div>
+    </tbody>
+  </table>
 </div>
-          <br>
-<br>
-
+<div class="list-pager" data-list-pager="residents"></div>
 
 <script>
   $('#image').bind('change', function () {
@@ -704,10 +707,8 @@ function getAge(){
 // Resident list: free-text search plus one filter chip (same age and
 // employment groups as the Excel exports in resident-export.php).
 (function () {
-  var rows = Array.prototype.slice.call(document.querySelectorAll('#mytable tbody tr'));
-  var search = document.getElementById('residentSearch');
-  var count = document.getElementById('residentCount');
-  var empty = document.getElementById('residentEmpty');
+  var table = document.getElementById('mytable');
+  var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
   var groups = {
     all: function () { return true; },
     male: function (r) { return r.dataset.sex === 'male'; },
@@ -728,23 +729,19 @@ function getAge(){
     return age >= min && age <= max;
   }
   function apply() {
-    var term = search.value.trim().toLowerCase();
     var checked = document.querySelector('input[name="residentFilter"]:checked');
-    var test = groups[checked ? checked.value : 'all'];
-    var shown = 0;
+    var key = checked ? checked.value : 'all';
+    var test = groups[key];
     rows.forEach(function (r) {
-      var show = test(r) && (term === '' || r.textContent.toLowerCase().indexOf(term) !== -1);
-      r.hidden = !show;
-      if (show) shown++;
+      if (test(r)) r.removeAttribute('data-out'); else r.setAttribute('data-out', '');
     });
-    count.textContent = shown + ' of ' + rows.length + ' residents';
-    empty.classList.toggle('d-none', shown !== 0);
+    document.querySelectorAll('[data-card]').forEach(function (c) { c.classList.toggle('active', c.dataset.card === key); });
+    table.dispatchEvent(new Event('list:refresh'));
   }
-  search.addEventListener('input', apply);
   document.querySelectorAll('input[name="residentFilter"]').forEach(function (el) {
     el.addEventListener('change', apply);
   });
-  apply();
+  document.addEventListener('DOMContentLoaded', apply);
 })();
 </script>
       

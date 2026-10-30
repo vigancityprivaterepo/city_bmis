@@ -297,13 +297,15 @@ a.chip { text-decoration: none; }
 
 /* List pages (one pattern for every module): stat cards that also filter, a toolbar
    (Filter, Export, Search), the records as separate white rows, and a pager. */
-.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
 .stat-card {
 	display: flex; align-items: center; gap: .9rem;
 	padding: 1rem 1.15rem; background: #fff; border: 1px solid var(--bmis-rule); border-radius: .375rem;
 	color: var(--bmis-ink); text-decoration: none;
 }
-a.stat-card:hover { border-color: #9cc9b4; color: var(--bmis-ink); }
+a.stat-card:hover, label.stat-card:hover { border-color: #9cc9b4; color: var(--bmis-ink); cursor: pointer; }
+label.stat-card { margin: 0; }
+label.stat-card.active,
 a.stat-card.active { border-color: var(--bmis-action); box-shadow: inset 0 -3px 0 var(--bmis-action); }
 .stat-icon { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; font-size: 1.3rem; }
 .stat-label { font-size: .8rem; color: var(--bmis-muted); line-height: 1.2; }

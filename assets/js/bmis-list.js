@@ -1,6 +1,7 @@
 // List pages: search as you type, 10 rows a page, and CSV export of the rows that match.
 // A list is a <table data-list="name">; its toolbar and pager point at it by that name
-// (layout/app.php: ui_toolbar, ui_pager). Rows with class "list-skip" are left alone.
+// (layout/app.php: ui_toolbar, ui_pager). Rows with class "list-skip" are left alone; a page
+// with its own filter marks rows data-out and dispatches "list:refresh" on the table.
 (function () {
     var PAGE = 10;
 
@@ -19,7 +20,8 @@
 
         function matching() {
             var q = search ? search.value.trim().toLowerCase() : '';
-            return rows(table).filter(function (r) { return !q || r.innerText.toLowerCase().indexOf(q) !== -1; });
+            // Rows a page's own filter set aside carry data-out (e.g. the residents' age chips).
+            return rows(table).filter(function (r) { return !r.hasAttribute('data-out') && (!q || r.textContent.toLowerCase().indexOf(q) !== -1); });
         }
         function draw() {
             var all = rows(table), shown = matching();
@@ -32,7 +34,7 @@
             var info = document.createElement('span');
             info.textContent = shown.length
                 ? 'Showing ' + (page * PAGE + 1) + ' to ' + Math.min(shown.length, page * PAGE + PAGE) + ' of ' + shown.length
-                : 'Nothing matches "' + search.value.trim() + '".';
+                : 'Nothing matches.';
             pager.appendChild(info);
             if (pages > 1) {
                 var box = document.createElement('span');
@@ -50,6 +52,7 @@
             }
         }
         if (search) search.addEventListener('input', function () { page = 0; draw(); });
+        table.addEventListener('list:refresh', function () { page = 0; draw(); });
         draw();
 
         var exportBtn = document.querySelector('[data-list-export="' + id + '"]');
