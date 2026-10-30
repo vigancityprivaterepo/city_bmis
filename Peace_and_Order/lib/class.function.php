@@ -14,6 +14,19 @@ class allfunctions extends database{
         return array_map(array($this->db, 'escape'), $data);
     }
 
+    // The incident date picker sends DD/MM/YYYY; MySQL only reads YYYY-MM-DD and stored
+    // anything else as 0000-00-00. Returns the SQL value: a quoted date, or NULL.
+    private function sqlDate($s){
+        $s = trim((string) $s);
+        foreach (array('d/m/Y', 'Y-m-d') as $format) {
+            $d = DateTime::createFromFormat('!' . $format, $s);
+            if ($d && $d->format($format) === $s) {
+                return "'" . $d->format('Y-m-d') . "'";
+            }
+        }
+        return 'NULL';
+    }
+
     public function getIncidentList(){
         $query = 'SELECT * from ms_incident as mi';
         $query .= ' LEFT JOIN ms_reporting_person as rp on rp.incident_id = mi.incident_id group by mi.incident_id';
@@ -48,7 +61,7 @@ class allfunctions extends database{
         $data = $this->escapeData($data);
         $dateNow = date('Y-m-d H:i:s');
 
-        $query = 'INSERT into ms_incident (blotterType_id,date_incident, case_incident, time_incident, location,  narrative, incident_title, date_reported) values ("'.$data['blotter_type'].'","'.$data['date'].'","'.$data['incident_type'].'","'.$data['time'].'","'.$data['incident_location'].'","'.$data['narrative'].'","'.$data['incident_title'].'","'.$dateNow.'")';
+        $query = 'INSERT into ms_incident (blotterType_id,date_incident, case_incident, time_incident, location,  narrative, incident_title, date_reported) values ("'.$data['blotter_type'].'",'.$this->sqlDate($data['date']).',"'.$data['incident_type'].'","'.$data['time'].'","'.$data['incident_location'].'","'.$data['narrative'].'","'.$data['incident_title'].'","'.$dateNow.'")';
         $last_insert_id = $this->db->insert($query);
         if(!$last_insert_id){
             error_log('insertIncident failed for: ' . $data['incident_title']);
@@ -153,7 +166,7 @@ class allfunctions extends database{
     public function updateIncident($data){
         $data = $this->escapeData($data);
         $dateNow = date('Y-m-d H:i:s');
-        $query = "UPDATE ms_incident SET case_incident = '".$data['incident_type']."', blotterType_id = '".$data['blotter_type']."', status = '".$data['status']."', date_incident = '".$data['date']."', time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."' WHERE incident_id = '".$data['id']."' ";
+        $query = "UPDATE ms_incident SET case_incident = '".$data['incident_type']."', blotterType_id = '".$data['blotter_type']."', status = '".$data['status']."', date_incident = ".$this->sqlDate($data['date']).", time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."' WHERE incident_id = '".$data['id']."' ";
         // date_reported is no longer reset on edit: it is when the case was reported.
         // $query = "UPDATE ms_incident SET date_incident = '".$data['date']."', time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."', date_reported = '".$dateNow."' WHERE incident_id = '".$data['id']."' ";
         $this->db->update($query);

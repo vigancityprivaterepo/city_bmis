@@ -385,12 +385,13 @@ $r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", [
 	'complianantType' => 2, 'complianantOffender' => 2, 'name' => "Juan \"JD\" Dela Cruz", 'contact_number' => '09170000000',
 	'gender' => 'male', 'birthday' => '1990-05-01', 'address' => "Purok 1", 'offender_name' => "Pedro O'Neil",
 	'offender_gender' => 'male', 'offender_address' => 'Purok 2', 'offender_description' => 'Tall',
-	'incident_title' => 'ZZTEST', 'incident_type' => 'Test', 'date' => date('Y-m-d'), 'time' => '14:30',
+	'incident_title' => 'ZZTEST', 'incident_type' => 'Test', 'date' => date('d/m/Y'), 'time' => '14:30',
 	'incident_location' => 'Plaza', 'narrative' => 'He said "stop" and left.',
 ], $jar);
 $after = count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_title = 'ZZTEST'");
 check('Peace and Order: file blotter with quotes in text', $after === $before + 1 && trim($r['body']) === '"success"', "rows $before->$after, response {$r['body']}");
 $incidentId = count_rows("SELECT MAX(incident_id) FROM ms_incident WHERE incident_title = 'ZZTEST'");
+check('the date picker DD/MM/YYYY is stored as the right date (was 0000-00-00)', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND date_incident = CURDATE()") === 1);
 $offset = log_size();
 $r = http('GET', "$base/Peace_and_Order/print_incident.php?print=$incidentId", null, $jar);
 check('Peace and Order: incident prints as a PDF', strncmp($r['body'], '%PDF', 4) === 0 && fatal_logged_since($offset) === '', fatal_logged_since($offset) ?: substr(strip_tags($r['body']), 0, 120));

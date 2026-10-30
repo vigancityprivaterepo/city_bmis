@@ -78,7 +78,7 @@ include('inc/header.php');
                                     <td><?php echo e($complainant ?: 'N/A'); ?><div class="small text-muted"><?php echo (int) $row['complainantType_ID'] === 1 ? 'Resident' : 'Non resident'; ?></div></td>
                                     <td><?php echo e(isset($offenders[$id]) ? implode(', ', $offenders[$id]) : 'N/A'); ?></td>
                                     <td data-order="<?php echo e($row['date_reported']); ?>"><?php echo $row['date_reported'] ? e(date('F d, Y h:i a', strtotime($row['date_reported']))) : ''; ?></td>
-                                    <td data-order="<?php echo e($row['date_incident'] . ' ' . $row['time_incident']); ?>"><?php echo $row['date_incident'] ? e(date('F d, Y', strtotime($row['date_incident'])) . ' ' . date('h:i a', strtotime((string) $row['time_incident']))) : ''; ?></td>
+                                    <td data-order="<?php echo e($row['date_incident'] . ' ' . $row['time_incident']); ?>"><?php echo $row['date_incident'] && $row['date_incident'] > '1000-01-01' ? e(date('F d, Y', strtotime($row['date_incident'])) . ' ' . date('h:i a', strtotime((string) $row['time_incident']))) : '<span class="text-muted">not recorded</span>'; ?></td>
                                     <td>
                                         <span class="badge <?php echo $stamp; ?>"><?php echo $settled ? 'Settled' : ($status === CASE_CERTIFIED ? 'Certified' : 'Open'); ?></span>
 <?php if ($status !== CASE_OPEN) { ?>
@@ -92,7 +92,7 @@ include('inc/header.php');
 <?php if ($settled) { ?>
                                         <button type="button" class="btn btn-sm btn-outline-secondary js-reopen" data-id="<?php echo $id; ?>">Reopen</button>
 <?php } else { ?>
-                                        <button type="button" class="btn btn-sm btn-success js-settle" data-case="<?php echo e(json_encode(['id' => (string) $id, 'outcome' => $status === CASE_CERTIFIED ? '6' : '', 'settled_on' => $row['settled_on'] ?: date('Y-m-d'), 'remarks' => (string) $row['settlement_remarks'], 'min' => (string) $row['date_incident']])); ?>"><?php echo $status === CASE_CERTIFIED ? 'Record outcome' : 'Mark settled'; ?></button>
+                                        <button type="button" class="btn btn-sm btn-success js-settle" data-case="<?php echo e(json_encode(['id' => (string) $id, 'outcome' => $status === CASE_CERTIFIED ? '6' : '', 'settled_on' => $row['settled_on'] ?: date('Y-m-d'), 'remarks' => (string) $row['settlement_remarks'], 'min' => $row['date_incident'] > '1000-01-01' ? (string) $row['date_incident'] : ''])); ?>"><?php echo $status === CASE_CERTIFIED ? 'Record outcome' : 'Mark settled'; ?></button>
 <?php } ?>
                                         <a class="btn btn-sm btn-outline-primary" href="case.php?id=<?php echo $id; ?>"><i class="ti-calendar"></i> Hearings</a>
                                         <a class="btn btn-sm btn-outline-primary" href="new_person.php?case=<?php echo $id; ?>"><i class="ti-plus"></i> New Person Involved</a>

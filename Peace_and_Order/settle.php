@@ -37,7 +37,7 @@ if (($_POST['action'] ?? '') === 'settle') {
     if (!$d || $d->format('Y-m-d') !== $date || $date > date('Y-m-d')) {
         app_redirect($back, false, 'Enter the date it was settled (today or earlier).', $old);
     }
-    if ($case['date_incident'] && $date < $case['date_incident']) {
+    if ($case['date_incident'] > '1000-01-01' && $date < $case['date_incident']) {
         app_redirect($back, false, 'The settlement date cannot be before the incident (' . date('F j, Y', strtotime($case['date_incident'])) . ').', $old);
     }
     if (strlen($remarks) > 2000) {

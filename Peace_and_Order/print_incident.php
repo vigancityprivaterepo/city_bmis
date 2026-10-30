@@ -95,7 +95,7 @@ $brgy = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, pr
 $place = ucwords(strtolower($brgy['citymun_Name'])) . ', ' . ucwords(strtolower($brgy['province_Name']));
 
 $reported = $date_reported ? date('F j, Y g:i A', strtotime($date_reported)) : '';
-$happened = trim(($date ? date('F j, Y', strtotime($date)) : '') . ($time ? ' ' . $time : ''));
+$happened = trim(($date && $date > '1000-01-01' ? date('F j, Y', strtotime($date)) : '') . ($time ? ' ' . $time : ''));
 
 // TCPDF (bundled with Health & Sanitation, PHP 8 compatible) instead of dompdf 0.8.2,
 // which overlaps text and crashes on table layout under PHP 8.

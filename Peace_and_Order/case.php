@@ -7,6 +7,9 @@ require __DIR__ . '/kp_lib.php';
 
 $id = (int) ($_GET['id'] ?? 0);
 $case = one_row($db, 'SELECT * FROM ms_incident WHERE incident_id = ?', 'i', $id);
+if ($case && !($case['date_incident'] > '1000-01-01')) {
+    $case['date_incident'] = null; // 0000-00-00 from old saves: no date on record
+}
 if (!$case) {
     header('Location: hearings.php');
     exit;

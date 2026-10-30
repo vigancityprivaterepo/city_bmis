@@ -13,7 +13,8 @@
                 // echo $incident_type;
                 $incident_title = $row['incident_title'];
                 $time = $row['time_incident'];
-                $date = date('d/m/Y', strtotime($row['date_incident']));
+                // Empty when no valid date is on record (old saves left 0000-00-00).
+                $date = $row['date_incident'] && $row['date_incident'] > '1000-01-01' ? date('d/m/Y', strtotime($row['date_incident'])) : '';
                 $date_reported = $row['date_reported'];
                 $location = $row['location'];
                 $narrative = $row['narrative'];
