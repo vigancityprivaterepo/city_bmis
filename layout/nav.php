@@ -80,8 +80,40 @@ if (!function_exists('bmis_nav_modules')) {
 		];
 	}
 
+	// Standing committees of the Sangguniang Barangay, as offered when the Secretary
+	// sets up a councilor's account.
+	function bmis_committees() {
+		return ['Peace and Order', 'Health and Sanitation', 'Education', 'Sports and Youth', 'Agriculture',
+			'Infrastructure', 'Clean and Green', 'Ways and Means', 'Budget & Appropriation'];
+	}
+
+	// The standard name for a committee as stored on an account. Names used before the
+	// list above (or typed differently) count as their standard committee, so those
+	// accounts keep working without being edited. Unknown names stay as they are.
+	function bmis_committee_canonical($committee) {
+		$aliases = [
+			'health,education & sport' => 'Health and Sanitation',
+			'health' => 'Health and Sanitation',
+			'sports' => 'Sports and Youth',
+			'sport' => 'Sports and Youth',
+			'youth' => 'Sports and Youth',
+			'finance' => 'Budget & Appropriation',
+			'appropriations' => 'Budget & Appropriation',
+			'budget and appropriation' => 'Budget & Appropriation',
+			'environment' => 'Clean and Green',
+		];
+		$key = strtolower(trim((string) $committee));
+		foreach (bmis_committees() as $c) {
+			if (strtolower($c) === $key) {
+				return $c;
+			}
+		}
+		return $aliases[$key] ?? trim((string) $committee);
+	}
+
 	function bmis_role_module_keys($position, $committee) {
 		$councilBase = ['dashboard', 'account', 'residents', 'clearance', 'finance', 'projects', 'announcements', 'officials'];
+		$committee = bmis_committee_canonical($committee);
 		switch ($position) {
 			case 'Barangay Secretary':
 				return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'health', 'projects', 'announcements', 'officials', 'reports'];
@@ -91,8 +123,10 @@ if (!function_exists('bmis_nav_modules')) {
 				switch ($committee) {
 					case 'Peace and Order':
 						return ['dashboard', 'account', 'residents', 'clearance', 'peace', 'finance', 'projects', 'announcements', 'officials'];
-					case 'Health,Education & Sport':
+					case 'Health and Sanitation':
 						return ['dashboard', 'account', 'residents', 'clearance', 'finance', 'health', 'projects', 'announcements', 'officials'];
+					case 'Education':
+					case 'Sports and Youth':
 					case 'Agriculture':
 					case 'Ways and Means':
 					case 'Budget & Appropriation':

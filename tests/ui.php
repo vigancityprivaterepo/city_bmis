@@ -428,9 +428,16 @@ check('home.php has no frameset', stripos($r['body'], '<frameset') === false);
 $sk = login('Chairman', 'Chairman');
 $r = http('GET', "$base/home.php", null, $sk);
 check('SK Chairman lands on Announcements', str_ends_with($r['redirect'], '/Communication/index.php'), "redirect: {$r['redirect']}");
-$none = login('Sports', 'Sports');
+// A councilor whose committee is not on the list opens no modules (temporary account).
+$hash = mysqli_real_escape_string($db, password_hash('zztest-pass-9', PASSWORD_DEFAULT));
+mysqli_query($db, "INSERT INTO accounts (Fullname, Username, Emailaddress, device_Id, Password, Position, Committee, position_id) VALUES ('ZZTEST None', 'ZZTESTNONE', '', '', '$hash', 'Barangay Councilor', 'Tourism', 0)");
+$none = login('ZZTESTNONE', 'zztest-pass-9');
 $r = http('GET', "$base/home.php", null, $none);
 check('account with no modules lands on Account', str_ends_with($r['redirect'], '/account.php'), "redirect: {$r['redirect']}");
+mysqli_query($db, "DELETE FROM accounts WHERE Username = 'ZZTESTNONE'");
+$sports = login('Sports', 'Sports');
+$r = http('GET', "$base/home.php", null, $sports);
+check('councilor recorded as "Sports" now opens the Dashboard (counts as Sports and Youth)', str_ends_with($r['redirect'], '/Resident_Profiling/Dash/pages/index.php'), "redirect: {$r['redirect']}");
 $r = http('GET', "$base/modules.php", null, $jar);
 check('old modules.php frame redirects to home.php', str_ends_with($r['redirect'], '/home.php'), "redirect: {$r['redirect']}");
 $r = http('GET', "$base/home.php", null, tempnam(sys_get_temp_dir(), 'bmis'));

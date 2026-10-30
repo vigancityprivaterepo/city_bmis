@@ -12,7 +12,6 @@ if (empty($_SESSION['id'])) {
 }
 
 const ACCOUNT_POSITIONS = ['Barangay Captain', 'Barangay Councilor', 'Barangay Treasurer', 'Barangay Health Worker', 'SK Chairman'];
-const ACCOUNT_COMMITTEES = ['Peace and Order', 'Health,Education & Sport', 'Agriculture', 'Infrastructure', 'Budget & Appropriation', 'Ways and Means', 'Clean and Green'];
 // One account each (from the old accountinsert.php); councilors: at most 7, one per committee.
 const ACCOUNT_SINGLE = ['Barangay Captain', 'Barangay Treasurer', 'SK Chairman'];
 const ACCOUNT_MAX_COUNCILORS = 7;
@@ -100,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             app_redirect($self, false, 'That account no longer exists.');
         }
         // Committees already on record (e.g. Finance, Sports) stay allowed for that account.
-        $committees = array_merge(ACCOUNT_COMMITTEES, $existing && $existing['Committee'] !== 'None' ? [$existing['Committee']] : []);
+        $committees = array_merge(bmis_committees(), $existing && $existing['Committee'] !== 'None' ? [$existing['Committee']] : []);
         if ($name === '' || strlen($name) > 100) {
             app_redirect($self, false, 'Enter the full name.', $old);
         }
@@ -133,8 +132,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($count >= ACCOUNT_MAX_COUNCILORS) {
                 app_redirect($self, false, 'There are already ' . ACCOUNT_MAX_COUNCILORS . ' councilor accounts, the most allowed.', $old);
             }
-            if ($holder = one_row($db, "SELECT Fullname FROM accounts WHERE Position = 'Barangay Councilor' AND Committee = ? AND ID <> ?", 'si', $committee, $id)) {
-                app_redirect($self, false, "{$holder['Fullname']} already has the $committee committee.", $old);
+            // Old names count as their standard committee (e.g. Sports = Sports and Youth).
+            foreach (all_rows($db, "SELECT Fullname, Committee FROM accounts WHERE Position = 'Barangay Councilor' AND ID <> ?", 'i', $id) as $holder) {
+                if (bmis_committee_canonical($holder['Committee']) === bmis_committee_canonical($committee)) {
+                    app_redirect($self, false, "{$holder['Fullname']} already has the " . bmis_committee_canonical($committee) . ' committee.', $old);
+                }
             }
         }
         if ($id) {
@@ -168,7 +170,7 @@ foreach ($others as $a) {
     $roster[$key] ??= ['title' => 'Other positions', 'seats' => 0, 'rows' => []];
     $roster[$key]['rows'][] = $a;
 }
-$roster['Barangay Councilor']['openCommittees'] = array_values(array_diff(ACCOUNT_COMMITTEES, array_column($roster['Barangay Councilor']['rows'], 'Committee')));
+$roster['Barangay Councilor']['openCommittees'] = array_values(array_diff(bmis_committees(), array_map('bmis_committee_canonical', array_column($roster['Barangay Councilor']['rows'], 'Committee'))));
 if (isset($roster['other']) && !$roster['other']['rows']) {
     unset($roster['other']);
 }
@@ -238,11 +240,17 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
             $modules = $opens($a['Position'], $a['Committee']); ?>
                 <tr>
                     <td data-label="Name"><span class="fw-semibold"><?php echo e($a['Fullname']); ?></span><div class="small text-secondary">signs in as <?php echo e($a['Username']); ?><?php echo $position === 'other' ? ', ' . e($a['Position']) : ''; ?></div></td>
-                    <td data-label="Committee"><?php echo $a['Committee'] !== 'None' ? e($a['Committee']) : ''; ?></td>
+                    <td data-label="Committee"><?php
+                        if ($a['Committee'] !== 'None') {
+                            $std = bmis_committee_canonical($a['Committee']);
+                            echo $std !== $a['Committee'] && in_array($std, bmis_committees(), true)
+                                ? e($std) . '<div class="small text-secondary">recorded as "' . e($a['Committee']) . '"</div>'
+                                : e($a['Committee']);
+                        } ?></td>
 <?php if ($modules) { ?>
                     <td data-label="Can open" class="roster-opens"><?php echo e(implode(', ', $modules)); ?></td>
 <?php } else { ?>
-                    <td data-label="Can open" class="text-danger">Nothing. <?php echo e($a['Committee']); ?> is not one of the committees, so this account sees only its own details. Edit it and choose a committee.</td>
+                    <td data-label="Can open" class="text-danger">Nothing. "<?php echo e($a['Committee']); ?>" is not one of the committees, so this account sees only its own details. Edit it and choose a committee.</td>
 <?php } ?>
                     <td class="roster-actions">
                         <button class="btn btn-sm btn-outline-primary js-account" type="button" data-row="<?php echo e(json_encode($data)); ?>" aria-label="Edit the account of <?php echo e($a['Fullname']); ?>">Edit</button>
@@ -349,7 +357,7 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
                             <label class="form-label required" for="a_committee">Committee</label>
                             <select class="form-select" id="a_committee" name="committee">
                                 <option value="">Choose</option>
-<?php foreach (ACCOUNT_COMMITTEES as $c) { ?>
+<?php foreach (bmis_committees() as $c) { ?>
                                 <option><?php echo e($c); ?></option>
 <?php } ?>
                             </select>

@@ -455,6 +455,10 @@ check('a second Barangay Captain is refused', count_rows("SELECT COUNT(*) FROM a
 $taken = count_rows("SELECT Committee FROM accounts WHERE Position = 'Barangay Councilor' AND Committee = 'Infrastructure' LIMIT 1") ? 'Infrastructure' : 'Peace and Order';
 $acct(['username' => 'ZZTEST3', 'committee' => $taken] + $zz);
 check('a committee already held by another councilor is refused', count_rows("SELECT COUNT(*) FROM accounts WHERE Username = 'ZZTEST3'") === 0);
+if (count_rows("SELECT COUNT(*) FROM accounts WHERE Position = 'Barangay Councilor' AND Committee = 'Sports'") > 0) {
+	$acct(['username' => 'ZZTEST5', 'committee' => 'Sports and Youth'] + $zz);
+	check('an old name counts as its committee (Sports held, so Sports and Youth is refused)', count_rows("SELECT COUNT(*) FROM accounts WHERE Username = 'ZZTEST5'") === 0);
+}
 $acct(['username' => 'ZZTEST4', 'password' => 'short'] + $zz);
 check('a first password under 8 characters is refused', count_rows("SELECT COUNT(*) FROM accounts WHERE Username = 'ZZTEST4'") === 0);
 $acct(['id' => (string) $zid, 'committee' => 'Clean and Green', 'password' => 'zztest-reset-2'] + $zz);
