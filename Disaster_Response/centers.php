@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int) ($_POST['id'] ?? 0);
     if ($action === 'delete') {
         $row = one_row($db, 'SELECT name FROM drr_center WHERE center_id = ?', 'i', $id);
-        $used = (int) one_row($db, 'SELECT COUNT(*) AS n FROM drr_evacuee WHERE center_id = ?', 'i', $id)['n'];
+        $used = (int) one_row($db, 'SELECT (SELECT COUNT(*) FROM drr_evacuee WHERE center_id = ?) + (SELECT COUNT(*) FROM drr_outsider WHERE center_id = ?) AS n', 'ii', $id, $id)['n'];
         if ($row && $used) {
             app_redirect($self, false, "{$row['name']} has evacuees on record ($used), so it cannot be deleted.");
         }
@@ -54,8 +54,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $flash = app_take_flash();
 $reopen = ($flash && !$flash[0] && $flash[2]) ? $flash[2] : null;
 // Persons in each center right now (any ongoing event).
-$centers = all_rows($db, 'SELECT c.*, (SELECT COUNT(*) FROM drr_evacuee v WHERE v.center_id = c.center_id AND v.left_on IS NULL) AS now,
-                                 (SELECT COUNT(*) FROM drr_evacuee v WHERE v.center_id = c.center_id) AS used
+$centers = all_rows($db, 'SELECT c.*, (SELECT COUNT(*) FROM drr_evacuee v WHERE v.center_id = c.center_id AND v.left_on IS NULL)
+                                   + (SELECT COUNT(*) FROM drr_outsider o WHERE o.center_id = c.center_id AND o.left_on IS NULL) AS now,
+                                 (SELECT COUNT(*) FROM drr_evacuee v WHERE v.center_id = c.center_id) + (SELECT COUNT(*) FROM drr_outsider o WHERE o.center_id = c.center_id) AS used
                           FROM drr_center c ORDER BY c.name');
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 ?>

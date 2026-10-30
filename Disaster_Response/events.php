@@ -13,9 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $id = (int) ($_POST['id'] ?? 0);
     if ($action === 'delete') {
-        $row = one_row($db, 'SELECT name, (SELECT COUNT(*) FROM drr_evacuee WHERE event_id = e.event_id) + (SELECT COUNT(*) FROM drr_relief WHERE event_id = e.event_id) AS n FROM drr_event e WHERE event_id = ?', 'i', $id);
+        $row = one_row($db, 'SELECT name, (SELECT COUNT(*) FROM drr_evacuee WHERE event_id = e.event_id) + (SELECT COUNT(*) FROM drr_outsider WHERE event_id = e.event_id) + (SELECT COUNT(*) FROM drr_relief WHERE event_id = e.event_id) + (SELECT COUNT(*) FROM drr_damage WHERE event_id = e.event_id) AS n FROM drr_event e WHERE event_id = ?', 'i', $id);
         if ($row && (int) $row['n'] > 0) {
-            app_redirect($self, false, "{$row['name']} has evacuees or relief on record, so it cannot be deleted.");
+            app_redirect($self, false, "{$row['name']} has evacuees, relief or damage on record, so it cannot be deleted.");
         }
         if ($row) {
             run($db, 'DELETE FROM drr_event WHERE event_id = ?', 'i', $id);
@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // An event that has ended sends home everyone still in a center.
         if ($end) {
             run($db, 'UPDATE drr_evacuee SET left_on = GREATEST(arrived_on, ?) WHERE event_id = ? AND left_on IS NULL', 'si', $end, $id);
+            run($db, 'UPDATE drr_outsider SET left_on = GREATEST(arrived_on, ?) WHERE event_id = ? AND left_on IS NULL', 'si', $end, $id);
         }
         app_redirect($self, true, "Saved $name." . ($end ? ' It is marked as ended; anyone still in a center was marked as gone home.' : ''));
     }
@@ -63,10 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $flash = app_take_flash();
 $reopen = ($flash && !$flash[0] && $flash[2]) ? $flash[2] : null;
 $events = all_rows($db, "SELECT e.*,
-        (SELECT COUNT(*) FROM drr_evacuee v WHERE v.event_id = e.event_id) AS persons,
-        (SELECT COUNT(DISTINCT COALESCE(CONCAT('h', v.household_id), CONCAT('r', v.res_ID))) FROM drr_evacuee v WHERE v.event_id = e.event_id) AS families,
-        (SELECT COUNT(*) FROM drr_evacuee v WHERE v.event_id = e.event_id AND v.left_on IS NULL) AS now,
-        (SELECT COUNT(DISTINCT COALESCE(CONCAT('h', r.household_id), CONCAT('r', r.res_ID))) FROM drr_relief r WHERE r.event_id = e.event_id) AS served
+        (SELECT COUNT(*) FROM drr_evacuee v WHERE v.event_id = e.event_id) + (SELECT COUNT(*) FROM drr_outsider o WHERE o.event_id = e.event_id) AS persons,
+        (SELECT COUNT(DISTINCT COALESCE(CONCAT('h', v.household_id), CONCAT('r', v.res_ID))) FROM drr_evacuee v WHERE v.event_id = e.event_id)
+          + (SELECT COUNT(DISTINCT o.family) FROM drr_outsider o WHERE o.event_id = e.event_id) AS families,
+        (SELECT COUNT(*) FROM drr_evacuee v WHERE v.event_id = e.event_id AND v.left_on IS NULL) + (SELECT COUNT(*) FROM drr_outsider o WHERE o.event_id = e.event_id AND o.left_on IS NULL) AS now,
+        (SELECT COUNT(DISTINCT COALESCE(CONCAT('o', r.outsider_family), CONCAT('h', r.household_id), CONCAT('r', r.res_ID))) FROM drr_relief r WHERE r.event_id = e.event_id) AS served,
+        (SELECT COUNT(*) FROM drr_damage d WHERE d.event_id = e.event_id) AS damage
     FROM drr_event e ORDER BY e.ended_on IS NULL DESC, e.started_on DESC, e.event_id DESC");
 $hasCenters = (bool) one_row($db, 'SELECT 1 FROM drr_center LIMIT 1');
 $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
@@ -108,7 +111,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                             <a class="btn btn-sm btn-outline-primary" href="event.php?id=<?php echo (int) $ev['event_id']; ?>">Open</a>
 <?php if ($canEdit) { ?>
                             <button class="btn btn-sm btn-outline-primary js-event" type="button" data-row="<?php echo e(json_encode($data)); ?>"><?php echo $ongoing ? 'Edit or end' : 'Edit'; ?></button>
-<?php if (!(int) $ev['persons'] && !(int) $ev['served']) { ?>
+<?php if (!(int) $ev['persons'] && !(int) $ev['served'] && !(int) $ev['damage']) { ?>
                             <button class="btn btn-sm btn-outline-danger js-delete" type="button" data-id="<?php echo (int) $ev['event_id']; ?>" data-name="<?php echo e($ev['name']); ?>">Delete</button>
 <?php } } ?>
                         </td>
@@ -191,7 +194,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         if (b.classList.contains('js-event')) openEvent(JSON.parse(b.dataset.row || '{}'));
         if (b.classList.contains('js-delete')) {
             document.getElementById('confirmForm').elements.id.value = b.dataset.id;
-            document.getElementById('confirmText').textContent = 'Delete ' + b.dataset.name + '? It has no evacuees or relief recorded.';
+            document.getElementById('confirmText').textContent = 'Delete ' + b.dataset.name + '? Nothing has been recorded for it yet.';
             modal('confirmModal').show();
         }
     });

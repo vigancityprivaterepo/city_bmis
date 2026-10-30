@@ -128,3 +128,89 @@ function drr_puroks($db) {
     }
     return $out;
 }
+
+const DRR_DAMAGE_KINDS = ['Totally damaged house', 'Partially damaged house', 'Dead', 'Injured', 'Missing'];
+const DRR_HOUSE_KINDS = ['Totally damaged house', 'Partially damaged house'];
+
+// Why a non-resident evacuee needs help first, from what was noted at check-in.
+function drr_outsider_tags(array $o) {
+    $age = $o['age'] === null || $o['age'] === '' ? null : (int) $o['age'];
+    $tags = [];
+    if ($age !== null && $age < 1) {
+        $tags[] = 'infant';
+    } elseif ($age !== null && $age < 5) {
+        $tags[] = 'child';
+    }
+    if ((int) $o['pregnant']) {
+        $tags[] = 'pregnant';
+    }
+    if ($age !== null && $age >= 60) {
+        $tags[] = 'senior';
+    }
+    if ((int) $o['pwd']) {
+        $tags[] = 'pwd';
+    }
+    return $tags;
+}
+
+// Family key of a relief or evacuee row: "h12" (household), "r34" (lone resident) or
+// "o:Juan Cruz" (non-resident family, by its head's name).
+function drr_row_family_key(array $r) {
+    return ($r['outsider_family'] ?? null) !== null && $r['outsider_family'] !== '' ? 'o:' . $r['outsider_family'] : drr_family_key($r['household_id'], $r['res_ID']);
+}
+
+// Everything about one event, residents and non-residents alike:
+//   evacuees  [key, center_id, name, age, sex, tags, arrived_on, left_on, type (res|out), ref]
+//   outsiderFamilies  key => [label, members, outsider]
+//   relief, damage    the stored rows
+//   summary   families, persons, male, female, still, residents, nonresidents, tags[],
+//             centers[center_id => families, persons], items[item|unit => qty], served, damage[kind => n]
+function drr_event_data($db, $eventId, array $people) {
+    $evacuees = [];
+    foreach (all_rows($db, 'SELECT v.*, rd.res_fName, rd.res_mName, rd.res_lName FROM drr_evacuee v LEFT JOIN resident_detail rd ON rd.res_ID = v.res_ID
+                            WHERE v.event_id = ? ORDER BY v.household_id, v.res_ID', 'i', $eventId) as $v) {
+        $p = $people[(int) $v['res_ID']] ?? null;
+        $evacuees[] = ['key' => drr_family_key($v['household_id'], $v['res_ID']), 'center_id' => (int) $v['center_id'],
+            'name' => $p['name'] ?? drr_name($v + ['suffix' => '']), 'age' => $p['age'] ?? null, 'sex' => $p['sex'] ?? '', 'tags' => $p['tags'] ?? [],
+            'arrived_on' => $v['arrived_on'], 'left_on' => $v['left_on'], 'type' => 'res', 'ref' => (int) $v['res_ID']];
+    }
+    $outsiderFamilies = [];
+    foreach (all_rows($db, 'SELECT * FROM drr_outsider WHERE event_id = ? ORDER BY family, outsider_id', 'i', $eventId) as $o) {
+        $key = 'o:' . $o['family'];
+        $evacuees[] = ['key' => $key, 'center_id' => (int) $o['center_id'], 'name' => $o['name'], 'age' => $o['age'] === null ? null : (int) $o['age'],
+            'sex' => $o['sex'], 'tags' => drr_outsider_tags($o), 'arrived_on' => $o['arrived_on'], 'left_on' => $o['left_on'], 'type' => 'out', 'ref' => (int) $o['outsider_id']];
+        if (!isset($outsiderFamilies[$key])) {
+            $outsiderFamilies[$key] = ['label' => $o['family'] . ' family (non-resident' . ($o['origin'] !== '' ? ', from ' . $o['origin'] : '') . ')', 'members' => [], 'household_id' => null, 'res_ID' => null, 'outsider' => $o['family']];
+        }
+        $outsiderFamilies[$key]['members'][] = (int) $o['outsider_id'];
+    }
+    $relief = all_rows($db, 'SELECT * FROM drr_relief WHERE event_id = ? ORDER BY given_on DESC, relief_id DESC', 'i', $eventId);
+    $damage = all_rows($db, "SELECT * FROM drr_damage WHERE event_id = ? ORDER BY FIELD(kind, 'Dead', 'Missing', 'Injured', 'Totally damaged house', 'Partially damaged house'), recorded_on", 'i', $eventId);
+
+    $s = ['families' => 0, 'persons' => count($evacuees), 'male' => 0, 'female' => 0, 'still' => 0, 'residents' => 0, 'nonresidents' => 0,
+          'tags' => array_fill_keys(array_keys(DRR_TAGS), 0), 'centers' => [], 'items' => [], 'served' => 0, 'damage' => array_fill_keys(DRR_DAMAGE_KINDS, 0)];
+    $fams = [];
+    foreach ($evacuees as $v) {
+        $fams[$v['key']] = true;
+        $s['centers'][$v['center_id']]['families'][$v['key']] = true;
+        $s['centers'][$v['center_id']]['persons'] = ($s['centers'][$v['center_id']]['persons'] ?? 0) + 1;
+        $s['male'] += $v['sex'] === 'Male' ? 1 : 0;
+        $s['female'] += $v['sex'] === 'Female' ? 1 : 0;
+        $s['still'] += $v['left_on'] === null ? 1 : 0;
+        $s[$v['type'] === 'res' ? 'residents' : 'nonresidents']++;
+        foreach ($v['tags'] as $t) {
+            $s['tags'][$t]++;
+        }
+    }
+    $s['families'] = count($fams);
+    foreach ($relief as $r) {
+        $k = $r['item'] . '|' . $r['unit'];
+        $s['items'][$k] = ($s['items'][$k] ?? 0) + (float) $r['quantity'];
+    }
+    ksort($s['items'], SORT_NATURAL | SORT_FLAG_CASE);
+    $s['served'] = count(array_unique(array_map('drr_row_family_key', $relief)));
+    foreach ($damage as $d) {
+        $s['damage'][$d['kind']] = ($s['damage'][$d['kind']] ?? 0) + 1;
+    }
+    return ['evacuees' => $evacuees, 'outsiderFamilies' => $outsiderFamilies, 'relief' => $relief, 'damage' => $damage, 'summary' => $s];
+}

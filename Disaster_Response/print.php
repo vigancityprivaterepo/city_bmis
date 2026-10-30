@@ -37,40 +37,20 @@ if ($eventId) {
     }
     $title = 'SITUATION REPORT: ' . strtoupper($event['name']);
     $subtitle = $event['kind'] . ', ' . drr_date($event['started_on'], 'F j, Y') . ($event['ended_on'] ? ' to ' . drr_date($event['ended_on'], 'F j, Y') : ' (ongoing as of ' . date('F j, Y') . ')');
-    $evacuees = all_rows($db, 'SELECT v.*, c.name AS center, c.capacity FROM drr_evacuee v JOIN drr_center c ON c.center_id = v.center_id WHERE v.event_id = ? ORDER BY c.name', 'i', $eventId);
-    $relief = all_rows($db, 'SELECT * FROM drr_relief WHERE event_id = ?', 'i', $eventId);
-    $families = [];
-    $centers = [];
-    $tags = array_fill_keys(array_keys(DRR_TAGS), 0);
-    $sex = ['Male' => 0, 'Female' => 0];
-    foreach ($evacuees as $v) {
-        $key = drr_family_key($v['household_id'], $v['res_ID']);
-        $families[$key] = true;
-        $centers[$v['center']]['families'][$key] = true;
-        $centers[$v['center']]['persons'] = ($centers[$v['center']]['persons'] ?? 0) + 1;
-        $centers[$v['center']]['capacity'] = $v['capacity'];
-        $p = $people[(int) $v['res_ID']] ?? null;
-        foreach ($p['tags'] ?? [] as $t) {
-            $tags[$t]++;
-        }
-        if ($p && isset($sex[$p['sex']])) {
-            $sex[$p['sex']]++;
+    $sum = drr_event_data($db, $eventId, $people)['summary'];
+    $centerRows = [];
+    foreach (all_rows($db, 'SELECT center_id, name, capacity FROM drr_center ORDER BY name') as $c) {
+        if (isset($sum['centers'][$c['center_id']])) {
+            $centerRows[] = [$c['name'], count($sum['centers'][$c['center_id']]['families']), $sum['centers'][$c['center_id']]['persons'], $c['capacity']];
         }
     }
-    $items = [];
-    foreach ($relief as $r) {
-        $k = $r['item'] . '|' . $r['unit'];
-        $items[$k] = ($items[$k] ?? 0) + (float) $r['quantity'];
-    }
-    ksort($items, SORT_NATURAL | SORT_FLAG_CASE);
-    $served = count(array_unique(array_map(function ($r) { return drr_family_key($r['household_id'], $r['res_ID']); }, $relief)));
-
     $body = '<b>Evacuated</b><br>' . $table(['' => 70, 'Number' => 30], [
-        ['Families', count($families)], ['Persons', count($evacuees)], ['Male', $sex['Male']], ['Female', $sex['Female']],
-        ['Still in a center', count(array_filter($evacuees, function ($v) { return $v['left_on'] === null; }))],
-    ]) . '<br><br><b>Vulnerable persons among the evacuees</b><br>' . $table(['' => 70, 'Number' => 30], array_map(function ($t, $label) use ($tags) { return [$label, $tags[$t]]; }, array_keys(DRR_TAGS), DRR_TAGS))
-        . '<br><br><b>By evacuation center</b><br>' . $table(['Center' => 40, 'Families' => 20, 'Persons' => 20, 'Capacity' => 20], array_map(function ($name, $c) { return [$name, count($c['families']), $c['persons'], $c['capacity']]; }, array_keys($centers), $centers))
-        . '<br><br><b>Relief distributed to ' . $served . ' ' . ($served === 1 ? 'family' : 'families') . '</b><br>' . $table(['Item' => 70, 'Total' => 30], array_map(function ($k, $n) use ($qtyText) { [$item, $unit] = explode('|', $k, 2); return [$item, $qtyText($n) . ($unit !== '' ? ' ' . $unit : '')]; }, array_keys($items), $items))
+        ['Families', $sum['families']], ['Persons', $sum['persons']], ['   Residents', $sum['residents']], ['   Non-residents', $sum['nonresidents']],
+        ['   Male', $sum['male']], ['   Female', $sum['female']], ['Still in a center', $sum['still']],
+    ]) . '<br><br><b>Vulnerable persons among the evacuees</b><br>' . $table(['' => 70, 'Number' => 30], array_map(function ($t, $label) use ($sum) { return [$label, $sum['tags'][$t]]; }, array_keys(DRR_TAGS), DRR_TAGS))
+        . '<br><br><b>Casualties and damaged houses</b><br>' . $table(['' => 70, 'Number' => 30], array_map(function ($k) use ($sum) { return [$k, $sum['damage'][$k]]; }, DRR_DAMAGE_KINDS))
+        . '<br><br><b>By evacuation center</b><br>' . $table(['Center' => 40, 'Families' => 20, 'Persons' => 20, 'Capacity' => 20], $centerRows)
+        . '<br><br><b>Relief distributed to ' . $sum['served'] . ' ' . ($sum['served'] === 1 ? 'family' : 'families') . '</b><br>' . $table(['Item' => 70, 'Total' => 30], array_map(function ($k, $n) use ($qtyText) { [$item, $unit] = explode('|', $k, 2); return [$item, $qtyText($n) . ($unit !== '' ? ' ' . $unit : '')]; }, array_keys($sum['items']), $sum['items']))
         . ($event['notes'] !== '' ? '<br><br><b>Notes</b><br>' . nl2br($h($event['notes'])) : '');
     $file = 'situation-report-' . $eventId;
     $orientation = 'P';

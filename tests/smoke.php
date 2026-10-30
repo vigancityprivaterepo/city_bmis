@@ -605,10 +605,36 @@ check('report totals the relief per item (8 kg rice)', (bool) preg_match('#ZZTES
 $pdf = http('GET', "$base/Disaster_Response/print.php?event=$eid", null, $jar);
 check('situation report prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0, substr(strip_tags($pdf['body']), 0, 120));
 
+$outsiders = ['action' => 'checkin_outsiders', 'family' => 'ZZTEST Dela Cruz', 'origin' => 'Brgy. ZZTEST', 'center' => (string) $cid, 'arrived_on' => $start,
+	'o_name[0]' => 'ZZTEST Juan', 'o_sex[0]' => 'Male', 'o_age[0]' => '65',
+	'o_name[1]' => 'ZZTEST Maria', 'o_sex[1]' => 'Female', 'o_age[1]' => '30', 'o_pregnant[1]' => '1',
+	'o_name[2]' => 'ZZTEST Baby', 'o_sex[2]' => 'Female', 'o_age[2]' => '0'];
+$ev(['o_sex[0]' => ''] + $outsiders);
+check('a non-resident without a sex is refused', count_rows("SELECT COUNT(*) FROM drr_outsider WHERE event_id = $eid") === 0);
+$ev($outsiders);
+check('non-resident family checked in with its three persons', count_rows("SELECT COUNT(*) FROM drr_outsider WHERE event_id = $eid AND family = 'ZZTEST Dela Cruz' AND center_id = $cid") === 3
+	&& count_rows("SELECT COUNT(*) FROM drr_outsider WHERE event_id = $eid AND name = 'ZZTEST Maria' AND pregnant = 1") === 1);
+$ev(['action' => 'relief', 'family' => 'o:ZZTEST Dela Cruz', 'item' => 'ZZTEST Rice', 'quantity' => '2', 'unit' => 'kg', 'given_on' => $start, 'received_by' => 'ZZTEST'], 'relief');
+check('relief to a non-resident family is recorded under its name', count_rows("SELECT COUNT(*) FROM drr_relief WHERE event_id = $eid AND outsider_family = 'ZZTEST Dela Cruz'") === 1);
+$ev(['action' => 'damage', 'kind' => 'Totally damaged house', 'who' => "p$solo", 'recorded_on' => $start, 'notes' => 'ZZTEST roof gone']);
+$ev(['action' => 'damage', 'kind' => 'Partially damaged house', 'who' => "p$solo", 'recorded_on' => $start, 'notes' => '']);
+check('a house is recorded once per event', count_rows("SELECT COUNT(*) FROM drr_damage WHERE event_id = $eid AND res_ID = $solo") === 1);
+$ev(['action' => 'damage', 'kind' => 'Injured', 'who' => 'x', 'name' => '', 'recorded_on' => $start, 'notes' => '']);
+check('a typed casualty needs a name', count_rows("SELECT COUNT(*) FROM drr_damage WHERE event_id = $eid AND kind = 'Injured'") === 0);
+$ev(['action' => 'damage', 'kind' => 'Injured', 'who' => 'x', 'name' => 'ZZTEST Pedro', 'recorded_on' => $start, 'notes' => 'ZZTEST hospital']);
+check('casualty recorded', count_rows("SELECT COUNT(*) FROM drr_damage WHERE event_id = $eid AND kind = 'Injured' AND name = 'ZZTEST Pedro'") === 1);
+$report = http('GET', "$base/Disaster_Response/event.php?id=$eid&tab=report", null, $jar)['body'];
+check('report counts non-residents, their vulnerable persons, houses and casualties', (bool) preg_match('#Non-residents</th><td class="text-end">3<#', $report)
+	&& (bool) preg_match('#Pregnant</th><td class="text-end">[1-9]#', $report) && (bool) preg_match('#Infant</th><td class="text-end">[1-9]#', $report)
+	&& (bool) preg_match('#Totally damaged houses</th><td class="text-end">1<#', $report) && (bool) preg_match('#Injured</th><td class="text-end">1<#', $report));
+$pdf = http('GET', "$base/Disaster_Response/print.php?event=$eid", null, $jar);
+check('situation report with damage still prints', strncmp($pdf['body'], '%PDF', 4) === 0);
+
 $drr('centers.php', ['action' => 'delete', 'id' => (string) $cid]);
 check('a center with evacuees on record cannot be deleted', count_rows("SELECT COUNT(*) FROM drr_center WHERE center_id = $cid") === 1);
 $drr('events.php', ['action' => 'save', 'id' => (string) $eid, 'name' => 'ZZTEST Typhoon', 'kind' => 'Typhoon', 'started_on' => $start, 'ended_on' => date('Y-m-d'), 'notes' => '']);
 check('ending the event sends everyone home', count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid AND left_on IS NULL") === 0
+	&& count_rows("SELECT COUNT(*) FROM drr_outsider WHERE event_id = $eid AND left_on IS NULL") === 0
 	&& count_rows("SELECT COUNT(*) FROM drr_event WHERE event_id = $eid AND ended_on = CURDATE()") === 1);
 
 $vul = http('GET', "$base/Disaster_Response/vulnerable.php", null, $jar);
@@ -618,7 +644,7 @@ $pdf = http('GET', "$base/Disaster_Response/print.php?list=vulnerable", null, $j
 check('vulnerable list prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0);
 $hw = login('healthworker', 'healthworker');
 $hwPage = http('GET', "$base/Disaster_Response/event.php?id=$eid", null, $hw)['body'];
-http('POST', "$base/Disaster_Response/event.php?id=$eid", ['action' => 'remove_evacuee', 'res_ID' => (string) $solo, 'token' => $dtok], $hw);
+http('POST', "$base/Disaster_Response/event.php?id=$eid", ['action' => 'remove_evacuee', 'type' => 'res', 'ref' => (string) $solo, 'token' => $dtok], $hw);
 check('the Health Worker can read an event but not change it', strpos($hwPage, 'ZZTEST Hall') !== false && strpos($hwPage, 'Check in a family') === false
 	&& count_rows("SELECT COUNT(*) FROM drr_evacuee WHERE event_id = $eid AND res_ID = $solo") === 1);
 @unlink($hw);
