@@ -2,6 +2,7 @@
 session_start();
  
 include('connections.php');
+require_once __DIR__ . '/sectors.php';
  
 $query ="SELECT * FROM resident_detail ORDER BY res_ID DESC";  
 $result = mysqli_query($db, $query);  
@@ -297,6 +298,7 @@ res_fName, res_mName,res_lName,suffix_ID, gender_ID, res_Bday, marital_ID,religi
         echo "<script type='text/javascript'>alert('Could not save the resident. Please check the details and try again.'); history.back();</script>";
         exit;
     }
+    sectors_save($db, $rid);
     echo "<script type='text/javascript'>alert('submitted successfully!')</script>";
     
     
@@ -356,6 +358,8 @@ $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['posi
         <button class="dropdown-item" type="submit" name="Teen">Teens (Excel)</button>
         <button class="dropdown-item" type="submit" name="Adult">Adults (Excel)</button>
         <button class="dropdown-item" type="submit" name="Senior">Senior citizens (Excel)</button>
+        <button class="dropdown-item" type="submit" name="sector" value="Solo parent" formaction="sector-export.php">Solo parents (Excel)</button>
+        <button class="dropdown-item" type="submit" name="sector" value="PWD" formaction="sector-export.php">Persons with disability (Excel)</button>
         <button class="dropdown-item" type="submit" name="employed">Employed (Excel)</button>
         <button class="dropdown-item" type="submit" name="unemployed">Unemployed (Excel)</button>
         <button class="dropdown-item" type="submit" name="death">Deceased (Excel)</button>
@@ -578,6 +582,7 @@ $options = function ($sql, $column) use ($db) {
         });
     });
 </script>
+        <?php echo sectors_form_html(); ?>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
@@ -592,7 +597,8 @@ $options = function ($sql, $column) use ($db) {
 <?php
          // Active, living residents with what the list, search and filter chips need.
          $query = "SELECT rd.res_ID, rd.res_fName, rd.res_mName, rd.res_lName, sfx.suffix, rd.res_Bday, rms.marital_Name, rg.gender_Name,
-                     ros.occuStat_Name, rp.purok_Name, TIMESTAMPDIFF(YEAR, rd.res_Bday, CURDATE()) AS age
+                     ros.occuStat_Name, rp.purok_Name, TIMESTAMPDIFF(YEAR, rd.res_Bday, CURDATE()) AS age,
+                     (SELECT GROUP_CONCAT(sector ORDER BY sector SEPARATOR '|') FROM resident_sector rsec WHERE rsec.res_ID = rd.res_ID) AS sectors
                    FROM resident_detail rd
                    LEFT JOIN ref_suffixname sfx ON rd.suffix_ID = sfx.suffix_ID
                    LEFT JOIN ref_marital_status rms ON rd.marital_ID = rms.marital_ID
@@ -613,7 +619,7 @@ $options = function ($sql, $column) use ($db) {
         <input type="search" class="form-control" id="residentSearch" placeholder="Search name, purok, status…" aria-label="Search residents">
       </div>
       <div class="d-flex flex-wrap gap-1" role="group" aria-label="Filter residents">
-<?php foreach (['all' => 'All', 'male' => 'Male', 'female' => 'Female', 'infant' => 'Infant', 'minor' => 'Minor', 'teen' => 'Teen', 'adult' => 'Adult', 'senior' => 'Senior', 'employed' => 'Employed', 'unemployed' => 'Unemployed'] as $key => $label) { ?>
+<?php foreach (['all' => 'All', 'male' => 'Male', 'female' => 'Female', 'infant' => 'Infant', 'minor' => 'Minor', 'teen' => 'Teen', 'adult' => 'Adult', 'senior' => 'Senior', 'employed' => 'Employed', 'unemployed' => 'Unemployed', 'solo' => 'Solo parent', 'pwd' => 'PWD'] as $key => $label) { ?>
         <input type="radio" class="btn-check" name="residentFilter" id="filter-<?php echo $key; ?>" value="<?php echo $key; ?>"<?php echo $key === 'all' ? ' checked' : ''; ?>>
         <label class="chip" for="filter-<?php echo $key; ?>"><?php echo $label; ?></label>
 <?php } ?>
@@ -638,8 +644,9 @@ $options = function ($sql, $column) use ($db) {
           $employment = stripos($status, 'Unemployed') === 0 ? 'unemployed' : ((stripos($status, 'Employed') === 0 || stripos($status, 'Overseas') === 0) ? 'employed' : '');
           $name = $row['res_lName'] . ', ' . $row['res_fName'] . ($row['res_mName'] !== '' ? ' ' . $row['res_mName'] : '') . ($row['suffix'] && $row['suffix'] !== 'N/A' ? ' ' . $row['suffix'] : '');
 ?>
-          <tr data-sex="<?php echo $e(strtolower($row['gender_Name'])); ?>" data-age="<?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?>" data-employment="<?php echo $employment; ?>">
-            <td class="fw-semibold"><?php echo $e($name); ?></td>
+          <?php $sectors = $row['sectors'] ? explode('|', $row['sectors']) : []; ?>
+          <tr data-sex="<?php echo $e(strtolower($row['gender_Name'])); ?>" data-age="<?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?>" data-employment="<?php echo $employment; ?>" data-sectors="<?php echo $e(strtolower(implode(' ', str_replace(' ', '-', $sectors)))); ?>">
+            <td class="fw-semibold"><?php echo $e($name); ?><?php foreach ($sectors as $sec) { ?> <span class="badge text-bg-light ms-1"><?php echo $e($sec === 'PWD' ? 'PWD' : 'Solo parent'); ?></span><?php } ?></td>
             <td><?php echo $e($row['gender_Name']); ?></td>
             <td><?php echo $row['res_Bday'] ? (int) $row['age'] : ''; ?></td>
             <td><?php echo $e($row['purok_Name']); ?></td>
@@ -711,7 +718,9 @@ function getAge(){
     adult: function (r) { return inAge(r, 20, 59); },
     senior: function (r) { return inAge(r, 60, 100); },
     employed: function (r) { return r.dataset.employment === 'employed'; },
-    unemployed: function (r) { return r.dataset.employment === 'unemployed'; }
+    unemployed: function (r) { return r.dataset.employment === 'unemployed'; },
+    solo: function (r) { return (' ' + r.dataset.sectors + ' ').indexOf(' solo-parent ') !== -1; },
+    pwd: function (r) { return (' ' + r.dataset.sectors + ' ').indexOf(' pwd ') !== -1; }
   };
   function inAge(r, min, max) {
     if (r.dataset.age === '') return false;

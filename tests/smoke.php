@@ -43,6 +43,7 @@ endstream/s', $pdf, $m)) {
 
 function cleanup() {
 	global $db;
+	mysqli_query($db, "DELETE s FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE rd.res_fName = 'ZZTEST'");
 	mysqli_query($db, "DELETE m FROM household_member m JOIN household h ON h.household_id = m.household_id WHERE h.address LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM household WHERE address LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM annual_project WHERE program LIKE 'ZZTEST%'");
@@ -328,6 +329,37 @@ check('reports page offers both printouts with a two-digit month', strpos($rep, 
 $pdf = http('GET', "$base/Finance/printCollectionDisbursement.php?year=2018&month=3", null, $jar)['body'];
 check('month without a leading zero still finds its entries', strncmp($pdf, '%PDF', 4) === 0 && strpos(gzuncompress_pdf_text($pdf), 'Meralco') !== false);
 check('old print page redirects to Reports', strpos(http('GET', "$base/Finance/printButton.php", null, $jar)['redirect'], 'Reports.php') !== false);
+
+echo "Sectors (solo parent, PWD)\n";
+form_case('Resident Profiling: add resident who is a solo parent and PWD', 'Resident_Profiling/resident.php', [
+	'res_fname' => 'ZZTEST', 'res_mname' => 'Sector', 'res_lname' => 'Test', 'res_bdate' => '1985-05-05',
+	'res_contactnum' => '09171234567', 'res_height' => '160', 'res_weight' => '60', 'res_trabaho' => '',
+	'res_unit' => '', 'res_building' => '', 'res_lot' => '', 'res_block' => '', 'res_phase' => '',
+	'res_houseno' => '2', 'res_street' => 'Test St', 'res_subd' => '', 'insert' => 'Insert',
+	'res_suffix' => 'N/A', 'res_gender' => 'Female', 'res_civilstatus' => 'Single', 'res_contacttype' => 'Home',
+	'res_citizenship' => 'Filipino', 'res_religion' => 'Ang Dating Daan', 'res_occupationstatus' => 'Employed',
+	'res_occupation' => 'Barangay Official', 'res_purokno' => 'Purok 1', 'res_address' => 'Permanent',
+	'sector_solo' => '1', 'solo_id' => 'SP-ZZ-001', 'sector_pwd' => '1', 'pwd_id' => 'PWD-ZZ-002', 'pwd_disability' => 'Hearing',
+], "SELECT COUNT(*) FROM resident_detail WHERE res_fName = 'ZZTEST' AND res_mName = 'Sector'");
+$secRes = count_rows("SELECT res_ID FROM resident_detail WHERE res_fName = 'ZZTEST' AND res_mName = 'Sector' LIMIT 1");
+check('sectors saved with ID numbers and disability type', count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $secRes AND sector = 'Solo parent' AND id_no = 'SP-ZZ-001'") === 1
+	&& count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $secRes AND sector = 'PWD' AND id_no = 'PWD-ZZ-002' AND disability = 'Hearing'") === 1);
+$list = http('GET', "$base/Resident_Profiling/resident.php", null, $jar)['body'];
+check('residents list has Solo parent and PWD filters and marks the resident', strpos($list, 'id="filter-solo"') !== false && strpos($list, 'id="filter-pwd"') !== false
+	&& (bool) preg_match('#data-sectors="pwd solo-parent"#', $list));
+$prof = http('GET', "$base/Resident_Profiling/profile-final.php?id=$secRes", null, $jar)['body'];
+check('profile shows the sectors', strpos($prof, 'PWD (Hearing) · ID PWD-ZZ-002') !== false && strpos($prof, 'Solo parent · ID SP-ZZ-001') !== false);
+$dash = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar)['body'];
+$soloN = count_rows("SELECT COUNT(*) FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE s.sector = 'Solo parent' AND rd.Status = 'Active' AND rd.res_ID NOT IN (SELECT res_ID FROM resident_death)");
+check('dashboard counts solo parents and PWD and charts the sectors', strpos($dash, 'id="soloParents">' . $soloN . '<') !== false && strpos($dash, 'id="pwds">') !== false && strpos($dash, 'id="sectorchart"') !== false);
+$xls = http('POST', "$base/Resident_Profiling/sector-export.php", ['sector' => 'PWD'], $jar);
+check('PWD list exports to Excel with the disability and ID', strpos($xls['body'], 'LIST OF PERSONS WITH DISABILITY') !== false && strpos($xls['body'], 'PWD-ZZ-002') !== false && strpos($xls['body'], 'Hearing') !== false);
+$_POST = ['sector_solo' => '1', 'solo_id' => 'SP-ZZ-003'];
+require_once __DIR__ . '/../Resident_Profiling/sectors.php';
+sectors_save($db, $secRes);
+$_POST = [];
+check('unticking a sector removes it (PWD dropped, solo parent kept)', count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $secRes AND sector = 'PWD'") === 0
+	&& count_rows("SELECT COUNT(*) FROM resident_sector WHERE res_ID = $secRes AND sector = 'Solo parent' AND id_no = 'SP-ZZ-003'") === 1);
 
 $anyResident = count_rows("SELECT res_ID FROM resident_detail ORDER BY res_ID LIMIT 1");
 form_case('Barangay Officials: add official', 'Barangay_Officials/add.php', [

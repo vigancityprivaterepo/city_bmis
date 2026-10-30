@@ -1,5 +1,6 @@
 
 <?php
+require_once __DIR__ . '/sectors.php';
 include('connections.php');
 ?>
 
@@ -777,6 +778,7 @@ $res_trabaho="";
            
  
       </div>
+      <?php echo sectors_form_html(sectors_of($db, $user_id)); ?>
       <div class="d-flex justify-content-end gap-2 mt-2">
         <button type="button" onclick="location.href='resident.php'" class="btn btn-outline-primary">Back</button>
         <button type="submit" class="btn btn-primary"><i class="bi bi-floppy" aria-hidden="true"></i> Save changes</button>
@@ -865,6 +867,7 @@ mysqli_query($db, "UPDATE resident_contact SET contact_telnum='$new_contacttel',
 
 
 
+sectors_save($db, $user_id);
 echo "<script language='javascript'>alert('Record has been Updated!')</script>";
 echo "<script>window.location.href='resident.php';</script>";
 }
@@ -884,6 +887,7 @@ mysqli_query($db, "UPDATE resident_contact SET contact_telnum='$new_contacttel',
 
 
 
+sectors_save($db, $user_id);
 echo "<script language='javascript'>alert('Record has been Updated!')</script>";
 echo "<script>window.location.href='resident.php';</script>";
 }
@@ -910,7 +914,8 @@ echo "<script>window.location.href='resident.php';</script>";
    <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 
    <script>$(document).ready(function() {
-    var table = $('#mytable').removeAttr('width').DataTable();
+    // This page has no #mytable and does not load DataTables; only run if both exist.
+    if ($.fn.DataTable && $('#mytable').length) { $('#mytable').removeAttr('width').DataTable(); }
 } );</script>
       
       <script type="text/javascript">

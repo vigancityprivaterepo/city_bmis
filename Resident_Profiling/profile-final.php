@@ -490,6 +490,17 @@ if ($hhStmt) {
     : '<span class="text-secondary">Not in a household yet</span> · <a href="households.php">Households</a>';
 ?></div></div>
 
+<?php
+// Sectors (solo parent, PWD) with their ID numbers.
+require_once __DIR__ . '/sectors.php';
+$secList = [];
+foreach (sectors_of($db, $db_res_id) as $secName => $sec) {
+  $secList[] = htmlspecialchars($secName === 'PWD' ? 'PWD' . ($sec['disability'] !== '' ? ' (' . $sec['disability'] . ')' : '') : 'Solo parent')
+    . ($sec['id_no'] !== '' ? ' · ID ' . htmlspecialchars($sec['id_no']) : '');
+}
+?>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Sectors:</div><div class="col-7" id="profileSectors"><?php echo $secList ? implode('<br>', $secList) : '<span class="text-secondary">None recorded</span>'; ?></div></div>
+
 
 
  

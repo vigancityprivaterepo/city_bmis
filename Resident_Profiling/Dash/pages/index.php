@@ -12,6 +12,18 @@
     $query1111 = 0;
     $query11111 = 0;
   
+    // Solo parents and persons with disability among active, living residents (Residents > sectors).
+    $sectorCount = function ($sector) use ($db) {
+        $st = mysqli_prepare($db, "SELECT COUNT(*) FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID
+                                   WHERE s.sector = ? AND rd.Status = 'Active' AND rd.res_ID NOT IN (SELECT res_ID FROM resident_death)");
+        if (!$st) { return 0; }
+        mysqli_stmt_bind_param($st, 's', $sector);
+        mysqli_stmt_execute($st);
+        return (int) mysqli_fetch_row(mysqli_stmt_get_result($st))[0];
+    };
+    $soloParents = $sectorCount('Solo parent');
+    $pwds = $sectorCount('PWD');
+
     $query1 ="SELECT res_Bday FROM resident_detail";  
     $result1 = mysqli_query($db, $query1);  
     $today = date('Y-m-d');
@@ -185,6 +197,32 @@
 
             </div>
         </div>
+        <div class="col-md-6">
+            <div class="panel panel-success">
+                <div class="panel-heading">
+                    <div class="row">
+                        <div class="col-xs-3"></div>
+                        <div class="col-xs-9 text-right">
+                            <div class="huge" id="soloParents"><?php echo $soloParents; ?></div>
+                            <div>Solo Parents</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="panel panel-warning">
+                <div class="panel-heading">
+                    <div class="row">
+                        <div class="col-xs-3"></div>
+                        <div class="col-xs-9 text-right">
+                            <div class="huge" id="pwds"><?php echo $pwds; ?></div>
+                            <div>Persons with Disability</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
 
 
@@ -210,6 +248,30 @@
             options: {
                 title: { display: true, text: 'Resident Population Graph' },
                 legend: { position: 'right' }
+            }
+        });
+        </script>
+        <div style="max-width: 720px; margin: 24px auto;">
+            <canvas id="sectorchart" aria-label="Residents in vulnerable sectors" role="img"></canvas>
+        </div>
+        <script type="text/javascript">
+        // Sectors overlap with each other and with the age groups, so they get their own bar
+        // chart instead of slices in the population pie (a pie must add up to everyone).
+        new Chart(document.getElementById('sectorchart'), {
+            type: 'bar',
+            data: {
+                labels: ['Solo Parents', 'Persons with Disability', 'Senior Citizens'],
+                datasets: [{
+                    label: 'Residents',
+                    data: [<?php echo (int) $soloParents; ?>, <?php echo (int) $pwds; ?>, <?php echo (int) $query11111; ?>],
+                    backgroundColor: ['#14aa6c', '#f59e0b', '#c0392b']
+                }]
+            },
+            options: {
+                title: { display: true, text: 'Residents in Vulnerable Sectors' },
+                legend: { display: false },
+                // Whole people only: step by 1 for small counts, wider steps for big ones.
+                scales: { yAxes: [{ ticks: { beginAtZero: true, stepSize: <?php echo max(1, (int) ceil(max($soloParents, $pwds, $query11111) / 8)); ?> } }] }
             }
         });
         </script>

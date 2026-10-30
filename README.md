@@ -42,6 +42,7 @@ git clone https://github.com/rhalp10/BMIS.git
    mysql -u root bmis_db < db/migrations/2026_10_29_02_create_or_booklet.sql
    mysql -u root bmis_db < db/migrations/2026_10_29_03_booklet_kind.sql
    mysql -u root bmis_db < db/migrations/2026_10_30_01_create_households.sql
+   mysql -u root bmis_db < db/migrations/2026_10_30_02_create_resident_sector.sql
    ```
    The password script is safe to re-run; it skips accounts that are already hashed.
 5. Copy `.env.example` to `.env` and set your database host, port, name, user and password. Set `DB_PORT` to the port in your `my.ini` (XAMPP uses 3306 by default; some installs use 3307). All database connections read these settings, so no PHP files need editing.
