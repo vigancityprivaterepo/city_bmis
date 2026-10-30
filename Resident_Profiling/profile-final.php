@@ -26,11 +26,7 @@ $largestNumber= $rid= "";
     
 <?php
 include("connections.php");
-$largest_death= $did= "";
-                           $rowSQL = mysqli_query($db, "SELECT MAX( death_ID ) AS max FROM `resident_death`;" );
-                                  $row = mysqli_fetch_array( $rowSQL );
-                                  $largest_death= $row['max'];
-                                    $did= $largest_death+1;
+
                                  
 
                                   ?>
@@ -131,38 +127,7 @@ $largest_death= $did= "";
     
     
     
-    <?php
-    $cause= "";
-        
-    $death_id="";
-     if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$death_id=$_POST["deathId"];
-        }
-    if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$cause=$_POST["cause"];
-        }
-    if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$ddate=$_POST["ddate"];
-        }
-  
-    ?>
     
-    
-    <?php
-    If($cause && $ddate){
-        
-    
-    
-        $query=mysqli_query($db,"INSERT INTO resident_death(death_ID,res_ID,death_Cost, 
-death_Date) VALUES('$did','$death_id','$cause','$ddate') ");
-    echo "<script type='text/javascript'>alert('submitted successfully!')</script>";
-    
-    
-         
-    header('Location: resident.php');
-       
-    }
-    ?>
     
    
 <head>
@@ -548,29 +513,7 @@ foreach (sectors_of($db, $db_res_id) as $secName => $sec) {
                
                 
                  
-<div id="signup">
-<button type="button" class="btn btn-primary" id="signup"  name="signup">Status
-  <i class="bi bi-dash" aria-hidden="true"></i>
-</button>
-    <form hidden action="<?php echo $_SERVER['PHP_SELF']; ?>"  method="POST"  id="form1">
-    <div required class="col-md-4 mb-3">
-     
-    <input type="hidden" maxlength="20" class="form-control" id="dethId" name="deathId" value="<?php echo $user_id;?>">
-  </div>  
-        <br>
-        <div required class="col-md-5 mb-3">
-      <label for="res_fname">Cause of Death</label>
-    <input type="text" maxlength="20" class="form-control" id="cause" name="cause" placeholder="Cause of Death" required>
-  </div>
 
-         <div class="col-md-4 mb-3">
-      <label for="res_bdate">Date of Death</label>
-    <input placeholder="Date of Death" class="form-control"  type="date" id="ddate" name="ddate"> <!-- onblur="(this.type='text')" -->
-  </div>
-        <div class="clearfix"></div>
-       <center>  <input type="submit" name="signup" id="insert" value="Insert" class="btn btn-outline-primary" /> </center>
-    </form>
-</div>
 
                 
 
@@ -614,31 +557,7 @@ foreach (sectors_of($db, $db_res_id) as $secName => $sec) {
 
         
         
-        <script type="text/javascript">
-            $( document ).ready( function() {
-  $( "#signup" ).click( function() {
-    $( "#form1" ).show();
-       $( "#form1" ).show();
-  });
-});
-</script>
-
-    <script type="text/javascript">
-  $(function(){
-    var dtToday = new Date();
-    
-    var month = dtToday.getMonth() + 1;
-    var day = dtToday.getDate();
-    var year = dtToday.getFullYear();
-    if(month < 10)
-        month = '0' + month.toString();
-    if(day < 10)
-        day = '0' + day.toString();
-    
-    var maxDate = year + '-' + month + '-' + day;
-    $('#ddate').attr('max', maxDate);
-});
- </script>
+        
 </body>
 
 </html>
