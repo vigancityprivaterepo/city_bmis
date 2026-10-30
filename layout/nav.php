@@ -14,8 +14,6 @@ if (!function_exists('bmis_nav_modules')) {
 			['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'speedometer2', 'href' => 'Resident_Profiling/Dash/pages/index.php', 'items' => []],
 			['key' => 'account', 'label' => 'Account', 'icon' => 'person-gear', 'href' => 'account.php', 'items' => [
 				$item('Accounts', 'account.php'),
-				// Only the Secretary had this link in the old modules.php.
-				$item('Account settings', 'admin.php') + ['positions' => ['Barangay Secretary']],
 			]],
 			['key' => 'residents', 'label' => 'Residents', 'icon' => 'people', 'href' => 'Resident_Profiling/resident.php', 'items' => [
 				$item('Residents list', 'Resident_Profiling/resident.php'),

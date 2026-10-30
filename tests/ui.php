@@ -151,10 +151,10 @@ foreach ($accounts as $account) {
 			}
 		}
 		check('no sidebar page loads CSS/JS from the internet', !$externalOn, implode('; ', array_slice($externalOn, 0, 3)));
-		check('Secretary can reach Account settings (admin.php)', strpos($page, 'href="/BMIS-master/admin.php"') !== false);
+		check('Secretary reaches Accounts; the old Account settings link is gone', strpos($page, 'href="/BMIS-master/account.php"') !== false && strpos($page, 'admin.php"') === false);
 	}
 	if ($account === 'captain') {
-		check('Captain does not get the Secretary-only Account settings', strpos($page, 'admin.php"') === false);
+		check('Captain reaches Accounts too (My account)', strpos($page, 'href="/BMIS-master/account.php"') !== false);
 	}
 }
 echo "Legacy pages cannot break the layout\n";

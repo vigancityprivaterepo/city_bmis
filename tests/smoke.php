@@ -43,6 +43,7 @@ endstream/s', $pdf, $m)) {
 
 function cleanup() {
 	global $db;
+	mysqli_query($db, "DELETE FROM accounts WHERE Username LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE s FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE rd.res_fName = 'ZZTEST'");
 	mysqli_query($db, "DELETE m FROM household_member m JOIN household h ON h.household_id = m.household_id WHERE h.address LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM household WHERE address LIKE 'ZZTEST%'");
@@ -399,6 +400,57 @@ check('release is logged with the issued form', $logged === 1, "matching rows: $
 $r = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar);
 check("today's release appears in Logs", strpos($r['body'], 'Barangay Clearance') !== false);
 mysqli_query($db, "DELETE FROM form_release WHERE release_ID > $lastRelease AND res_ID = $rid");
+
+echo "Accounts\n";
+$page = http('GET', "$base/account.php", null, $jar);
+preg_match('/name="token" value="([0-9a-f]+)"/', $page['body'], $m);
+$atok = $m[1] ?? '';
+check('Secretary sees My account and the accounts table', $page['code'] === 200 && strpos($page['body'], 'My account') !== false && strpos($page['body'], 'id="accounts"') !== false && strpos($page['body'], '$2y$') === false);
+$acct = function ($fields, $cookies = null, $token = null) use ($base, $jar, &$atok) {
+	return http('POST', "$base/account.php", $fields + ['token' => $token ?? $atok, 'id' => '0'], $cookies ?? $jar);
+};
+$zz = ['action' => 'save', 'fullname' => 'ZZTEST Account', 'username' => 'ZZTEST', 'email' => '', 'device' => '', 'position' => 'Barangay Councilor', 'committee' => 'Agriculture', 'password' => 'zztest-pass-1'];
+$acct($zz);
+$zid = count_rows("SELECT ID FROM accounts WHERE Username = 'ZZTEST' AND Position = 'Barangay Councilor' AND Committee = 'Agriculture'");
+check('account added with position and committee', $zid > 0);
+$acct(['fullname' => 'ZZTEST Dup'] + $zz);
+check('duplicate username is refused', count_rows("SELECT COUNT(*) FROM accounts WHERE Username = 'ZZTEST'") === 1);
+$acct(['username' => 'ZZTEST2', 'position' => 'Barangay Captain'] + $zz);
+check('a second Barangay Captain is refused', count_rows("SELECT COUNT(*) FROM accounts WHERE Username = 'ZZTEST2'") === 0);
+$taken = count_rows("SELECT Committee FROM accounts WHERE Position = 'Barangay Councilor' AND Committee = 'Infrastructure' LIMIT 1") ? 'Infrastructure' : 'Peace and Order';
+$acct(['username' => 'ZZTEST3', 'committee' => $taken] + $zz);
+check('a committee already held by another councilor is refused', count_rows("SELECT COUNT(*) FROM accounts WHERE Username = 'ZZTEST3'") === 0);
+$acct(['username' => 'ZZTEST4', 'password' => 'short'] + $zz);
+check('a first password under 8 characters is refused', count_rows("SELECT COUNT(*) FROM accounts WHERE Username = 'ZZTEST4'") === 0);
+$acct(['id' => (string) $zid, 'committee' => 'Clean and Green', 'password' => 'zztest-reset-2'] + $zz);
+check('edit changes the committee', count_rows("SELECT COUNT(*) FROM accounts WHERE ID = $zid AND Committee = 'Clean and Green'") === 1);
+$acct(['id' => (string) $zid, 'position' => 'Barangay Health Worker', 'committee' => 'Agriculture', 'password' => ''] + $zz);
+check('non-councilors get committee None; empty password keeps the old one', count_rows("SELECT COUNT(*) FROM accounts WHERE ID = $zid AND Position = 'Barangay Health Worker' AND Committee = 'None'") === 1);
+$zj = login('ZZTEST', 'zztest-reset-2');
+$zpage = http('GET', "$base/account.php", null, $zj)['body'];
+check('the reset password signs in; others see only My account', strpos($zpage, 'ZZTEST Account') !== false && strpos($zpage, 'id="accounts"') === false && strpos($zpage, 'Princess') === false);
+preg_match('/name="token" value="([0-9a-f]+)"/', $zpage, $m);
+$ztok = $m[1] ?? '';
+$acct(['action' => 'my_details', 'fullname' => 'ZZTEST Renamed', 'email' => 'zz@example.com', 'device' => '', 'position' => 'Barangay Captain', 'committee' => 'Agriculture'], $zj, $ztok);
+check('My details saves the name but never the position', count_rows("SELECT COUNT(*) FROM accounts WHERE ID = $zid AND Fullname = 'ZZTEST Renamed' AND Position = 'Barangay Health Worker'") === 1);
+$acct(['action' => 'save', 'id' => (string) $zid, 'position' => 'Barangay Captain'] + $zz, $zj, $ztok);
+$acct(['action' => 'delete', 'id' => '66'], $zj, $ztok);
+check('a non-Secretary cannot edit or delete accounts', count_rows("SELECT COUNT(*) FROM accounts WHERE ID = $zid AND Position = 'Barangay Health Worker'") === 1 && count_rows("SELECT COUNT(*) FROM accounts WHERE ID = 66") === 1);
+$acct(['action' => 'my_password', 'current' => 'wrong-password', 'new' => 'zztest-new-3', 'confirm' => 'zztest-new-3'], $zj, $ztok);
+$after = mysqli_fetch_row(mysqli_query($db, "SELECT Password FROM accounts WHERE ID = $zid"))[0];
+check('password change needs the current password', password_verify('zztest-reset-2', $after));
+$acct(['action' => 'my_password', 'current' => 'zztest-reset-2', 'new' => 'zztest-new-3', 'confirm' => 'zztest-new-3'], $zj, $ztok);
+$after = mysqli_fetch_row(mysqli_query($db, "SELECT Password FROM accounts WHERE ID = $zid"))[0];
+check('password changed with the current one', password_verify('zztest-new-3', $after));
+@unlink($zj);
+$me = count_rows("SELECT ID FROM accounts WHERE Username = '" . mysqli_real_escape_string($db, $user) . "'");
+$acct(['action' => 'delete', 'id' => (string) $me]);
+check('the Secretary cannot delete their own account here', count_rows("SELECT COUNT(*) FROM accounts WHERE ID = $me") === 1);
+$acct(['action' => 'delete', 'id' => (string) $zid]);
+check('account deleted', count_rows("SELECT COUNT(*) FROM accounts WHERE ID = $zid") === 0);
+foreach (['admin.php', 'accountedit.php', 'accountinsert.php'] as $old) {
+	check("old $old redirects to Accounts", str_ends_with(http('GET', "$base/$old", null, $jar)['redirect'], '/account.php'));
+}
 
 echo "Clearance settings\n";
 $page = http('GET', "$base/Finance/ClearanceSettings.php", null, $jar);
