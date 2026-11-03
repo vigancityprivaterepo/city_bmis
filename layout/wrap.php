@@ -257,7 +257,49 @@ if (!function_exists('bmis_should_wrap')) {
 		return $data;
 	}
 
+	// Pages a visitor may open without logging in.
+	function bmis_public_page($path) {
+		return in_array(strtolower($path), ['index.php', 'about.php', 'accountlogout.php'], true);
+	}
+
+	// Most old pages never checked for a login, so anyone could open the residents list,
+	// clearances or reports by typing the address. Every BMIS page now needs a logged-in
+	// session except the public ones; others are sent to the login page (AJAX gets 401).
+	function bmis_login_gate() {
+		$root = str_replace('\\', '/', dirname(__DIR__));
+		$script = str_replace('\\', '/', realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '');
+		if ($script === '' || stripos($script, $root . '/') !== 0) {
+			return;
+		}
+		$path = substr($script, strlen($root) + 1);
+		if (bmis_public_page($path)) {
+			return;
+		}
+		$id = null;
+		if (session_status() === PHP_SESSION_ACTIVE) {
+			$id = $_SESSION['id'] ?? null;
+		} elseif (isset($_COOKIE[session_name()])) {
+			session_start(['read_and_close' => true]);
+			$id = $_SESSION['id'] ?? null;
+		}
+		if (!empty($id)) {
+			return;
+		}
+		$scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+		$base = substr($scriptName, 0, strlen($scriptName) - strlen($path));
+		$ajax = strcasecmp($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '', 'XMLHttpRequest') === 0;
+		if ($ajax) {
+			http_response_code(401);
+			header('Content-Type: application/json');
+			echo json_encode('login required');
+		} else {
+			header('Location: ' . $base . 'index.php');
+		}
+		exit;
+	}
+
 	if (PHP_SAPI !== 'cli') {
+		bmis_login_gate();
 		ob_start();
 		register_shutdown_function('bmis_wrap_shutdown');
 	}
