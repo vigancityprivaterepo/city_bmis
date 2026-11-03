@@ -888,6 +888,24 @@ foreach ($letterhead as $label => [$method, $path, $data]) {
 		&& preg_match_all('#/Subtype\s*/Image#', $r['body']) >= $logoCount && !preg_match('/Indang|Cavite|Banaba/i', $text));
 }
 
+echo "Upload and web shell protection\n";
+$shellFile = sys_get_temp_dir() . '/zztest-shell.php';
+file_put_contents($shellFile, '<?php echo "ZZTEST-SHELL-RAN";');
+$r = http('POST', "$base/Communication/add1.php", ['category' => 'x', 'statement' => 'ZZTEST', 'receiver' => 'ZZTEST', 'image' => new CURLFile($shellFile, 'image/jpeg', 'shell.php')], $jar);
+check('announcement upload refuses a PHP file posing as an image', strpos($r['body'], 'must be a JPEG, PNG, GIF or WebP') !== false
+	&& count_rows("SELECT COUNT(*) FROM announce WHERE announcement = 'ZZTEST'") === 0 && !glob(__DIR__ . '/../Communication/image/*.php'));
+foreach (['Communication/image', 'Picture', 'Resident_Profiling/images'] as $dir) {
+	$probe = __DIR__ . "/../$dir/zztest-probe.php.jpg";
+	copy($shellFile, $probe);
+	$r = http('GET', "$base/$dir/zztest-probe.php.jpg", null, $jar);
+	@unlink($probe);
+	check("a script dropped in $dir does not run", $r['code'] === 403 && strpos($r['body'], 'ZZTEST-SHELL-RAN') === false);
+}
+@unlink($shellFile);
+foreach (['Health_and_Sanitation/tcpdf/tcpdf.php', 'Report/fpdf/fpdf.php', 'Health_and_Sanitation/font/makefont/makefont.php'] as $lib) {
+	check("library file $lib cannot be opened from the web", http('GET', "$base/$lib", null, $jar)['code'] === 403);
+}
+
 if (extension_loaded('gd')) {
 	// The print page uses the total that the list page stores in the session.
 	foreach (array('projects&y=2018', 'projects&y=2018&f=bdf', 'youth&y=2018', 'procurement') as $q) {

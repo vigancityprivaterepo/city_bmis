@@ -10,7 +10,10 @@
    	// $email = $_SESSION['email'];
    	// $password = $_SESSION['password'];
    $username = $_SESSION['USER'];
-   $sql = mysqli_query($db, "SELECT * FROM accounts where Username = '$username'");
+   $st = mysqli_prepare($db, "SELECT * FROM accounts where Username = ?");
+   mysqli_stmt_bind_param($st, 's', $username);
+   mysqli_stmt_execute($st);
+   $sql = mysqli_stmt_get_result($st);
    while($row = mysqli_fetch_assoc($sql))
    {
    	$email = $row['Emailaddress'];
@@ -22,7 +25,10 @@
    
    
    $receiver  = $_SESSION['receiver'];
-   	$query = mysqli_query($db, "SELECT * FROM sms where position = '$receiver'");
+   	$st = mysqli_prepare($db, "SELECT * FROM sms where position = ?");
+   	mysqli_stmt_bind_param($st, 's', $receiver);
+   	mysqli_stmt_execute($st);
+   	$query = mysqli_stmt_get_result($st);
        	 while($row1 = mysqli_fetch_assoc($query))
       	{	
       			$number = $row1['mobileNo'];

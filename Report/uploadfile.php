@@ -53,12 +53,15 @@
             $name = $_FILES['myfile']['name'];
             $type = $_FILES['myfile']['type'];
             $data = bmis_upload_contents('myfile');
-            $stmt = $dbh->prepare("insert into `report_data` ( `position_ID`, `report_ID`, `reportdata_date`, `Title`, `reportdata_type`,`reportdata_use`) values( '$pID',$id, NOW(), '$title', ?, ?)");
-            $stmt->bindParam(1,$type);
-            $stmt->bindParam(2,$data);
+            $stmt = $dbh->prepare("insert into `report_data` ( `position_ID`, `report_ID`, `reportdata_date`, `Title`, `reportdata_type`,`reportdata_use`) values(?, ?, NOW(), ?, ?, ?)");
+            $stmt->bindValue(1, (int) $pID, PDO::PARAM_INT);
+            $stmt->bindValue(2, (int) $id, PDO::PARAM_INT);
+            $stmt->bindValue(3, $title);
+            $stmt->bindParam(4,$type);
+            $stmt->bindParam(5,$data, PDO::PARAM_LOB);
             $stmt->execute();
           echo "<script type='text/javascript'> alert('Successful'); </script>";
-            header("location: view.php?id=$id");
+            header("location: view.php?id=" . (int) $id);
         }
 ?>
     <center>

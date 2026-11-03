@@ -1,0 +1,9 @@
+# Images only. Never run a script from this folder, even one renamed like
+# photo.php.jpg, so an uploaded web shell cannot execute.
+<FilesMatch "(?i)\.(php\d*|phtml|phar|pht|phps|shtml|cgi|pl|py|asp|aspx|jsp|sh)(\.|$)">
+    Require all denied
+</FilesMatch>
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+Options -ExecCGI -Indexes
