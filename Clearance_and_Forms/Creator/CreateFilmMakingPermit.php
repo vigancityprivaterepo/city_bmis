@@ -77,8 +77,8 @@
       </section>
     </div>
     <script>
-      document.getElementById("ctcNo").value = <?php echo $ctc; ?>;
-      document.getElementById("orNo").value = <?php echo $or; ?>;
+      document.getElementById("ctcNo").value = <?php echo json_encode((string) $ctc); ?>;
+      document.getElementById("orNo").value = <?php echo json_encode((string) $or); ?>;
     </script>
   </body>
 
