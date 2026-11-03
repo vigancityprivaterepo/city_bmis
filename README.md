@@ -87,6 +87,13 @@ php tests/smoke.php   # main form of each module, clearances, PDFs
 - PHP 8.1 or newer (tested on PHP 8.5.12), with the `mysqli`, `gd` and `mbstring` extensions
 - MariaDB 10.4+ (tested on 10.11) or MySQL 8.0+
 - Apache 2.4 with `.htaccess` overrides allowed
+- XAMPP on Windows: PHP's `curl` extension does not load under Apache (it works on the command line) because `php_curl.dll` needs DLLs that are missing or older in `apache\bin`. Add these lines to `C:\xampp\apache\conf\extra\httpd-xampp.conf`, after the other `LoadFile` lines, and restart Apache:
+  ```
+  LoadFile "C:/xampp/php/brotlicommon.dll"
+  LoadFile "C:/xampp/php/brotlidec.dll"
+  LoadFile "C:/xampp/php/nghttp2.dll"
+  ```
+  PDFs work without it (`layout/curl_compat.php`), but sending SMS needs curl.
 
 ## Demo credentials
 Passwords are stored hashed. These logins still work after the hashing migration; change them before real use.
