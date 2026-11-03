@@ -341,7 +341,8 @@ $(function() {
     });
 
     $('#incidentDate').datetimepicker({
-        format:'DD/MM/YYYY'
+        format:'DD/MM/YYYY',
+        maxDate: moment().endOf('day')
     });
 
 
@@ -719,6 +720,7 @@ $(function() {
                         'status': status,
                     },
                     success: function (data){
+                        if(data == 'future_date'){ alert('The date of the incident cannot be later than today.'); return; }
                         if(data == 'success'){
                             alert('Data Successfully saved!');
                             window.location.replace('incident.php');
@@ -811,6 +813,7 @@ $(function() {
                 'function': 'insertIncident',
             },
             success: function (data){
+                if(data == 'future_date'){ alert('The date of the incident cannot be later than today.'); return; }
                 if(data == 'success'){
                     alert('Data Successfully saved!');
                     window.location.replace('incident.php');

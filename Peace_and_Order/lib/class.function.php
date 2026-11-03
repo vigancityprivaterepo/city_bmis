@@ -27,6 +27,12 @@ class allfunctions extends database{
         return 'NULL';
     }
 
+    // An incident cannot have happened after today (the form's date limit can be bypassed).
+    private function isFutureDate($s){
+        $sql = $this->sqlDate($s);
+        return $sql !== 'NULL' && trim($sql, "'") > date('Y-m-d');
+    }
+
     public function getIncidentList(){
         $query = 'SELECT * from ms_incident as mi';
         $query .= ' LEFT JOIN ms_reporting_person as rp on rp.incident_id = mi.incident_id group by mi.incident_id';
@@ -59,6 +65,10 @@ class allfunctions extends database{
 
     public function insertIncident($data){
         $data = $this->escapeData($data);
+        if ($this->isFutureDate($data['date'])) {
+            print json_encode('future_date');
+            return;
+        }
         $dateNow = date('Y-m-d H:i:s');
 
         $query = 'INSERT into ms_incident (blotterType_id,date_incident, case_incident, time_incident, location,  narrative, incident_title, date_reported) values ("'.$data['blotter_type'].'",'.$this->sqlDate($data['date']).',"'.$data['incident_type'].'","'.$data['time'].'","'.$data['incident_location'].'","'.$data['narrative'].'","'.$data['incident_title'].'","'.$dateNow.'")';
@@ -165,6 +175,10 @@ class allfunctions extends database{
 
     public function updateIncident($data){
         $data = $this->escapeData($data);
+        if ($this->isFutureDate($data['date'])) {
+            print json_encode('future_date');
+            return;
+        }
         $dateNow = date('Y-m-d H:i:s');
         $query = "UPDATE ms_incident SET case_incident = '".$data['incident_type']."', blotterType_id = '".$data['blotter_type']."', status = '".$data['status']."', date_incident = ".$this->sqlDate($data['date']).", time_incident = '".$data['time']."', location = '".$data['incident_location']."',  narrative = '".$data['narrative']."', incident_title = '".$data['incident_title']."' WHERE incident_id = '".$data['id']."' ";
         // date_reported is no longer reset on edit: it is when the case was reported.
@@ -172,20 +186,22 @@ class allfunctions extends database{
         $this->db->update($query);
         // Keep the settlement date in step with a status chosen here: none while open,
         // today if the case was settled or certified without one.
+        // A case can have several complainants and offenders; the edit form shows the first
+        // of each, so only that one is updated. The others are edited on the case page.
         $this->db->update("UPDATE ms_incident SET settled_on = IF(status = 0, NULL, COALESCE(settled_on, CURDATE())), settlement_remarks = IF(status = 0, NULL, settlement_remarks) WHERE incident_id = " . (int) $data['id']);
         if($data['complianantTypeOffender'] == 2){
-            $query2 = "UPDATE ms_incident_offender  SET res_ID = null ,offender_name = '".$data['offender_name']."', offender_gender = '".$data['offender_gender']."', offender_address = '".$data['offender_address']."', description = '".$data['offender_description']."', complainantType_ID = '".$data['complianantTypeOffender']."'  WHERE incident_id = '".$data['id']."' ";
+            $query2 = "UPDATE ms_incident_offender  SET res_ID = null ,offender_name = '".$data['offender_name']."', offender_gender = '".$data['offender_gender']."', offender_address = '".$data['offender_address']."', description = '".$data['offender_description']."', complainantType_ID = '".$data['complianantTypeOffender']."'  WHERE incident_id = " . (int) $data['id'] . " ORDER BY offender_id LIMIT 1";
             $this->db->update($query2);
         }else{
-            $query2 = "UPDATE ms_incident_offender  SET offender_name = null, offender_gender = null, offender_address = null, res_ID = '".$data['resident_idOffender']."', description = '".$data['offender_description']."', complainantType_ID = '".$data['complianantTypeOffender']."'  WHERE incident_id = '".$data['id']."' ";
+            $query2 = "UPDATE ms_incident_offender  SET offender_name = null, offender_gender = null, offender_address = null, res_ID = '".$data['resident_idOffender']."', description = '".$data['offender_description']."', complainantType_ID = '".$data['complianantTypeOffender']."'  WHERE incident_id = " . (int) $data['id'] . " ORDER BY offender_id LIMIT 1";
             $this->db->update($query2);
         }
 
         if($data['complianantType'] == 2){
-            $query3 = "UPDATE ms_reporting_person SET res_ID = null , name = '".$data['name']."', gender = '".$data['gender']."', phone_number = '".$data['contact_number']."' ,birthday = '".$data['birthday']."', address = '".$data['address']."', complainantType_ID = '".$data['complianantType']."'  WHERE incident_id = '".$data['id']."' ";
+            $query3 = "UPDATE ms_reporting_person SET res_ID = null , name = '".$data['name']."', gender = '".$data['gender']."', phone_number = '".$data['contact_number']."' ,birthday = '".$data['birthday']."', address = '".$data['address']."', complainantType_ID = '".$data['complianantType']."'  WHERE incident_id = " . (int) $data['id'] . " ORDER BY person_id LIMIT 1";
             $this->db->update($query3);
         }else{
-            $query3 = "UPDATE ms_reporting_person SET name = null, gender = null, phone_number = null ,birthday = null, address = null ,res_ID = '".$data['resident_id']."' , complainantType_ID = '".$data['complianantType']."'  WHERE incident_id = '".$data['id']."' ";
+            $query3 = "UPDATE ms_reporting_person SET name = null, gender = null, phone_number = null ,birthday = null, address = null ,res_ID = '".$data['resident_id']."' , complainantType_ID = '".$data['complianantType']."'  WHERE incident_id = " . (int) $data['id'] . " ORDER BY person_id LIMIT 1";
             $this->db->update($query3);
         }
         print json_encode('success');
@@ -217,7 +233,7 @@ class allfunctions extends database{
     }
 
     public function getOffender($id,$limit = false){
-        $query = "SELECT ms_incident_offender.offender_id,ms_incident_offender.res_ID as off_res_ID, ms_incident_offender.offender_name, ms_incident_offender.offender_address, ms_incident_offender.offender_gender, ms_incident_offender.description, ms_incident_offender.complainantType_ID as off_complainantType from ms_incident_offender where incident_id = $id";
+        $query = "SELECT ms_incident_offender.offender_id,ms_incident_offender.res_ID as off_res_ID, ms_incident_offender.offender_name, ms_incident_offender.offender_address, ms_incident_offender.offender_gender, ms_incident_offender.description, ms_incident_offender.complainantType_ID as off_complainantType from ms_incident_offender where incident_id = " . (int) $id . " ORDER BY offender_id";
         if($limit == true){
             $query .= ' limit 1';
         }
@@ -236,7 +252,7 @@ class allfunctions extends database{
     }
 
     public function getComplainant($id,$limit = false){
-        $query = "SELECT * from ms_reporting_person where incident_id = $id";
+        $query = "SELECT * from ms_reporting_person where incident_id = " . (int) $id . " ORDER BY person_id";
         if($limit == true){
             $query .= ' limit 1';
         }
