@@ -1,33 +1,28 @@
 <?php
-   include("connection.php");
-   
-   		$category = $_POST['category'];
-   
-   		$res = mysqli_query($db, "SELECT * FROM sms_category WHERE category = '$category' GROUP BY category");
-   		while($row = mysqli_fetch_assoc($res))
-         	{
-         		$category = $row['category'];
-   			if ($category != null)
-   			{
-   				echo "<script>alert('The category is existing');</script>";
-   				echo "<script>window.location=\"category_option.php\";</script>";
-   				die();
-   			}
-   
-   
-   		}
-   
-   			$sql = "INSERT INTO sms_category(category) VALUES ('$category')" or die("Error");
-   				if ($db->query($sql) === TRUE) 
-   				{
-   							echo "<script>alert('You successfully added a category');</script>";
-   							echo "<script>window.location=\"index.php\";</script>";
-   						
-   				} 
-   
-   				else 
-   				{
-   						die("Error");
-   				}
-   
-   ?>
+// Adds an SMS category from category_option.php. Only a submitted, non-empty name is saved
+// (opening this address used to add a blank category).
+include("connection.php");
+
+$category = trim((string) ($_POST['category'] ?? ''));
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $category === '') {
+    echo "<script>alert('Type a category name.');</script>";
+    echo "<script>window.location=\"category_option.php\";</script>";
+    exit;
+}
+
+$st = mysqli_prepare($db, 'SELECT 1 FROM sms_category WHERE category = ? LIMIT 1');
+mysqli_stmt_bind_param($st, 's', $category);
+mysqli_stmt_execute($st);
+if (mysqli_fetch_row(mysqli_stmt_get_result($st))) {
+    echo "<script>alert('The category is existing');</script>";
+    echo "<script>window.location=\"category_option.php\";</script>";
+    exit;
+}
+
+$st = mysqli_prepare($db, 'INSERT INTO sms_category (category) VALUES (?)');
+mysqli_stmt_bind_param($st, 's', $category);
+if (!mysqli_stmt_execute($st)) {
+    die("Error");
+}
+echo "<script>alert('You successfully added a category');</script>";
+echo "<script>window.location=\"index.php\";</script>";

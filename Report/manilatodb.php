@@ -1,5 +1,16 @@
 <?php
+// Saves a Manila Bay clean-up report posted by MBCRPUI.php. Only a submitted report is
+// saved (opening this address used to add a blank report and four blank steps).
 session_start();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || trim((string) ($_POST['q'] ?? '')) === '') {
+	http_response_code(400);
+	exit('Nothing to save: choose the quarter first.');
+}
+include('dbcon.php');
+// The queries below are built from these values; escape them all once.
+foreach ($_POST as $key => $value) {
+	$_POST[$key] = mysqli_real_escape_string($db, (string) $value);
+}
 $q = $_POST['q'];
 $f = $_POST['f'];
 $t = $_POST['t'];
