@@ -92,7 +92,7 @@
         <h1 align='left'> <a href="viewreport.php"><button class='btn btn-success'> back </button></a></h1>
     </header>
     <center>
-        <form target="_blank" method="post" action="avawcform.php">
+        <form target="_blank" method="post" action="AVAWCform.php">
 
             <div class="whole">
 

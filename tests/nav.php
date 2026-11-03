@@ -88,7 +88,7 @@ check('legacy body kept unchanged', strpos($html, '<p id="legacy-body">old page<
 check('legacy head kept unchanged', strpos($html, '<script src="js/old.js"></script>') !== false);
 check('links use base path', strpos($html, 'href="/BMIS-master/Clearance_and_Forms/filter.php"') !== false);
 check('user name in top bar', (bool) preg_match('#id="bmis-topbar".*Test Secretary#s', $html));
-check('logout link present', strpos($html, '/BMIS-master/accountLogout.php') !== false);
+check('logout link present', strpos($html, '/BMIS-master/accountlogout.php') !== false);
 check('no external asset URLs', !preg_match('#(src|href)="https?://#', $html) && strpos($html, '//fonts.') === false);
 
 echo "Sections of a page (third level)

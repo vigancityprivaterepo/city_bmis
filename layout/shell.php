@@ -146,7 +146,7 @@ if (!function_exists('bmis_render_shell')) {
 <nav id="bmis-breadcrumb" aria-label="Breadcrumb">' . $crumbs . '</nav>
 <div class="bmis-user">' . $bell . '<span class="bmis-user-name">' . bmis_e($session['fullname'] ?? '') . '</span>'
 			. '<span class="bmis-user-role">' . bmis_e($session['position'] ?? '') . '</span>'
-			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountLogout.php"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout</a></div>
+			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountlogout.php"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Logout</a></div>
 </header>
 <main id="bmis-content">
 <header class="bmis-page-head"><div class="bmis-page-heading"><h1 class="bmis-page-title">' . bmis_e($title) . '</h1></div>' . $actions . '</header>

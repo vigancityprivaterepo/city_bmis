@@ -16,17 +16,17 @@ include("db.php");
 
     <!-- Bootstrap Core CSS -->
     <link rel="stylesheet" type="text/css" href=""css/index.css>
-    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <link href="Css/bootstrap.min.css" rel="stylesheet">
 
-    <link rel="stylesheet" href="css/bootstrap.min.css"/>
-    <link rel="stylesheet" href="css/bootstrap-theme.min.css"/>
-    <link rel="stylesheet" href="css/bootstrap.css"/>
-    <link rel="stylesheet" href="css/bootstrap-theme.min.css"/>
+    <link rel="stylesheet" href="Css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="Css/bootstrap-theme.min.css"/>
+    <link rel="stylesheet" href="Css/bootstrap.css"/>
+    <link rel="stylesheet" href="Css/bootstrap-theme.min.css"/>
     <script src="js/jquery2.js"></script>
     <script src="js/bootstrap.min.js"></script>
 
     <!-- Custom CSS -->
-    <link href="css/index.css" rel="stylesheet">
+    <link href="Css/index.css" rel="stylesheet">
 
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800" rel="stylesheet" type="text/css">

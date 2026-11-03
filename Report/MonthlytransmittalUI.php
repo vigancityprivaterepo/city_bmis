@@ -48,7 +48,7 @@ label1 {
 </style>
 
 <body>
-    <form action="monthlytransmittal.php" method="POST">
+    <form action="MonthlyTransmittal.php" method="POST">
         <center>
             <br>
             <br>
@@ -123,7 +123,7 @@ label1 {
         </p>
         <br><br>
         <p class="text-center">
-            <a href="monthlytransmittal.php" class="btn btn-primary btn-lg active" role="button">Save</a>
+            <a href="MonthlyTransmittal.php" class="btn btn-primary btn-lg active" role="button">Save</a>
         </p>
     </form>
 

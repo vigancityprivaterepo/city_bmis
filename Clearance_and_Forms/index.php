@@ -138,7 +138,7 @@ function clearance_route($form) {
     ['Clearances/BarangayClearance.php', 'crc', true, ['Barangay Clearance']],
     ['Creator/CreateBuildingPermit.php', 'ctc', true, ['Building Permit', 'Barangay Building Permit']],
     ['Creator/CreateBusinessPermit.php', 'ctc', true, ['Business Permit', 'Barangay Business Permit']],
-    ['Clearances/CertificateOfIndigency.php', 'crc', true, ['Certificate of Indigency', 'Indigency']],
+    ['Clearances/CertificateofIndigency.php', 'crc', true, ['Certificate of Indigency', 'Indigency']],
     ['Clearances/CuttingTrees.php', 'crc', true, ['Barangay Logging', 'Logging Permit', 'Logging', 'Tree Cutting', 'Cutting Trees']],
     ['Clearances/ElectricalPermit.php', 'crc', true, ['Electrical Permit', 'Barangay Electrical Permit']],
     ['Creator/CreateFencingPermit.php', 'ctc', true, ['Barangay Fencing', 'Fencing', 'Fencing Permit', 'Barangay Fencing Permit']],

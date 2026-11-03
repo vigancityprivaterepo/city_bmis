@@ -240,7 +240,7 @@ $pdf->Output();
 <html>
 	<head>
 
-<link rel="stylesheet" type="text/css" href="tabledesign.css" />
+<link rel="stylesheet" type="text/css" href="TableDesign.css" />
 <link rel="stylesheet" type="text/css" href="css/bootstrap.css" / >
 
 	</head>
