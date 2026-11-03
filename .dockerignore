@@ -1,0 +1,14 @@
+# Keep secrets, history, local data and dev-only files out of the image.
+.git
+.env
+.env.*
+!.env.example
+docker/.env
+logs/*
+!logs/.htaccess
+tests
+mysql_config
+*.log
+*.bak
+.superpowers
+docs

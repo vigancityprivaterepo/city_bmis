@@ -32,28 +32,24 @@ git clone https://github.com/rhalp10/BMIS.git
 1. Copy the project into `htdocs` (for example `C:\xampp\htdocs\BMIS-master`).
 2. In `C:\xampp\php\php.ini`, enable the GD extension by removing the `;` from `;extension=gd`, then restart Apache. GD is needed for the Special Projects and blotter PDFs.
 3. Create a database named `bmis_db` and import `db/bmis_db.sql`.
-4. Apply the migrations in `db/migrations/` in filename order:
-   ```
-   mysql -u root bmis_db < db/migrations/2026_10_28_01_create_annual_procurement.sql
-   mysql -u root bmis_db < db/migrations/2026_10_28_02_widen_accounts_password.sql
-   php db/migrations/2026_10_28_03_hash_account_passwords.php
-   mysql -u root bmis_db < db/migrations/2026_10_28_04_add_reporting_person_birthday.sql
-   mysql -u root bmis_db < db/migrations/2026_10_29_01_add_release_receipts.sql
-   mysql -u root bmis_db < db/migrations/2026_10_29_02_create_or_booklet.sql
-   mysql -u root bmis_db < db/migrations/2026_10_29_03_booklet_kind.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_01_create_households.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_02_create_resident_sector.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_03_incident_settlement.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_04_create_legislation.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_05_create_disaster_response.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_06_disaster_outsiders_damage.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_07_create_kp_hearings.sql
-   mysql -u root bmis_db < db/migrations/2026_10_30_08_create_business_registry.sql
-   ```
-   The password script is safe to re-run; it skips accounts that are already hashed.
+4. Apply the migrations: `php db/migrate.php` (from the project root, after step 5). It applies every file in `db/migrations/` that has not run yet, in filename order, and records each one in the `schema_migrations` table, so it is safe to run after every update. A database whose migrations were applied by hand before this runner existed needs `php db/migrate.php --baseline` once; `--status` lists applied and pending migrations.
 5. Copy `.env.example` to `.env` and set your database host, port, name, user and password. Set `DB_PORT` to the port in your `my.ini` (XAMPP uses 3306 by default; some installs use 3307). All database connections read these settings, so no PHP files need editing.
 6. If the project is **not** at `C:\xampp\htdocs\BMIS-master`, change the absolute path to `layout/wrap.php` in three places: the two `php_value auto_prepend_file` lines at the bottom of `.htaccess` (Apache with mod_php, as in XAMPP) and the `auto_prepend_file` line in `.user.ini` (hosts running PHP-FPM/CGI). That file puts every page inside the app layout. **A wrong path is a fatal error on every page, including the login page.** Run `php tests/nav.php` in the deployed folder: its "Deployment" checks fail if a path is wrong.
 7. Open `http://localhost/BMIS-master/`.
+
+**Setup (Docker)**
+
+One web container (PHP 8.5 + Apache) and one MariaDB 11.4 container, configured like the XAMPP setup (case-insensitive table names, no strict SQL mode, Asia/Manila time).
+
+1. `cp docker/.env.example docker/.env` and set `DB_ROOT_PASS` and `DB_PASS`. `docker/.env` is git-ignored and never copied into the image; the project's own `.env` is for XAMPP and is not used.
+2. `docker compose -f docker/compose.yml up -d --build`
+3. Open `http://localhost:8080` (change `BMIS_HTTP_PORT` in `docker/.env` if 8080 is taken).
+
+On every start the web container waits for the database and runs `php db/migrate.php`. An empty database gets `db/bmis_db.sql` (the demo data, demo logins below) plus all migrations; after an update only the new migrations run. Data lives in Docker volumes: `db-data` (the database), `uploads` (announcement pictures) and `logs`. The database port is not published.
+
+- Back up: `docker compose -f docker/compose.yml exec db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --databases bmis_db' > backup.sql`
+- Update: `git pull`, then `docker compose -f docker/compose.yml up -d --build`
+- Run the tests inside the container: `docker cp tests bmis-web-1:/var/www/html/tests`, then `docker compose -f docker/compose.yml exec -e TEST_BASE_URL=http://localhost web php tests/smoke.php` (the image does not ship the tests).
 
 **How the layout works**
 

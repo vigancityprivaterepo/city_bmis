@@ -1,0 +1,63 @@
+# BMIS on Docker: one web container and one MariaDB container.
+#   cp docker/.env.example docker/.env      (then set the passwords)
+#   docker compose -f docker/compose.yml up -d --build
+# Open http://localhost:8080 (or the port set in BMIS_HTTP_PORT).
+name: bmis
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    # Same behaviour as the XAMPP server BMIS was built on: case-insensitive table
+    # names and no strict mode (old pages insert '' into number columns).
+    command:
+      - --lower-case-table-names=1
+      - --sql-mode=NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --max-allowed-packet=64M
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Manila}   # NOW()/CURDATE() match the dates PHP writes
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASS:?set DB_ROOT_PASS in docker/.env}
+      MARIADB_DATABASE: ${DB_NAME:-bmis_db}
+      MARIADB_USER: ${DB_USER:-bmis}
+      MARIADB_PASSWORD: ${DB_PASS:?set DB_PASS in docker/.env}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # No published port: only the web container reaches the database.
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${APP_TIMEZONE:-Asia/Manila}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-bmis_db}
+      DB_USER: ${DB_USER:-bmis}
+      DB_PASS: ${DB_PASS:?set DB_PASS in docker/.env}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Manila}
+      SMS_GATEWAY_EMAIL: ${SMS_GATEWAY_EMAIL:-}
+      SMS_GATEWAY_PASSWORD: ${SMS_GATEWAY_PASSWORD:-}
+    ports:
+      - "${BMIS_HTTP_PORT:-8080}:80"
+    volumes:
+      - uploads:/var/www/html/Communication/image
+      - logs:/var/www/html/logs
+
+volumes:
+  db-data:
+  uploads:
+  logs:
