@@ -41,7 +41,18 @@ check('page loaded in an iframe not wrapped', $r['code'] === 200 && shell_count(
 $anon = tempnam(sys_get_temp_dir(), 'bmis');
 $r = http('GET', "$base/Clearance_and_Forms/index.php", null, $anon);
 check('anonymous visitor gets no shell', shell_count($r['body']) === 0);
-check('anonymous visitor still told to log in', strpos($r['body'], 'YOU MUST BE LOGGED IN') !== false);
+check('anonymous visitor is sent to the login page', $r['code'] === 302 && preg_match('#/index\.php$#', $r['redirect']));
+// Every page except login, About and logout needs a session (old pages never checked).
+foreach (['Resident_Profiling/resident.php', 'Resident_Profiling/profile-final.php?id=1', 'Clearance_and_Forms/Clearances/BarangayClearance.php?res_ID=1',
+	'Report/attachment.php?id=1', 'Report/reportv2.php', 'Communication/sms_log.php', 'Report/accomtodb.php', 'Peace_and_Order/print_incident.php?print=1'] as $page) {
+	$r = http('GET', "$base/$page", null, $anon);
+	check("anonymous: $page sends to login", $r['code'] === 302 && strpos($r['body'], '<table') === false, "code {$r['code']}");
+}
+$r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", ['function' => 'getIncidentReport'], $anon, ['X-Requested-With' => 'XMLHttpRequest']);
+check('anonymous AJAX gets 401, not data', $r['code'] === 401);
+foreach (['index.php', 'about.php'] as $page) {
+	check("anonymous: $page stays public", http('GET', "$base/$page", null, $anon)['code'] === 200);
+}
 
 $rid = count_rows("SELECT res_ID FROM resident_detail WHERE res_ID NOT IN (SELECT mso.res_ID FROM ms_incident_offender mso JOIN ms_incident msi ON msi.incident_id = mso.incident_id WHERE (msi.status IS NULL OR msi.status IN (0, 6)) AND mso.res_ID IS NOT NULL) LIMIT 1");
 $lastRelease = count_rows("SELECT COALESCE(MAX(release_ID), 0) FROM form_release");

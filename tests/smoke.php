@@ -434,6 +434,24 @@ $after = count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_title = 'ZZ
 check('Peace and Order: file blotter with quotes in text', $after === $before + 1 && trim($r['body']) === '"success"', "rows $before->$after, response {$r['body']}");
 $incidentId = count_rows("SELECT MAX(incident_id) FROM ms_incident WHERE incident_title = 'ZZTEST'");
 check('the date picker DD/MM/YYYY is stored as the right date (was 0000-00-00)', count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND date_incident = CURDATE()") === 1);
+
+$incidentPost = [
+	'blotter_type' => 1, 'resident_id' => '', 'resident_idOffender' => '', 'complianantType' => 2, 'complianantOffender' => 2,
+	'name' => "Juan \"JD\" Dela Cruz", 'contact_number' => '09170000000', 'gender' => 'male', 'birthday' => '1990-05-01', 'address' => 'Purok 1',
+	'offender_name' => "Pedro O'Neil", 'offender_gender' => 'male', 'offender_address' => 'Purok 2', 'offender_description' => 'Tall',
+	'incident_title' => 'ZZTEST', 'incident_type' => 'Test', 'time' => '14:30', 'incident_location' => 'Plaza', 'narrative' => 'Test',
+];
+$r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", ['function' => 'insertIncident', 'date' => date('d/m/Y', strtotime('+2 days'))] + $incidentPost, $jar);
+check('an incident dated after today is refused', trim($r['body']) === '"future_date"' && count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_title = 'ZZTEST'") === $after, $r['body']);
+// A second offender on the same case must survive an edit of the case (the form shows the first one only).
+mysqli_query($db, "INSERT INTO ms_incident_offender (incident_id, offender_name, offender_gender, offender_address, description, complainantType_ID) VALUES ($incidentId, 'ZZTEST Second offender', 'female', 'Purok 3', 'Short', 2)");
+$r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", ['function' => 'updateIncident', 'data_id' => $incidentId, 'status' => 0, 'date' => date('d/m/Y')] + $incidentPost, $jar);
+check('editing a case updates only the offender shown on the form', trim($r['body']) === '"success"'
+	&& count_rows("SELECT COUNT(*) FROM ms_incident_offender WHERE incident_id = $incidentId AND offender_name = 'ZZTEST Second offender'") === 1
+	&& count_rows("SELECT COUNT(*) FROM ms_incident_offender WHERE incident_id = $incidentId AND offender_name = 'Pedro O\'Neil'") === 1, $r['body']);
+mysqli_query($db, "DELETE FROM ms_incident_offender WHERE incident_id = $incidentId AND offender_name = 'ZZTEST Second offender'");
+$r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", ['function' => 'updateIncident', 'data_id' => $incidentId, 'status' => 0, 'date' => date('d/m/Y', strtotime('+2 days'))] + $incidentPost, $jar);
+check('an edit cannot move the incident date after today', trim($r['body']) === '"future_date"' && count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_id = $incidentId AND date_incident = CURDATE()") === 1);
 $offset = log_size();
 $r = http('GET', "$base/Peace_and_Order/print_incident.php?print=$incidentId", null, $jar);
 check('Peace and Order: incident prints as a PDF', strncmp($r['body'], '%PDF', 4) === 0 && fatal_logged_since($offset) === '', fatal_logged_since($offset) ?: substr(strip_tags($r['body']), 0, 120));
@@ -521,6 +539,13 @@ $offset = log_size();
 $lastRelease = count_rows("SELECT COALESCE(MAX(release_ID), 0) FROM form_release");
 $r = http('GET', "$base/Clearance_and_Forms/Clearances/BarangayClearance.php?res_ID=$rid&or=OR1&crc=CTC1", null, $jar);
 check('Barangay Clearance renders', $r['code'] === 200 && fatal_logged_since($offset) === '');
+clearstatcache();
+$newLog = is_file($logFile) && filesize($logFile) > $offset ? file_get_contents($logFile, false, null, $offset) : '';
+check('Barangay Clearance logs no warnings (officials and OR/CTC always set)', !preg_match('#PHP Warning:[^\n]*BarangayClearance#', $newLog), preg_match('#PHP Warning:[^\n]*#', $newLog, $wm) ? $wm[0] : '');
+$captain = mysqli_fetch_row(mysqli_query($db, "SELECT Fullname FROM accounts WHERE Position = 'Barangay Captain' ORDER BY ID LIMIT 1"));
+$councilor = mysqli_fetch_row(mysqli_query($db, "SELECT Fullname FROM accounts WHERE Position = 'Barangay Councilor' ORDER BY ID LIMIT 1"));
+check('the clearance lists the officials from Accounts', (!$captain || strpos($r['body'], htmlspecialchars($captain[0])) !== false)
+	&& (!$councilor || strpos($r['body'], htmlspecialchars($councilor[0])) !== false));
 $logged = count_rows("SELECT COUNT(*) FROM form_release fr JOIN finance_clearance_list fcl ON fcl.clearance_id = fr.form_ID WHERE fr.release_ID > $lastRelease AND fr.res_ID = $rid AND fcl.clearance_form = 'Barangay Clearance'");
 check('release is logged with the issued form', $logged === 1, "matching rows: $logged");
 $r = http('POST', "$base/Clearance_and_Forms/filter.php", ['from' => date('Y-m-d'), 'to' => date('Y-m-d'), 'search' => 'SEARCH'], $jar);
@@ -816,7 +841,8 @@ if ($withPhoto > 0) {
 	check('a photo thumbnail is a small JPEG', $t['code'] === 200 && strncmp($t['body'], "\xFF\xD8", 2) === 0 && strlen($t['body']) < 20000);
 	$list = http('GET', "$base/Resident_Profiling/resident.php", null, $jar)['body'];
 	check('the residents list shows the photo and opens the preview', strpos($list, "photo.php?id=$withPhoto&amp;size=thumb") !== false && strpos($list, 'id="photoModal"') !== false);
-	check('the photo is not shown to visitors who are not signed in', http('GET', "$base/Resident_Profiling/photo.php?id=$withPhoto", null, tempnam(sys_get_temp_dir(), 'bmis'))['code'] === 403);
+	$anonPhoto = http('GET', "$base/Resident_Profiling/photo.php?id=$withPhoto", null, tempnam(sys_get_temp_dir(), 'bmis'));
+	check('the photo is not shown to visitors who are not signed in', in_array($anonPhoto['code'], [302, 403], true) && strncmp($anonPhoto['body'], "ÿØ", 2) !== 0);
 	$tj = login('Treasurer', 'Treasurer');
 	check('nor to roles without Residents or Clearance', http('GET', "$base/Resident_Profiling/photo.php?id=$withPhoto", null, $tj)['code'] === 403);
 	@unlink($tj);
@@ -890,6 +916,16 @@ foreach ($letterhead as $label => [$method, $path, $data]) {
 	check("$label has the letterhead logos and no typed-in old address", strncmp($r['body'], '%PDF', 4) === 0
 		&& preg_match_all('#/Subtype\s*/Image#', $r['body']) >= $logoCount && ($oldWords === '' || !preg_match("/$oldWords/i", $text)));
 }
+
+echo "Save handlers need a submitted form\n";
+$blankCounts = function () {
+	return count_rows("SELECT (SELECT COUNT(*) FROM sms_category) + (SELECT COUNT(*) FROM report_accomplishsment) + (SELECT COUNT(*) FROM ref_manilabay) + (SELECT COUNT(*) FROM manila_step) + (SELECT COUNT(*) FROM report_cov)");
+};
+$beforeBlank = $blankCounts();
+foreach (['Communication/add_category.php', 'Report/accomtodb.php', 'Report/manilatodb.php', 'Report/covsave.php'] as $handler) {
+	http('GET', "$base/$handler", null, $jar);
+}
+check('opening a save handler without a form adds no blank row', $blankCounts() === $beforeBlank, $blankCounts() . " vs $beforeBlank");
 
 echo "Upload and web shell protection\n";
 $shellFile = sys_get_temp_dir() . '/zztest-shell.php';
