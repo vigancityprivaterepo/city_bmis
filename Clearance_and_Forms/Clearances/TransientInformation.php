@@ -186,7 +186,7 @@ bmis_log_release($db, 'Transient Information', isset($res_IDnow) ? $res_IDnow : 
       <div class="header">
         Republic of the Philippines<br/>
         PROVINCE OF <?php echo $province_disp;?><br/>
-        MUNICIPALITY OF <?php echo $citymun_disp;?><br/>
+        <?php echo stripos(trim($citymun_disp), 'CITY') === 0 ? $citymun_disp : 'MUNICIPALITY OF ' . $citymun_disp; ?><br/>
         <span id="name-input">Barangay <?php echo $head_brgy_Name;?></span><br>
       </div>
       <div class="header tag">
@@ -256,7 +256,7 @@ bmis_log_release($db, 'Transient Information', isset($res_IDnow) ? $res_IDnow : 
                   <div class="ctc1">
                     CTC NO. <span id="name-input"><?php echo $ctcNo;?></span><br>
                     ISSUED ON: <span id="name-input"><?php echo $datedate;?></span><br>
-                    ISSUED AT: <span id="name-input"><?php echo $head_brgy_Name." ".$citymun_disp.","." ".$province_disp;?></span><br>
+                    ISSUED AT: <span id="name-input"><?php echo $head_brgy_Name.", ".$citymun_disp.", ".$province_disp;?></span><br>
                     O.R. NO. <span id="name-input"><?php echo $orNo;?></span><br>
                   </div>
                 </div>

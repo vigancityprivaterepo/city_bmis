@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../council.php';
   include_once '../connection.php';
   $sql_Problema = "SELECT brgy_Name, citymun_Name, province_Name
                   FROM brgy_address_info";
@@ -385,7 +386,7 @@ bmis_log_release($db, 'Certificate of Indigency', isset($res_IDnow) ? $res_IDnow
       <div class="header">
         Republic of the Philippines<br/>
         PROVINCE OF <?php echo $province_disp;?><br/>
-        MUNICIPALITY OF <?php echo $citymun_disp;?><br/>
+        <?php echo stripos(trim($citymun_disp), 'CITY') === 0 ? $citymun_disp : 'MUNICIPALITY OF ' . $citymun_disp; ?><br/>
         <span id="name-input">Barangay <?php echo $head_brgy_Name;?></span><br>
       </div>
       <div class="header tag">
@@ -396,75 +397,8 @@ bmis_log_release($db, 'Certificate of Indigency', isset($res_IDnow) ? $res_IDnow
       </div>
         <div class="c-wrapper">
           <div class="officials center">
-            <div class="names">
-                <br>
-                <span id="name-input"><?php echo $capfName." ".$capmInitial."."." ".$caplName;?></span><br>
-            </div>
-            <div class="posi">
-                Punong Barangay
-            </div>
-            <br>
-            <div class="names">
-                <span id="name-input"><?php echo $pNcfName." ".$pNcmInitial."."." ".$pNclName;?></span><br>
-            </div>
-            <div class="posi">
-                Peace and Order<br>
-            </div>
-            <br>
-            <div class="names">
-                <span id="name-input"><?php echo $wfyfName." ".$wfymInitial."."." ".$wfylName;?></span><br>
-            </div>
-            <div class="posi">
-                Women, Family, & Youth Sports Development<br>
-            </div>
-            <br>
-            <div class="names">
-                <span id="name-input"><?php echo $heafName." ".$heamInitial."."." ".$healName;?></span><br>
-            </div>
-            <div class="posi">
-                Health and Education<br>
-            </div>
-            <br>
-            <!-- <div class="names">
-                <span id="name-input"><?php echo $wamfName." ".$wamInitial."."." ".$wamlName;?></span><br>
-            </div>
-            <div class="posi">
-                Ways and Means<br>
-            </div>
-            <br> -->
-            <div class="names">
-                <span id="name-input"><?php echo $agrifName." ".$agrimInitial."."." ".$agrilName;?></span><br>
-            </div>
-            <div class="posi">
-                Agricultural and Environmental Protection<br>
-            </div>
-            <br>
-            <div class="names">
-                <span id="name-input"><?php echo $aprofName." ".$apromInitial."."." ".$aprolName;?></span><br>
-            </div>
-            <div class="posi">
-                Appropriation<br>
-            </div>
-            <br>
-            <div class="names">
-                <span id="name-input"><?php echo $infrafName." ".$inframInitial."."." ".$infralName;?></span><br>
-            </div>
-            <div class="posi">
-                Infrastructure<br>
-            </div>
-            <br>
-            <span id="name-input"><?php echo $secfName." ".$secmInitial."."." ".$seclName;?></span><br>
-            <div class="posi">
-                Secretary<br>
-            </div>
-            <br>
-            <div class="names">
-                <span id="name-input"><?php echo $tresfName." ".$tresmInitial."."." ".$treslName;?></span><br>
-            </div>
-            <div class="posi">
-                Treasurer
-            </div>
-          </div>
+<?php echo clearance_council_html($db); ?>
+        </div>
           <div class="content">
             <div id="par">
               <br><br>To whom it may concern:<br><br>
@@ -472,20 +406,20 @@ bmis_log_release($db, 'Certificate of Indigency', isset($res_IDnow) ? $res_IDnow
               <span id="name-input"><?php echo $first." ".$middleName." ".$lastName; ?></span>,
               <span id="name-input"><?php echo "AGE";?></span> years old <span id="name-input"><?php echo $civilStatus;?></span>
               and residing at <span id="name-input"><?php echo $houseNo." ".$street_Name.","." "."phase".$phase_No." ".$subd_Name;?></span>
-              <span id="name-input"><?php echo $head_brgy_Name." ".$citymun_disp.","." ".$province_disp;?></span>
+              <span id="name-input"><?php echo $head_brgy_Name.", ".$citymun_disp.", ".$province_disp;?></span>
               is known to be a person of good moral character and law abiding citizen.
               <br><br>
 
               &emsp;&emsp;&emsp;Certify further that he / she is one among our indigent citizen without source of income or scarce income.
             <br><br>
 
-              &emsp;&emsp;&emsp;Issued this <span id="name-input"><?php echo $datedate?></span> at <span id="name-input"><?php echo $head_brgy_Name." ".$citymun_disp.","." ".$province_disp;?></span>.
+              &emsp;&emsp;&emsp;Issued this <span id="name-input"><?php echo $datedate?></span> at <span id="name-input"><?php echo $head_brgy_Name.", ".$citymun_disp.", ".$province_disp;?></span>.
 
             </div>
               <br><br><br>
               <div class="ccon">
                 <div class="puno">
-                  <span id="name-input"><?php echo $capfName." ".$capmInitial."."." ".$caplName;?></span><br>
+                  <span id="name-input"><?php echo clearance_captain($db); ?></span><br>
                   &emsp;PUNONG BARANGAY
                 </div>
               </div>
@@ -494,7 +428,7 @@ bmis_log_release($db, 'Certificate of Indigency', isset($res_IDnow) ? $res_IDnow
         <div class="ctc">
           CTC NO. <span id="name-input"><?php echo $orNo;?></span><br>
           ISSUED ON: <span id="name-input"><?php echo $datedate;?></span><br>
-          ISSUED AT: <span id="name-input"><?php echo $head_brgy_Name." ".$citymun_disp.","." ".$province_disp;?></span><br>
+          ISSUED AT: <span id="name-input"><?php echo $head_brgy_Name.", ".$citymun_disp.", ".$province_disp;?></span><br>
           O.R. NO. <span id="name-input"><?php echo $orNo;?></span><br>
         </div>
         <div class="seal">

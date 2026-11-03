@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../council.php';
   include_once '../connection.php';
   $sql_Problema = "SELECT brgy_Name, citymun_Name, province_Name
                   FROM brgy_address_info";
@@ -149,7 +150,7 @@ bmis_log_release($db, 'Working Permit', isset($res_IDnow) ? $res_IDnow : null,
       <div class="header">
         Republic of the Philippines<br/>
         PROVINCE OF <?php echo $province_disp;?><br/>
-        MUNICIPALITY OF <?php echo $citymun_disp;?><br/>
+        <?php echo stripos(trim($citymun_disp), 'CITY') === 0 ? $citymun_disp : 'MUNICIPALITY OF ' . $citymun_disp; ?><br/>
         <span id="name-input">Barangay <?php echo $head_brgy_Name;?></span><br><br>
       </div>
       <div class="header tag">
@@ -164,7 +165,7 @@ bmis_log_release($db, 'Working Permit', isset($res_IDnow) ? $res_IDnow : null,
               <div class="labeling1">
                 &emsp;&emsp;&emsp;Permit is hereby granted to Mr. / Ms. / Mrs. <span id="name-input"><?php echo $lastName.",".$first." ".$middleName;?></span>
                 with postal address at <span id="name-input"><?php echo $houseNo." ".$street.",";?></span>
-                <span id="name-input"><?php echo $head_brgy_Name." ".$citymun_disp.","." ".$province_disp;?></span> to work within the jurisdiction
+                <span id="name-input"><?php echo $head_brgy_Name.", ".$citymun_disp.", ".$province_disp;?></span> to work within the jurisdiction
                 of the Barangay as <span id="name-input"><?php echo $work."."?></span><br><br>
 
                 &emsp;&emsp;His / Her Personal Data sheet are as follows, to wit,<br><br>
@@ -182,7 +183,7 @@ bmis_log_release($db, 'Working Permit', isset($res_IDnow) ? $res_IDnow : null,
                 &emsp;&emsp;&emsp;&emsp;&emsp;<span id="name-input"><?php echo $reference_name;?></span>&emsp;&emsp;CONTACT #: <span id="name-input"><?php echo $con_Num?></span><br>
                 &emsp;&emsp;&emsp;EMPLOYER: <span id="name-input"><?php echo $emp_name?></span><br><br>
 
-                &emsp;&emsp;&emsp;Issued on <span id="name-input"><?php echo $datedate;?></span> at <span id="name-input"><?php echo $head_brgy_Name." ".$citymun_disp.","." ".$province_disp;?></span>.
+                &emsp;&emsp;&emsp;Issued on <span id="name-input"><?php echo $datedate;?></span> at <span id="name-input"><?php echo $head_brgy_Name.", ".$citymun_disp.", ".$province_disp;?></span>.
 
               </div>
               <div class="footer-holder">
@@ -213,7 +214,7 @@ bmis_log_release($db, 'Working Permit', isset($res_IDnow) ? $res_IDnow : null,
               </div>
               <div class="ccon">
                 <div class="puno1">
-                  <span id="name-input"><?php echo $capfName." ".$capmInitial."."." ".$caplName;?></span><br>
+                  <span id="name-input"><?php echo clearance_captain($db); ?></span><br>
                   &emsp;PUNONG BARANGAY
                 </div>
               </div>
