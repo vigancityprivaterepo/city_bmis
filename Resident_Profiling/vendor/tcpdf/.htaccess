@@ -1,0 +1,2 @@
+# Library code: pages load it from disk; browsers never need to open it.
+Require all denied

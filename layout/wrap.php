@@ -4,6 +4,8 @@
 // AJAX, downloads, PDFs, printouts, redirects, iframes and anonymous visitors
 // get the page exactly as it was produced.
 
+require_once __DIR__ . '/curl_compat.php';
+
 if (!function_exists('bmis_should_wrap')) {
 
 	function bmis_should_wrap(array $req) {
