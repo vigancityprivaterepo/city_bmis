@@ -153,18 +153,15 @@ if ($export === 'csv') {
 
 // ---- PDF: summary, then every receipt, then signatories ----
 if ($export === 'pdf') {
+    require_once __DIR__ . '/../layout/print_header.php';
     $h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
-    $place = one_row($db, 'SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1') ?: ['brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => ''];
-    $tc = function ($s) { return str_replace([' Of ', ' De '], [' of ', ' de '], ucwords(strtolower((string) $s))); };
-    $city = $tc($place['citymun_Name']);
     $officer = function ($position) use ($db) {
         $r = one_row($db, 'SELECT Fullname FROM accounts WHERE Position = ? LIMIT 1', 's', $position);
         return $r['Fullname'] ?? '';
     };
     $th = 'style="background-color:#e3f5ec; font-weight:bold;"';
 
-    $html = '<div style="text-align:center; line-height:1.35; color:#000000;">Republic of the Philippines<br>Province of ' . $h($tc($place['province_Name'])) . '<br>'
-        . $h(stripos($city, 'City') === 0 ? $city : 'Municipality of ' . $city) . '<br><b>BARANGAY ' . $h(strtoupper($place['brgy_Name'])) . '</b><br><br>'
+    $html = '<div style="text-align:center; line-height:1.35; color:#000000;">' . print_address_html() . '<br><br>'
         . '<span style="font-size:13pt;"><b>REPORT OF CLEARANCES AND FORMS RELEASED</b></span><br>' . $h($periodLabel) . ($typeName ? ' · ' . $h($typeName) : '') . '</div>';
 
     // Summary
@@ -217,6 +214,7 @@ if ($export === 'pdf') {
     $pdf->SetFont('helvetica', '', 9.5);
     $pdf->SetTextColor(0, 0, 0);
     $pdf->AddPage();
+    print_logos_tcpdf($pdf, 12);
     $pdf->writeHTML($html, true, false, true, false, '');
     $pdf->Output('clearance-report-' . $from . '-to-' . $to . '.pdf', 'I');
     exit;

@@ -1,5 +1,6 @@
 <?php
 require('fpdf/fpdf.php');
+require_once __DIR__ . '/../layout/print_header.php';
 
 
 
@@ -41,8 +42,11 @@ function Header()
     // Title
      $this->SetFont('Arial','B',8);
     $this->Cell(10,5,"DILG VAWC Form 1-B",0,0,'L');
-    // Title
-    $this->Ln(10);
+    if ($this->PageNo() === 1) {
+        print_letterhead_fpdf($this, 8, 22, 90);
+    } else {
+        $this->Ln(10);
+    }
         // Arial bold 15
     $this->SetFont('Arial','B',12);
     $this->Cell(336,5,"CONSOLIDATED QUARTERLY COMPLIANCE MONITORING REPORT RE: RA 9262 (AVAWC)",0,1,'C');
@@ -50,7 +54,7 @@ function Header()
     $this->Cell(336,5,"As of $a ",0,1,'C');
     
     $this->SetFont('Times','',12);
-    $this->Cell(180,5,"Municipality: INDANG",5,5,'L');
+    $this->Cell(180,5,"City/Municipality: " . strtoupper(preg_replace('/^Municipality of /', '', print_place()['city'])),5,5,'L');
     $this->Ln(3);   
     
     $this->SetFont('Arial','B',9);

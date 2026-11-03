@@ -868,6 +868,26 @@ foreach ($pdfPages as $label => $path) {
 	$r = http('GET', "$base/$path", null, $jar);
 	check("$label is a PDF", strncmp($r['body'], '%PDF', 4) === 0, substr(strip_tags($r['body']), 0, 120));
 }
+// Every report prints the barangay letterhead: both logos from Logos, place names from Barangay address.
+$letterhead = [
+	'Health drug list' => ['GET', 'Health_and_Sanitation/print.php', null],
+	'Health drug distribution' => ['GET', 'Health_and_Sanitation/print2.php', null],
+	'Health vaccinations' => ['GET', 'Health_and_Sanitation/Print3.php', null],
+	'Clearances released' => ['GET', 'Clearance_and_Forms/Report.php?export=pdf', null],
+	'Finance fund operation' => ['GET', 'Finance/printFundOperation.php?year=' . date('Y'), null],
+	'Report fund operation' => ['GET', 'Report/printFundOperation.php?year=' . date('Y'), null],
+	'River clean-up certificate' => ['GET', 'Report/rivercleanupform.php', null],
+	'AVAWC form' => ['POST', 'Report/AVAWCform.php', ['period' => '1', 'year' => date('Y'), 'asof' => 'Today']],
+	'Lupon KP form' => ['POST', 'Report/lupontagapamayapa.php', ['day' => '3rd', 'quart' => date('Y')]],
+];
+$logoCount = count_rows("SELECT COUNT(*) FROM ref_logo WHERE logo_Name IN ('Barangay Logo', 'Municipal Logo') AND LENGTH(logo_img) > 0");
+foreach ($letterhead as $label => [$method, $path, $data]) {
+	$r = http($method, "$base/$path", $data, $jar);
+	$text = gzuncompress_pdf_text($r['body']);
+	check("$label has the letterhead logos and no old Indang/Cavite address", strncmp($r['body'], '%PDF', 4) === 0
+		&& preg_match_all('#/Subtype\s*/Image#', $r['body']) >= $logoCount && !preg_match('/Indang|Cavite|Banaba/i', $text));
+}
+
 if (extension_loaded('gd')) {
 	// The print page uses the total that the list page stores in the session.
 	foreach (array('projects&y=2018', 'projects&y=2018&f=bdf', 'youth&y=2018', 'procurement') as $q) {

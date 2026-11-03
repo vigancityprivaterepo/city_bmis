@@ -1,5 +1,6 @@
 <?php
 require('fpdf/fpdf.php');
+require_once __DIR__ . '/../layout/print_header.php';
 
 
 
@@ -10,24 +11,10 @@ class PDF extends FPDF
     
 function Header()
 {
-    require('process.php');
-   
-    // Logo
-    $this->Ln(20);
-    $this->Image('logo.png',10,6,30);
-    // Arial bold 15
+    $name = strtoupper(print_officer('Barangay Captain'));
+    print_letterhead_fpdf($this, 10);
     $this->SetFont('Arial','B',15);
-    // Move to the right
-    $this->Cell(80);
-    
-   
-    // Title
-    $this->Cell(50,5,"Republic of the Philippines",5,5,'C');
-     $this->Cell(50,5,"Province of Cavite",5,5,'C');
-    $this->Cell(50,5,"Municipality of Indang",5,5,'C');
-      $this->Ln(3);
-     $this->Cell(200,5,"BARANGAY $brgy",5,5,'C');
-     $this->Ln(20);
+     $this->Ln(14);
      $this->Cell(200,5,"OFFICE OF THE BARANGAY CHAIRMAN",5,5,'C');
     // Line break
     $this->Ln(20);

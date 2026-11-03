@@ -1,5 +1,6 @@
 <?php
 require('fpdf/fpdf.php');
+require_once __DIR__ . '/../layout/print_header.php';
 
 
 
@@ -20,16 +21,21 @@ function Header()
     
    
     $this->Cell(10,5,"KP MONITORING FORM NO.1",0,0,'L');
-    // Title
-    $this->Ln(10);
+    if ($this->PageNo() === 1) {
+        print_letterhead_fpdf($this, 8, 22, 90, 'Times');
+        $this->SetFont('Times','B',12);
+    } else {
+        $this->Ln(10);
+    }
     $this->Cell(336,5,"LUPON TAGAPAMAYAPA REPORT OF CASES FILED",0,1,'C');
     $this->Cell(336,5,"ACTION AND PROBLEMS ENCOUNTERED ON KP IMPLEMENTATION",0,1,'C');
-    $this->Cell(336,5,"For the 3rd Quarter, 2017",0,1,'C');
+    $this->Cell(336,5,"For the " . trim($_POST['day'] ?? '') . " Quarter, " . trim($_POST['quart'] ?? date('Y')),0,1,'C');
     
     $this->SetFont('Times','',12);
-    $this->Cell(180,5,"Province of Cavite",5,5,'L');
-    $this->Cell(180,5,"Minicipality of Indang",5,5,'L');
-    $this->Cell(180,5,"Barangay $brgy",5,5,'L');
+    $place = print_place();
+    $this->Cell(180,5,"Province of " . $place['province'],5,5,'L');
+    $this->Cell(180,5,$place['city'],5,5,'L');
+    $this->Cell(180,5,"Barangay " . $place['brgy'],5,5,'L');
     $this->Ln(5);
     $this->Cell(180,10,"PART 1: Nature of Cases and Action Taken ",5,5,'L');
     $this->Ln(3);

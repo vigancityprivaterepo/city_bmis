@@ -1,6 +1,7 @@
  <?php session_start();
  include('dbcon.php');
  require('fpdf/fpdf.php');
+require_once __DIR__ . '/../layout/print_header.php';
 $year=(int) ($_GET['year'] ?? 0);
   $sql = mysqli_query($db , "SELECT * FROM accounts where Position = 'Barangay Captain'");
   while($row = mysqli_fetch_assoc($sql))
@@ -120,15 +121,14 @@ $pdf->SetFont('Times','',11);
 
    // Title
 	$pdf->SetFont('Arial','B',11);
-    $pdf->Cell(400,5,"",0,1,'C');
-    $pdf->Cell(400,5,"",0,1,'C');
-    $pdf->Cell(400,5,"",0,1,'C');
+    print_letterhead_fpdf($pdf, 10);
+    $pdf->SetFont('Arial','B',11);
     // Place names from Clearance & Forms > Barangay address (were hard-coded to Tambo Malaki, Indang, Cavite).
     $brgyInfo = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: array('brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => '');
     $brgyName = $brgyInfo['brgy_Name'];
     $brgyCity = ucwords(strtolower(str_replace('CITY OF ', '', strtoupper($brgyInfo['citymun_Name']))));
     $brgyProvince = ucwords(strtolower($brgyInfo['province_Name']));
-    $pdf->Cell(300,6,"Barangay Budget Preparation Form No. 454",0,1,'C');
+    $pdf->Cell(0,6,"Barangay Budget Preparation Form No. 454",0,1,'C');
     $pdf->Cell(320,6,"",0,1,'C');
     $pdf->Cell(20,6,"Barangay ",0,0,'C');
      $pdf->Cell(29,6,":",0,0,'C');

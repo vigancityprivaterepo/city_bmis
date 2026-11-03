@@ -89,11 +89,6 @@ if ($complainant) {
     }
 }
 
-// Barangay / municipality / province from the database, like the other reports.
-require_once __DIR__ . '/../db.php';
-$brgy = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: ['brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => ''];
-$place = ucwords(strtolower($brgy['citymun_Name'])) . ', ' . ucwords(strtolower($brgy['province_Name']));
-
 $reported = $date_reported ? date('F j, Y g:i A', strtotime($date_reported)) : '';
 $happened = trim(($date && $date > '1000-01-01' ? date('F j, Y', strtotime($date)) : '') . ($time ? ' ' . $time : ''));
 
@@ -110,7 +105,11 @@ $pdf->SetAutoPageBreak(true, 16);
 $pdf->SetFont('times', '', 11.5);
 $pdf->AddPage();
 
-$images = __DIR__ . '/assets/images/';
+require_once __DIR__ . '/../layout/print_header.php';
+$logoCell = function ($name) {
+    $logos = print_logos();
+    return isset($logos[$name]) ? '<img src="@' . base64_encode($logos[$name]) . '" width="72" height="72">' : '';
+};
 $section = function ($title) {
     return '<tr><td colspan="2" style="font-weight:bold; font-size:12pt; border-bottom:0.4px solid #888888;">' . e(strtoupper($title)) . '</td></tr>';
 };
@@ -118,9 +117,9 @@ $section = function ($title) {
 $html = '
 <table cellpadding="2">
     <tr>
-        <td width="18%" align="center"><img src="' . $images . 'indang_logo.png" width="72" height="72"></td>
-        <td width="64%" align="center">Republic of the Philippines<br>' . e($place) . '<br><b>BARANGAY ' . e(strtoupper($brgy['brgy_Name'])) . '</b><br><br><span style="font-size:15pt; font-weight:bold;">CASE INCIDENT REPORT</span></td>
-        <td width="18%" align="center"><img src="' . $images . '29243885_2343924225633094_5248052214366208000_n.png" width="72" height="72"></td>
+        <td width="18%" align="center">' . $logoCell('Barangay Logo') . '</td>
+        <td width="64%" align="center">' . print_address_html() . '<br><br><span style="font-size:15pt; font-weight:bold;">CASE INCIDENT REPORT</span></td>
+        <td width="18%" align="center">' . $logoCell('Municipal Logo') . '</td>
     </tr>
 </table>
 <hr>
