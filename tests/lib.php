@@ -10,6 +10,7 @@ require_once __DIR__ . '/../db.php';
 ini_set('display_errors', 'stderr');
 
 $base = rtrim(bmis_env('TEST_BASE_URL', 'http://localhost/BMIS-master'), '/');
+$basePath = rtrim((string) parse_url($base, PHP_URL_PATH), '/'); // '/BMIS-master' on XAMPP, '' on Docker
 $logFile = BMIS_ROOT . '/logs/php-error.log';
 $failures = 0;
 $passes = 0;

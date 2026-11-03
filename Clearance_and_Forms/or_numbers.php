@@ -102,7 +102,7 @@ function ctc_on_record($db, $resId) {
     }
     $st = $db->prepare("SELECT ctc_number, release_Date FROM form_release
                         WHERE res_ID = ? AND ctc_number IS NOT NULL AND ctc_number <> '' AND YEAR(release_Date) = YEAR(CURDATE())
-                        ORDER BY release_Date DESC LIMIT 1");
+                        ORDER BY release_Date DESC, release_ID DESC LIMIT 1");
     if (!$st) {
         return null;
     }

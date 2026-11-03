@@ -4,6 +4,11 @@
 // Reloading or reprinting the same OR for the same form does not log it twice.
 
 function bmis_log_release($db, $formName, $resId, $orNo, $ctcNo) {
+    // The Issue page sends the resident's ID with the printout. The printouts' own guess
+    // (a LIKE search on the printed name) can land on another resident with a similar name.
+    if (!empty($_GET['res_ID'])) {
+        $resId = (int) $_GET['res_ID'];
+    }
     $orNo = trim(substr((string) $orNo, 0, 30));
     $ctcNo = trim(substr((string) $ctcNo, 0, 30));
     $resId = ($resId === null || $resId === '') ? null : (int) $resId;

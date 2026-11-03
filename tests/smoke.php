@@ -881,11 +881,14 @@ $letterhead = [
 	'Lupon KP form' => ['POST', 'Report/lupontagapamayapa.php', ['day' => '3rd', 'quart' => date('Y')]],
 ];
 $logoCount = count_rows("SELECT COUNT(*) FROM ref_logo WHERE logo_Name IN ('Barangay Logo', 'Municipal Logo') AND LENGTH(logo_img) > 0");
+// Words the printouts once had typed in; they may only appear if they are the stored address.
+$place = strtolower(implode(' ', mysqli_fetch_row(mysqli_query($db, 'SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1')) ?: []));
+$oldWords = implode('|', array_filter(['Indang', 'Cavite', 'Banaba'], function ($w) use ($place) { return strpos($place, strtolower($w)) === false; }));
 foreach ($letterhead as $label => [$method, $path, $data]) {
 	$r = http($method, "$base/$path", $data, $jar);
 	$text = gzuncompress_pdf_text($r['body']);
-	check("$label has the letterhead logos and no old Indang/Cavite address", strncmp($r['body'], '%PDF', 4) === 0
-		&& preg_match_all('#/Subtype\s*/Image#', $r['body']) >= $logoCount && !preg_match('/Indang|Cavite|Banaba/i', $text));
+	check("$label has the letterhead logos and no typed-in old address", strncmp($r['body'], '%PDF', 4) === 0
+		&& preg_match_all('#/Subtype\s*/Image#', $r['body']) >= $logoCount && ($oldWords === '' || !preg_match("/$oldWords/i", $text)));
 }
 
 echo "Upload and web shell protection\n";

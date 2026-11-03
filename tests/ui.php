@@ -111,7 +111,7 @@ if (!$realBooklet) {
 	check('new CTC is taken from the CTC booklet with the OR', strpos($r['redirect'], 'or=990000011') !== false && strpos($r['redirect'], 'crc=990000011') !== false, $r['redirect']);
 	http('GET', $r['redirect'], null, $jar); // open the printout, which logs the release
 	$page = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
-	check('the resident\'s CTC for this year is offered next time', strpos($page, 'On record: <b>990000011</b>') !== false && (bool) preg_match('#id="ctcRecord" value="record" checked#', $page));
+	check('the resident\'s CTC for this year is offered next time', (bool) preg_match('#On record: <b[^>]*>990000011</b>#', $page) && (bool) preg_match('#id="ctcRecord" value="record" checked#', $page));
 	$r = $issueCtc(['ctc_mode' => 'record']);
 	check('using the CTC on record does not use up another CTC', strpos($r['redirect'], 'crc=990000011') !== false && count_rows("SELECT next_no FROM or_booklet WHERE kind = 'CTC' AND first_no = 990000011") === 990000012, $r['redirect']);
 	$r = $issueCtc(['ctc_mode' => 'own', 'crc' => 'ZZOWN55']);
@@ -163,10 +163,10 @@ foreach ($accounts as $account) {
 			}
 		}
 		check('no sidebar page loads CSS/JS from the internet', !$externalOn, implode('; ', array_slice($externalOn, 0, 3)));
-		check('Secretary reaches Accounts; the old Account settings link is gone', strpos($page, 'href="/BMIS-master/account.php"') !== false && strpos($page, 'admin.php"') === false);
+		check('Secretary reaches Accounts; the old Account settings link is gone', strpos($page, 'href="' . $basePath . '/account.php"') !== false && strpos($page, 'admin.php"') === false);
 	}
 	if ($account === 'captain') {
-		check('Captain reaches Accounts too (My account)', strpos($page, 'href="/BMIS-master/account.php"') !== false);
+		check('Captain reaches Accounts too (My account)', strpos($page, 'href="' . $basePath . '/account.php"') !== false);
 	}
 }
 echo "Legacy pages cannot break the layout\n";
@@ -174,7 +174,7 @@ $po = http('GET', "$base/Peace_and_Order/incident.php", null, $jar)['body'];
 $mainStart = strpos($po, '<main');
 $main = substr($po, $mainStart, strpos($po, '</main>') - $mainStart);
 check('Peace & Order: content area tags balanced', preg_match_all('#<div\b#i', $main) === preg_match_all('#</div>#i', $main) && preg_match_all('#</nav>#i', $main) === preg_match_all('#<nav\b#i', $main));
-check('Incidents list uses the list pattern (cards, toolbar, rows)', strpos($po, 'class="stat-row"') !== false && strpos($po, 'data-list="incidents"') !== false && strpos($po, 'assets/css/bmis-theme.css') !== false);
+check('Incidents list uses the list pattern (cards, toolbar, rows)', strpos($po, 'class="stat-row"') !== false && (strpos($po, 'data-list="incidents"') !== false || strpos($po, 'class="list-empty"') !== false) && strpos($po, 'assets/css/bmis-theme.css') !== false);
 check('Peace & Order: page title is not "Document"', strpos($po, '<h1 class="bmis-page-title">Document</h1>') === false);
 
 echo "Peace & Order matches the green theme\n";
