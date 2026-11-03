@@ -220,8 +220,8 @@ $pdf->SetFont('Times','',11);
     $pdf->Cell(60,5,"Approved by:",0,0,'R');
     $pdf->Ln(15);
     $pdf->SetFont('Arial','BU',11);
-	$secname = $_SESSION['treasurer'];
-	$name = $_SESSION['captain'];
+	$secname = print_officer('Barangay Treasurer');
+	$name = print_officer('Barangay Captain');
    $pdf->Cell(130,5,"$secname",0,0,'L');
    $pdf->Cell(60,6,"$name",5,1,'L');
   

@@ -1,7 +1,8 @@
 <?php 
 include("dbcon.php");
 session_start();
-$id = $_GET['id'];
+$id = (int) ($_GET['id'] ?? 0);
+$reportdescription = 'Finance reports';
 ?>
 <!DOCTYPE html>
 <html lang="en">

@@ -1,7 +1,7 @@
 <?php
   require __DIR__ . '/../connection.php';
-  $or = $_GET['or'];
-  $ctc = $_GET['ctc'];
+  $or = $_GET['or'] ?? '';
+  $ctc = $_GET['ctc'] ?? '';
   $datedate = date('Y-m-d H:i:s');
 ?>
 <!DOCTYPE>

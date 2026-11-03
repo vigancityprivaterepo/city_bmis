@@ -73,10 +73,22 @@ if (!defined('BMIS_ROOT')) {
 	if (!is_dir($logDir)) {
 		@mkdir($logDir, 0775, true);
 	}
+	$logFile = $logDir . '/php-error.log';
+	// Start a new log past 20 MB; the previous one is kept as php-error.log.1.
+	if (@filesize($logFile) > 20 * 1024 * 1024) {
+		@rename($logFile, $logFile . '.1');
+	}
 	ini_set('log_errors', '1');
-	ini_set('error_log', $logDir . '/php-error.log');
+	ini_set('error_log', $logFile);
 	ini_set('display_errors', bmis_env('APP_DEBUG', 'false') === 'true' ? '1' : '0');
 	error_reporting(E_ALL);
+
+	// TCPDF and FPDF raise PHP 8.5 deprecation notices on every PDF (tens of thousands a
+	// day); they say nothing about BMIS and buried the real warnings. Drop those only.
+	set_error_handler(function ($errno, $errstr, $errfile) {
+		return ($errno & (E_DEPRECATED | E_USER_DEPRECATED))
+			&& preg_match('#[\\\\/](tcpdf|fpdf)[\\\\/]#i', $errfile) === 1;
+	});
 
 	// The code base checks query results for false (PHP 7 behaviour).
 	// PHP 8.1+ throws instead, turning every failed query into a fatal page.

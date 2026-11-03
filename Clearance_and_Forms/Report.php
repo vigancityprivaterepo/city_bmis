@@ -120,34 +120,34 @@ if ($export === 'csv') {
     header('Content-Disposition: attachment; filename="clearance-report-' . $from . '-to-' . $to . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // Excel reads UTF-8 (₱, ñ) correctly with a BOM
-    fputcsv($out, ['Report of clearances and forms released', $periodLabel, $typeName ?: 'All clearances and forms']);
-    fputcsv($out, []);
-    fputcsv($out, ['Summary']);
+    fputcsv($out, ['Report of clearances and forms released', $periodLabel, $typeName ?: 'All clearances and forms'], ',', '"', '');
+    fputcsv($out, [], ',', '"', '');
+    fputcsv($out, ['Summary'], ',', '"', '');
     if ($group === 'month') {
-        fputcsv($out, ['Month', 'Released', 'Amount (PHP)']);
+        fputcsv($out, ['Month', 'Released', 'Amount (PHP)'], ',', '"', '');
         foreach ($byMonth as $ym => $m) {
-            fputcsv($out, [$monthLabel($ym), $m['count'], number_format($m['amount'], 2, '.', '')]);
+            fputcsv($out, [$monthLabel($ym), $m['count'], number_format($m['amount'], 2, '.', '')], ',', '"', '');
         }
-        fputcsv($out, ['Total', $total['count'], number_format($total['amount'], 2, '.', '')]);
+        fputcsv($out, ['Total', $total['count'], number_format($total['amount'], 2, '.', '')], ',', '"', '');
     } else {
-        fputcsv($out, ['Clearance / form', 'Purpose', 'Released', 'Amount (PHP)']);
+        fputcsv($out, ['Clearance / form', 'Purpose', 'Released', 'Amount (PHP)'], ',', '"', '');
         foreach ($byType as $name => $t) {
             foreach ($t['purposes'] as $purpose => $p) {
-                fputcsv($out, [$name, $purpose, $p['count'], number_format($p['amount'], 2, '.', '')]);
+                fputcsv($out, [$name, $purpose, $p['count'], number_format($p['amount'], 2, '.', '')], ',', '"', '');
             }
         }
-        fputcsv($out, ['Total', '', $total['count'], number_format($total['amount'], 2, '.', '')]);
+        fputcsv($out, ['Total', '', $total['count'], number_format($total['amount'], 2, '.', '')], ',', '"', '');
     }
-    fputcsv($out, []);
-    fputcsv($out, ['Details of receipts']);
-    fputcsv($out, ['Date', 'OR no.', 'Requestor', 'Clearance / form', 'Purpose', 'CTC no.', 'Amount (PHP)']);
+    fputcsv($out, [], ',', '"', '');
+    fputcsv($out, ['Details of receipts'], ',', '"', '');
+    fputcsv($out, ['Date', 'OR no.', 'Requestor', 'Clearance / form', 'Purpose', 'CTC no.', 'Amount (PHP)'], ',', '"', '');
     foreach ($releases as $r) {
         fputcsv($out, [substr($r['release_Date'], 0, 10), $r['or_number'], release_requestor($r), $r['clearance_form'] ?? $unknownType,
-            $r['purpose'], $r['ctc_number'], number_format(release_amount($r), 2, '.', '')]);
+            $r['purpose'], $r['ctc_number'], number_format(release_amount($r), 2, '.', '')], ',', '"', '');
     }
-    fputcsv($out, ['Total', '', '', '', '', '', number_format($total['amount'], 2, '.', '')]);
-    fputcsv($out, []);
-    fputcsv($out, [$notes]);
+    fputcsv($out, ['Total', '', '', '', '', '', number_format($total['amount'], 2, '.', '')], ',', '"', '');
+    fputcsv($out, [], ',', '"', '');
+    fputcsv($out, [$notes], ',', '"', '');
     exit;
 }
 

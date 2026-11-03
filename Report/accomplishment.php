@@ -1,7 +1,8 @@
 <?php
  session_start();
-$id = $_GET['id']; 
+$id = (int) ($_GET['id'] ?? 0);
  include('dbcon.php');
+ require_once __DIR__ . '/../layout/print_header.php';
  $query = "SELECT * FROM report_accomplishsment WHERE accom_ID = '$id'";
 						$res = mysqli_query($db,$query);
 					$row = mysqli_fetch_array($res);
@@ -21,7 +22,7 @@ $pdf->SetFont('Times','',12);
  $pdf->Image($picngbmis1, 160, 10, 33, 28, $picngbmis1Type); 
    
    
-    $brgy = strtoupper($_SESSION['barangay']);
+    $brgy = strtoupper(print_place()['brgy']);
     $month = $row['month'];
     $year = $row['year'];
     $comt = $row['committee'];

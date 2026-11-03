@@ -62,7 +62,7 @@ require('fpdf/fpdf.php');
     $row = mysqli_fetch_array($result);
     $out=$row["collection_sum"];
     $out = '<tr>   
-                          <td></td><td><b>Total Collection:</b></td><td>'.number_format($out,2).'</td>
+                          <td></td><td><b>Total Collection:</b></td><td>'.number_format((float) $out,2).'</td>
                           </tr>';
     return $out;
 
@@ -91,7 +91,7 @@ require('fpdf/fpdf.php');
     $row1 = mysqli_fetch_array($result1);
     $out = $row1["disbursement_sum"];
     $out = '<tr>   
-                          <td></td><td><b>Total Disbursement:</b></td><td>'.number_format($out,2).'</td>
+                          <td></td><td><b>Total Disbursement:</b></td><td>'.number_format((float) $out,2).'</td>
                           </tr>';
     return $out;
  }
@@ -267,7 +267,7 @@ include("dbcon.php");
       //TOTAL
       $pdf->Cell(50,5,"" ,1,0,'C');
       $pdf->Cell(100,5,"TOTAL COLLECTION" ,1,0,'C');
-      $pdf->Cell(50,5,number_format(fetch_t1(),2) ,1,1,'R');
+      $pdf->Cell(50,5,number_format((float) fetch_t1(),2) ,1,1,'R');
 
       $pdf->Ln(15);
 
@@ -290,7 +290,7 @@ include("dbcon.php");
      
     $pdf->Cell(50,5,"" ,1,0,'C');
     $pdf->Cell(100,5,"TOTAL DISBURSEMENT" ,1,0,'C');
-    $pdf->Cell(50,5,number_format(fetch_t2(),2) ,1,1,'R');
+    $pdf->Cell(50,5,number_format((float) fetch_t2(),2) ,1,1,'R');
     
     $pdf->Ln(10);
     

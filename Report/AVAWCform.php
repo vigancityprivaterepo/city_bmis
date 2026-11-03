@@ -13,25 +13,25 @@ function Header()
 {
     session_start();
    
-    $b1 = $_POST['barangaychairman1'];
-    $b2 = $_POST['barangaychairman2'];
-    $b3 = $_POST['barangaychairman3'];
-    $b4 = $_POST['barangaychairman4'];
-    $b5 = $_POST['barangaychairman5'];
-   $b6 = $_POST['barangaychairman6'];
-     $b7 = $_POST['barangaychairman7'];
-    $b8 = $_POST['barangaychairman8'];
-    $b9 = $_POST['barangaychairman9'];
-    $b10 = $_POST['barangaychairman10'];
-    $b11 = $_POST['barangaychairman11'];
-   $b12 = $_POST['barangaychairman12'];
-     $b13 = $_POST['barangaychairman13'];
-    $b14 = $_POST['barangaychairman14'];
-    $b15 = $_POST['barangaychairman15'];
-   $b16 = $_POST['barangaychairman16'];
-    $p = $_POST['period'];
-     $y = $_POST['year'];
-     $a = $_POST['asof'];
+    $b1 = ($_POST['barangaychairman1'] ?? '');
+    $b2 = ($_POST['barangaychairman2'] ?? '');
+    $b3 = ($_POST['barangaychairman3'] ?? '');
+    $b4 = ($_POST['barangaychairman4'] ?? '');
+    $b5 = ($_POST['barangaychairman5'] ?? '');
+   $b6 = ($_POST['barangaychairman6'] ?? '');
+     $b7 = ($_POST['barangaychairman7'] ?? '');
+    $b8 = ($_POST['barangaychairman8'] ?? '');
+    $b9 = ($_POST['barangaychairman9'] ?? '');
+    $b10 = ($_POST['barangaychairman10'] ?? '');
+    $b11 = ($_POST['barangaychairman11'] ?? '');
+   $b12 = ($_POST['barangaychairman12'] ?? '');
+     $b13 = ($_POST['barangaychairman13'] ?? '');
+    $b14 = ($_POST['barangaychairman14'] ?? '');
+    $b15 = ($_POST['barangaychairman15'] ?? '');
+   $b16 = ($_POST['barangaychairman16'] ?? '');
+    $p = ($_POST['period'] ?? '');
+     $y = ($_POST['year'] ?? '');
+     $a = ($_POST['asof'] ?? '');
    
 
 
@@ -229,8 +229,8 @@ function Header()
     $this->Cell(170,5,"Sumitted by:" ,0,0);
     $this->Cell(1,20,"" ,0,1,'C');
     $this->SetFont('Arial','BU',12); 
-    $cap=$_POST['cap'];
-    $desk=$_POST['desk'];
+    $cap=($_POST['cap'] ?? '');
+    $desk=($_POST['desk'] ?? '');
 $this->Cell(170,5,"  $desk  " ,0,0);
     $this->Cell(170,5,"   $cap  " ,0,0);
     $this->Cell(1,6,"" ,0,1,'C');
