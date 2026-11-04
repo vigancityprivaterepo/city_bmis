@@ -13,5 +13,10 @@ until php -r 'require "config.php"; $c = @mysqli_connect(DB_HOST, DB_USER, DB_PA
     sleep 2
 done
 
-php db/migrate.php
+# BMIS_DEMO_DATA=1 also loads the demo records into a brand-new database (for testing).
+if [ "${BMIS_DEMO_DATA:-0}" = "1" ]; then
+    php db/migrate.php --with-demo
+else
+    php db/migrate.php
+fi
 exec "$@"

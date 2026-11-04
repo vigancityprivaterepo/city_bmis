@@ -31,7 +31,7 @@ git clone https://github.com/rhalp10/BMIS.git
 **Setup (XAMPP)**
 1. Copy the project into `htdocs` (for example `C:\xampp\htdocs\BMIS-master`).
 2. In `C:\xampp\php\php.ini`, enable the GD extension by removing the `;` from `;extension=gd`, then restart Apache. GD is needed for the Special Projects and blotter PDFs.
-3. Create a database named `bmis_db` and import `db/bmis_db.sql`.
+3. Create an empty database named `bmis_db`. Step 4 loads `db/bmis_db.sql` into it: a clean start for a barangay of the City of Vigan, Ilocos Sur (address Mindoro, City of Vigan; Vigan's 39 barangays with their PSGC codes; the City of Vigan seal as both logos). It has the tables and reference lists only, no residents or transactions, and one login: `admin` / `admin`. Change that password and set the barangay's own address and seal (Clearance & Forms > Barangay address and Logos) right after installing.
 4. Apply the migrations: `php db/migrate.php` (from the project root, after step 5). It applies every file in `db/migrations/` that has not run yet, in filename order, and records each one in the `schema_migrations` table, so it is safe to run after every update. A database whose migrations were applied by hand before this runner existed needs `php db/migrate.php --baseline` once; `--status` lists applied and pending migrations.
 5. Copy `.env.example` to `.env` and set your database host, port, name, user and password. Set `DB_PORT` to the port in your `my.ini` (XAMPP uses 3306 by default; some installs use 3307). All database connections read these settings, so no PHP files need editing.
 6. If the project is **not** at `C:\xampp\htdocs\BMIS-master`, change the absolute path to `layout/wrap.php` in three places: the two `php_value auto_prepend_file` lines at the bottom of `.htaccess` (Apache with mod_php, as in XAMPP) and the `auto_prepend_file` line in `.user.ini` (hosts running PHP-FPM/CGI). That file puts every page inside the app layout. **A wrong path is a fatal error on every page, including the login page.** Run `php tests/nav.php` in the deployed folder: its "Deployment" checks fail if a path is wrong.
@@ -45,7 +45,7 @@ One web container (PHP 8.5 + Apache) and one MariaDB 11.4 container, configured 
 2. `docker compose -f docker/compose.yml up -d --build`
 3. Open `http://localhost:8080` (change `BMIS_HTTP_PORT` in `docker/.env` if 8080 is taken).
 
-On every start the web container waits for the database and runs `php db/migrate.php`. An empty database gets `db/bmis_db.sql` (the demo data, demo logins below) plus all migrations; after an update only the new migrations run. Data lives in Docker volumes: `db-data` (the database), `uploads` (announcement pictures) and `logs`. The database port is not published.
+On every start the web container waits for the database and runs `php db/migrate.php`. An empty database gets `db/bmis_db.sql` (the clean Vigan start, login `admin` / `admin`) plus all migrations; with `BMIS_DEMO_DATA=1` in `docker/.env` it also gets the demo records below, for testing; after an update only the new migrations run. Data lives in Docker volumes: `db-data` (the database), `uploads` (announcement pictures) and `logs`. The database port is not published.
 
 - Back up: `docker compose -f docker/compose.yml exec db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --databases bmis_db' > backup.sql`
 - Update: `git pull`, then `docker compose -f docker/compose.yml up -d --build`
@@ -92,7 +92,7 @@ php tests/smoke.php   # main form of each module, clearances, PDFs
   PDFs work without it (`layout/curl_compat.php`), but sending SMS needs curl.
 
 ## Demo credentials
-Passwords are stored hashed. These logins still work after the hashing migration; change them before real use.
+A real install has only `admin` / `admin`. The logins below exist only in the optional demo records (`db/demo_data.sql`: 13 residents, officials, releases, budgets and reports), which the automated tests use. Load them into a new, empty database with `php db/migrate.php --with-demo` (Docker: `BMIS_DEMO_DATA=1`); never on a database with real records. Passwords are stored hashed.
 
 | Username       | Password       |
 |----------------|----------------|

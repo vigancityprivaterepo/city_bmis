@@ -318,8 +318,12 @@ $setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['search' => "x' 
 check('address search is not open to SQL injection', strpos($setter, 'No barangay matches') !== false);
 $setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['a1' => $addr['brgy_Name'], 'a2' => $addr['citymun_Name'], 'a3' => $addr['province_Name'], 'labuleh' => ''], $jar)['body'];
 check('address page shows the saved address and confirms in a popup', strpos($setter, 'Address saved.') !== false && strpos($setter, 'id="confirmModal"') !== false && strpos($setter, 'id="currentAddress"') !== false);
-$setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['search' => 'Vigan', 'searchbtn' => 'Search'], $jar)['body'];
-check('searching a city without barangays offers to type the address', strpos($setter, 'data-place="CITY OF VIGAN (Capital), ILOCOS SUR"') !== false);
+$setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['search' => 'Bantay', 'searchbtn' => 'Search'], $jar)['body'];
+check('searching a city without barangays offers to type the address', strpos($setter, 'data-place="BANTAY, ILOCOS SUR"') !== false);
+if (count_rows("SELECT COUNT(*) FROM ref_brgy WHERE citymun_Code = '012934'") > 0) {
+	$setter = http('POST', "$base/Clearance_and_Forms/setter.php", ['search' => 'Mindoro', 'searchbtn' => 'Search'], $jar)['body'];
+	check('Vigan barangays are listed (Mindoro)', strpos($setter, 'data-brgy="Mindoro"') !== false);
+}
 http('POST', "$base/Clearance_and_Forms/setter.php", ['a1' => 'ZZTEST', 'place' => 'NOWHERE, NO PROVINCE', 'labuleh' => ''], $jar);
 check('typed address with an unknown city is refused', count_rows("SELECT COUNT(*) FROM brgy_address_info WHERE brgy_Name = 'ZZTEST'") === 0);
 http('POST', "$base/Clearance_and_Forms/setter.php", ['a1' => 'ZZTEST', 'place' => 'CITY OF VIGAN (Capital), ILOCOS SUR', 'labuleh' => ''], $jar);

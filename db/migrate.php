@@ -8,14 +8,20 @@
 //                                  for a database that was migrated by hand before this
 //                                  runner existed (e.g. an XAMPP install)
 //   php db/migrate.php --status    list applied and pending migrations
+//   php db/migrate.php --with-demo on a new, empty database only: also load db/demo_data.sql
+//                                  (demo residents and logins used by tests/*.php)
 if (PHP_SAPI !== 'cli') {
     exit("Run from the command line.\n");
 }
 require __DIR__ . '/../config.php';
 
 $mode = $argv[1] ?? '';
+$withDemo = $mode === '--with-demo';
+if ($withDemo) {
+    $mode = '';
+}
 if (!in_array($mode, ['', '--baseline', '--status'], true)) {
-    fwrite(STDERR, "Usage: php db/migrate.php [--baseline|--status]\n");
+    fwrite(STDERR, "Usage: php db/migrate.php [--baseline|--status|--with-demo]\n");
     exit(2);
 }
 
@@ -68,6 +74,7 @@ if (!$tracked) {
     $db->query('CREATE TABLE schema_migrations (filename VARCHAR(190) NOT NULL PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4')
         or fail($db->error);
     if (!$tables) {
+        $fresh = true;
         echo "Loading db/bmis_db.sql into empty database " . DB_NAME . "\n";
         run_sql_file($db, __DIR__ . '/bmis_db.sql');
     }
@@ -105,3 +112,17 @@ foreach ($pending as $file) {
     $record->execute() or fail($db->error);
 }
 echo ($mode === '--baseline' ? 'Recorded ' : 'Applied ') . count($pending) . ' migration(s) on ' . DB_NAME . ".\n";
+
+if ($withDemo) {
+    if (empty($fresh)) {
+        echo "Demo data not loaded: " . DB_NAME . " was not empty.\n";
+        exit(0);
+    }
+    echo "Loading db/demo_data.sql\n";
+    run_sql_file($db, __DIR__ . '/demo_data.sql');
+    // The demo logins are stored as typed (password = username); hash them like real ones.
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/migrations/2026_10_28_03_hash_account_passwords.php'), $code);
+    if ($code !== 0) {
+        fail('hashing the demo passwords failed');
+    }
+}

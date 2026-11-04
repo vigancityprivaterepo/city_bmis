@@ -48,6 +48,7 @@ services:
       DB_USER: ${DB_USER:-bmis}
       DB_PASS: ${DB_PASS:?set DB_PASS in docker/.env}
       APP_DEBUG: ${APP_DEBUG:-false}
+      BMIS_DEMO_DATA: ${BMIS_DEMO_DATA:-0}
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Manila}
       SMS_GATEWAY_EMAIL: ${SMS_GATEWAY_EMAIL:-}
       SMS_GATEWAY_PASSWORD: ${SMS_GATEWAY_PASSWORD:-}
