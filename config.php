@@ -63,9 +63,52 @@ if (!defined('BMIS_ROOT')) {
 
 	define('DB_HOST', bmis_env('DB_HOST', 'localhost'));
 	define('DB_PORT', (int) bmis_env('DB_PORT', 3306));
-	define('DB_NAME', bmis_env('DB_NAME', 'bmis_db'));
 	define('DB_USER', bmis_env('DB_USER', 'root'));
 	define('DB_PASS', bmis_env('DB_PASS', ''));
+	// The list of barangays and their databases (db/barangay.php manages it).
+	define('DB_CENTRAL', bmis_env('DB_CENTRAL', 'bmis_central'));
+
+	// One database per barangay. A page opened at .../BMIS-master/mindoro/... runs for the
+	// barangay "mindoro" (layout/wrap.php reads it from the address and defines
+	// BMIS_TENANT; scripts can set BMIS_TENANT in the environment) and uses the database
+	// the central list gives for it. Without a barangay in the address, DB_NAME is used.
+	function bmis_barangay($code) {
+		$conn = @mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_CENTRAL, DB_PORT);
+		if (!$conn) {
+			return null;
+		}
+		$st = mysqli_prepare($conn, 'SELECT code, name, db_name FROM barangay WHERE code = ? AND active = 1');
+		if (!$st) {
+			return null;
+		}
+		mysqli_stmt_bind_param($st, 's', $code);
+		mysqli_stmt_execute($st);
+		$row = mysqli_fetch_assoc(mysqli_stmt_get_result($st)) ?: null;
+		mysqli_close($conn);
+		return $row;
+	}
+
+	$tenant = defined('BMIS_TENANT') ? BMIS_TENANT : (string) bmis_env('BMIS_TENANT', '');
+	$dbName = bmis_env('DB_NAME', 'bmis_db');
+	if ($tenant !== '') {
+		mysqli_report(MYSQLI_REPORT_OFF);
+		$barangay = preg_match('/^[a-z0-9][a-z0-9-]{0,39}$/', $tenant) ? bmis_barangay($tenant) : null;
+		if (!$barangay) {
+			if (PHP_SAPI === 'cli') {
+				fwrite(STDERR, "No active barangay \"$tenant\" in " . DB_CENTRAL . ".\n");
+				exit(1);
+			}
+			http_response_code(404);
+			header('Content-Type: text/html; charset=utf-8');
+			exit('<!DOCTYPE html><title>Barangay not found</title><p style="font-family:sans-serif;margin:3em">There is no barangay at this address. Check the link you were given.</p>');
+		}
+		if (!defined('BMIS_TENANT')) {
+			define('BMIS_TENANT', $tenant);
+		}
+		define('BMIS_TENANT_NAME', $barangay['name']);
+		$dbName = $barangay['db_name'];
+	}
+	define('DB_NAME', $dbName);
 
 	// Errors go to logs/php-error.log; only shown on screen when APP_DEBUG=true.
 	// Printed warnings were breaking header() redirects on every form.

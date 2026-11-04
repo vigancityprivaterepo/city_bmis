@@ -13,7 +13,7 @@ RUN apt-get update \
 
 COPY docker/php.ini /usr/local/etc/php/conf.d/bmis.ini
 COPY docker/apache-bmis.conf /etc/apache2/conf-available/zz-bmis.conf
-RUN a2enconf zz-bmis && a2enmod headers
+RUN a2enconf zz-bmis && a2enmod headers rewrite
 
 COPY --chown=root:root . /var/www/html/
 # .htaccess and .user.ini name wrap.php by its XAMPP path; point them at the container path.

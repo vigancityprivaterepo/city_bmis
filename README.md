@@ -51,6 +51,24 @@ On every start the web container waits for the database and runs `php db/migrate
 - Update: `git pull`, then `docker compose -f docker/compose.yml up -d --build`
 - Run the tests inside the container: `docker cp tests bmis-web-1:/var/www/html/tests`, then `docker compose -f docker/compose.yml exec -e TEST_BASE_URL=http://localhost web php tests/smoke.php` (the image does not ship the tests).
 
+**One database per barangay**
+
+Every barangay has its own address and its own database; logins and records never cross between them.
+
+- Address: `http://localhost/BMIS-master/<code>/`, for example `/BMIS-master/mindoro/` (on Docker `http://localhost:8080/mindoro/`). The login page shows that barangay's name and seal, accounts are checked against that barangay's database only, and every page keeps the barangay in its links. A session from one barangay is refused at another barangay's address; an unknown or disabled code answers 404. The address without a code still uses `DB_NAME`, as before.
+- The list of barangays is in the central database `bmis_central` (`DB_CENTRAL` in `.env`). Manage it from the project root:
+  ```
+  php db/barangay.php init                                  # once: create the central list
+  php db/barangay.php add mindoro "Mindoro" --db=bmis_db    # use an existing database
+  php db/barangay.php add tamag "Tamag"                     # new, empty database bmis_tamag; prints the first login
+  php db/barangay.php list
+  php db/barangay.php disable tamag                         # blocks the address, keeps the data
+  php db/barangay.php migrate-all                           # after an update: new migrations for every barangay
+  ```
+  A new barangay starts from the clean Vigan database with its own name and one login, `admin` with a random password shown once. Its Secretary then creates the other accounts in Accounts.
+- Docker runs `init` and `migrate-all` on every start; add barangays with `docker compose -f docker/compose.yml exec web php db/barangay.php add <code> "<Name>"`.
+- `php tests/tenant.php` checks the separation (it creates and removes a barangay "zztest").
+
 **How the layout works**
 
 - `layout/nav.php` defines the sidebar (modules, their pages, and which roles see each module). To add or rename a page in the menu, edit `bmis_nav_modules()`; to change who sees a module, edit `bmis_role_module_keys()`.

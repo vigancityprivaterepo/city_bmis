@@ -19,4 +19,8 @@ if [ "${BMIS_DEMO_DATA:-0}" = "1" ]; then
 else
     php db/migrate.php
 fi
+# The central list of barangays (one database each, at .../<code>/), and new migrations
+# for every barangay in it. Add barangays with: php db/barangay.php add <code> "<Name>"
+php db/barangay.php init
+php db/barangay.php migrate-all
 exec "$@"

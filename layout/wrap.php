@@ -6,6 +6,21 @@
 
 require_once __DIR__ . '/curl_compat.php';
 
+// Barangay from the address: .htaccess serves .../BMIS-master/mindoro/page.php as page.php
+// with BMIS_TENANT=mindoro. config.php then uses that barangay's database (or answers 404),
+// and each barangay gets its own session cookie, so a login never carries over to another.
+if (PHP_SAPI !== 'cli' && !defined('BMIS_TENANT')) {
+	foreach (['REDIRECT_REDIRECT_BMIS_TENANT', 'REDIRECT_BMIS_TENANT', 'BMIS_TENANT'] as $bmisKey) {
+		if (!empty($_SERVER[$bmisKey])) {
+			define('BMIS_TENANT', strtolower((string) $_SERVER[$bmisKey]));
+			require_once dirname(__DIR__) . '/config.php';
+			session_name('BMIS' . preg_replace('/[^a-z0-9]/', '', BMIS_TENANT));
+			break;
+		}
+	}
+	unset($bmisKey);
+}
+
 if (!function_exists('bmis_should_wrap')) {
 
 	function bmis_should_wrap(array $req) {
@@ -213,8 +228,7 @@ if (!function_exists('bmis_should_wrap')) {
 		}
 
 		require_once __DIR__ . '/shell.php';
-		$scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-		$base = substr($scriptName, 0, strlen($scriptName) - strlen($path));
+		$base = bmis_base_url($path);
 		$page = bmis_transform_legacy($html, $path);
 		echo bmis_render_shell([
 			'title' => $page['title'],
@@ -257,6 +271,14 @@ if (!function_exists('bmis_should_wrap')) {
 		return $data;
 	}
 
+	// Address of the project root as the browser sees it, e.g. /BMIS-master/ or, for a
+	// barangay, /BMIS-master/mindoro/.
+	function bmis_base_url($path) {
+		$scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+		$base = substr($scriptName, 0, strlen($scriptName) - strlen($path));
+		return $base . (defined('BMIS_TENANT') ? BMIS_TENANT . '/' : '');
+	}
+
 	// Pages a visitor may open without logging in.
 	function bmis_public_page($path) {
 		return in_array(strtolower($path), ['index.php', 'about.php', 'accountlogout.php'], true);
@@ -276,17 +298,18 @@ if (!function_exists('bmis_should_wrap')) {
 			return;
 		}
 		$id = null;
-		if (session_status() === PHP_SESSION_ACTIVE) {
-			$id = $_SESSION['id'] ?? null;
-		} elseif (isset($_COOKIE[session_name()])) {
+		if (session_status() === PHP_SESSION_NONE && isset($_COOKIE[session_name()])) {
 			session_start(['read_and_close' => true]);
-			$id = $_SESSION['id'] ?? null;
+		}
+		$id = $_SESSION['id'] ?? null;
+		// A session belongs to the barangay it logged in to.
+		if (($_SESSION['tenant'] ?? '') !== (defined('BMIS_TENANT') ? BMIS_TENANT : '')) {
+			$id = null;
 		}
 		if (!empty($id)) {
 			return;
 		}
-		$scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-		$base = substr($scriptName, 0, strlen($scriptName) - strlen($path));
+		$base = bmis_base_url($path);
 		$ajax = strcasecmp($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '', 'XMLHttpRequest') === 0;
 		if ($ajax) {
 			http_response_code(401);

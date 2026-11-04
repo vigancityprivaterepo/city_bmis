@@ -4,6 +4,23 @@
 </FilesMatch>
 RedirectMatch 404 /\.git
 
+# One address per barangay: .../BMIS-master/mindoro/... runs the same pages for the
+# barangay "mindoro" (BMIS_TENANT; layout/wrap.php and config.php pick its database).
+# Real files and folders always win, so the plain addresses keep working.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # .../mindoro -> .../mindoro/ so the page's relative links keep the barangay.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9][a-z0-9-]{0,39})$ %{REQUEST_URI}/ [R=302,L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9][a-z0-9-]{0,39})/$ index.php [E=BMIS_TENANT:$1,L,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9][a-z0-9-]{0,39})/(.+)$ $2 [E=BMIS_TENANT:$1,L,QSA]
+</IfModule>
+
 # Hide PHP errors from visitors from the first line of every script
 # (config.php re-enables them when APP_DEBUG=true).
 <IfModule mod_php.c>

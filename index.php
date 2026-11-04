@@ -130,6 +130,7 @@ if (isset($_POST['submit'])) {
 				}
 				session_regenerate_id(true);
 				$_SESSION['id'] = $accnt['ID'];
+				$_SESSION['tenant'] = defined('BMIS_TENANT') ? BMIS_TENANT : ''; // the barangay this login belongs to
 		$pos = $accnt['position_id'];
 				$position=$accnt['Position'];
 				$committee=$accnt['Committee'];
