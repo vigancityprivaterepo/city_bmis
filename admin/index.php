@@ -177,7 +177,7 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
     </main>
 
     <div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addTitle" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-centered">
             <form class="modal-content" method="post" id="addForm">
                 <input type="hidden" name="token" value="<?php echo e(admin_token()); ?>">
                 <input type="hidden" name="action" value="add">
@@ -212,7 +212,7 @@ foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, tru
         </div>
     </div>
     <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginTitle" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-centered">
             <form class="modal-content" method="post" autocomplete="off">
                 <input type="hidden" name="token" value="<?php echo e(admin_token()); ?>">
                 <input type="hidden" name="action" value="set_login">
