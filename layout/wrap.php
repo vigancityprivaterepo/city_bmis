@@ -279,6 +279,21 @@ if (!function_exists('bmis_should_wrap')) {
 		return $base . (defined('BMIS_TENANT') ? BMIS_TENANT . '/' : '');
 	}
 
+	// True once the central list of barangays exists (php db/barangay.php init). Before
+	// that, BMIS runs as a single barangay at the address without a code, as it used to.
+	function bmis_central_exists() {
+		require_once dirname(__DIR__) . '/config.php';
+		mysqli_report(MYSQLI_REPORT_OFF);
+		$conn = @mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_CENTRAL, DB_PORT);
+		if (!$conn) {
+			return false;
+		}
+		$res = mysqli_query($conn, "SHOW TABLES LIKE 'barangay'");
+		$ok = $res && mysqli_num_rows($res) === 1;
+		mysqli_close($conn);
+		return $ok;
+	}
+
 	// Pages a visitor may open without logging in.
 	function bmis_public_page($path) {
 		return in_array(strtolower($path), ['index.php', 'about.php', 'accountlogout.php'], true);
@@ -294,6 +309,21 @@ if (!function_exists('bmis_should_wrap')) {
 			return;
 		}
 		$path = substr($script, strlen($root) + 1);
+		$scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+		$rootUrl = substr($scriptName, 0, strlen($scriptName) - strlen($path));
+		$admin = stripos($path, 'admin/') === 0;
+		// The MIS admin side lives at the address without a barangay; barangay pages need one.
+		if (defined('BMIS_TENANT')) {
+			if ($admin) {
+				header('Location: ' . $rootUrl . 'admin/');
+				exit;
+			}
+		} elseif ($admin || strtolower($path) === 'about.php') {
+			return;
+		} elseif (bmis_central_exists()) {
+			header('Location: ' . $rootUrl . 'admin/');
+			exit;
+		}
 		if (bmis_public_page($path)) {
 			return;
 		}

@@ -2,7 +2,8 @@
 // One-off: replace plaintext passwords in `accounts` with password_hash().
 // Safe to re-run: rows already holding a hash are skipped.
 // Run from the project root: php db/migrations/2026_10_28_03_hash_account_passwords.php
-if (PHP_SAPI !== 'cli') {
+// db/migrate_lib.php also runs it in-process (BMIS_MIGRATING), reusing its connection.
+if (PHP_SAPI !== 'cli' && !defined('BMIS_MIGRATING')) {
 	exit("Run from the command line.\n");
 }
 require __DIR__ . '/../../db.php';

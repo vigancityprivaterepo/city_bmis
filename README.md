@@ -66,6 +66,7 @@ Every barangay has its own address and its own database; logins and records neve
   php db/barangay.php migrate-all                           # after an update: new migrations for every barangay
   ```
   A new barangay starts from the clean Vigan database with its own name and one login, `admin` with a random password shown once. Its Secretary then creates the other accounts in Accounts.
+- The address without a barangay (`http://localhost/BMIS-master/`) is the **MIS admin side** at `/admin/`: MIS staff sign in with an account from the central database, see every barangay with its residents and accounts, add a barangay (its database is created and its first login shown once), disable or enable one, and open its address. Create MIS accounts with `php db/barangay.php mis-user <username> "<Full name>"` (the password is shown once). Barangay pages never open without a barangay in the address, and the admin side never opens under one. Until `init` has been run, BMIS still works as a single barangay at the plain address.
 - Docker runs `init` and `migrate-all` on every start; add barangays with `docker compose -f docker/compose.yml exec web php db/barangay.php add <code> "<Name>"`.
 - `php tests/tenant.php` checks the separation (it creates and removes a barangay "zztest").
 

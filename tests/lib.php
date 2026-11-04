@@ -10,7 +10,23 @@ require_once __DIR__ . '/../db.php';
 ini_set('display_errors', 'stderr');
 
 $base = rtrim(bmis_env('TEST_BASE_URL', 'http://localhost/BMIS-master'), '/');
-$basePath = rtrim((string) parse_url($base, PHP_URL_PATH), '/'); // '/BMIS-master' on XAMPP, '' on Docker
+$baseRoot = $base; // the address without a barangay (MIS admin side)
+// With the central list of barangays, pages open only at a barangay's address: test the
+// barangay whose database these tests read (DB_NAME), e.g. .../BMIS-master/mindoro.
+if (bmis_env('TEST_BASE_URL') === null || bmis_env('TEST_BARANGAY_AUTO', '1') === '1') {
+	$centralConn = @mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_CENTRAL, DB_PORT);
+	if ($centralConn) {
+		$st = @mysqli_prepare($centralConn, 'SELECT code FROM barangay WHERE db_name = ? AND active = 1 LIMIT 1');
+		$dbName = DB_NAME;
+		if ($st && mysqli_stmt_bind_param($st, 's', $dbName) && mysqli_stmt_execute($st) && ($row = mysqli_fetch_row(mysqli_stmt_get_result($st)))
+			&& !preg_match('#/' . preg_quote($row[0], '#') . '$#', $base)) {
+			$base .= '/' . $row[0];
+		}
+		mysqli_close($centralConn);
+	}
+	unset($centralConn, $st, $dbName, $row);
+}
+$basePath = rtrim((string) parse_url($base, PHP_URL_PATH), '/'); // e.g. '/BMIS-master/mindoro' on XAMPP, '/mindoro' on Docker
 $logFile = BMIS_ROOT . '/logs/php-error.log';
 $failures = 0;
 $passes = 0;
