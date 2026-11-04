@@ -92,7 +92,19 @@ preg_match('#name="token" value="([0-9a-f]+)"#', $page, $m);
 $atok = $m[1] ?? '';
 mysqli_query($central, "DELETE FROM barangay WHERE code = 'zzweb'");
 mysqli_query($central, 'DROP DATABASE IF EXISTS bmis_zzweb');
+check('the name is a dropdown of the Vigan barangays', strpos($page, '<select class="form-select" id="name"') !== false && strpos($page, '>Tamag') !== false && strpos($page, '>Ayusan Norte<') !== false);
 http('POST', "$baseRoot/admin/", ['token' => $atok, 'action' => 'add', 'name' => 'Zzweb', 'code' => 'zzweb'], $ajar);
+check('a name outside the Vigan list is refused', count_rows("SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = 'bmis_zzweb'") === 0
+	&& strpos(http('GET', "$baseRoot/admin/", null, $ajar)['body'], 'list of Vigan barangays') !== false);
+$used = array_map('strtolower', array_column(mysqli_fetch_all(mysqli_query($central, 'SELECT name FROM barangay'), MYSQLI_ASSOC), 'name'));
+$free = '';
+foreach (require __DIR__ . '/../db/vigan_barangays.php' as $vn) {
+	if (!in_array(strtolower($vn), $used, true)) { $free = $vn; break; }
+}
+$page = http('GET', "$baseRoot/admin/", null, $ajar)['body'];
+preg_match('#name="token" value="([0-9a-f]+)"#', $page, $m);
+$atok = $m[1] ?? '';
+http('POST', "$baseRoot/admin/", ['token' => $atok, 'action' => 'add', 'name' => $free, 'code' => 'zzweb'], $ajar);
 $page = http('GET', "$baseRoot/admin/", null, $ajar)['body'];
 preg_match('#admin / ([0-9a-f]+)#', $page, $m);
 $wjar = tempnam(sys_get_temp_dir(), 'bmis');

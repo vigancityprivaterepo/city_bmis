@@ -5,6 +5,7 @@
 require __DIR__ . '/lib.php';
 
 $error = '';
+$viganBarangays = require __DIR__ . '/../db/vigan_barangays.php';
 try {
     $server = bmis_server();
     $ready = bmis_central_ready($server);
@@ -29,8 +30,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $server && $ready) {
         admin_redirect(['err', 'The page expired. Please try again.']);
     } elseif (admin_user() && $action === 'add') {
         try {
+            $name = (string) ($_POST['name'] ?? '');
+            if (!in_array($name, $viganBarangays, true)) {
+                throw new RuntimeException('Choose the barangay from the list of Vigan barangays.');
+            }
+            foreach (bmis_barangay_list($server) as $r) {
+                if (strcasecmp($r['name'], $name) === 0) {
+                    throw new RuntimeException("$name is already in the list, at /{$r['code']}/.");
+                }
+            }
             @set_time_limit(300);
-            $b = bmis_barangay_add($server, $_POST['code'] ?? '', $_POST['name'] ?? '');
+            $b = bmis_barangay_add($server, $_POST['code'] ?? '', $name);
             admin_redirect(['new', $b]);
         } catch (RuntimeException $ex) {
             admin_redirect(['err', $ex->getMessage(), ['code' => $_POST['code'] ?? '', 'name' => $_POST['name'] ?? '']]);
@@ -162,7 +172,14 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label" for="name">Barangay name</label>
-                        <input class="form-control" id="name" name="name" required maxlength="100" value="<?php echo e($flash[2]['name'] ?? ''); ?>" placeholder="Tamag">
+                        <select class="form-select" id="name" name="name" required>
+                            <option value="">Choose a Vigan barangay…</option>
+<?php $taken = array_map('strtolower', array_column($rows, 'name')); $picked = $flash[2]['name'] ?? '';
+foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, true); ?>
+                            <option value="<?php echo e($vn); ?>"<?php echo $used ? ' disabled' : ''; ?><?php echo (!$used && $vn === $picked) ? ' selected' : ''; ?>><?php echo e($vn) . ($used ? ' (already added)' : ''); ?></option>
+<?php } ?>
+                        </select>
+                        <div class="form-text">City of Vigan, Ilocos Sur. Barangays already added are greyed out.</div>
                     </div>
                     <div class="mb-1">
                         <label class="form-label" for="code">Address code</label>
@@ -185,7 +202,7 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
         // Suggest the code from the name; creating the database takes a few seconds.
         var nameIn = document.getElementById('name'), codeIn = document.getElementById('code'), touched = codeIn.value !== '';
         codeIn.addEventListener('input', function () { touched = true; });
-        nameIn.addEventListener('input', function () {
+        nameIn.addEventListener('change', function () {
             if (!touched) { codeIn.value = nameIn.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
         });
         document.getElementById('addForm').addEventListener('submit', function () {
