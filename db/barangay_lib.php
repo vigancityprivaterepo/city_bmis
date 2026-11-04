@@ -133,9 +133,59 @@ function bmis_barangay_list(mysqli $server) {
         $r = $server->query("SELECT (SELECT COUNT(*) FROM $d.resident_detail WHERE Status = 'Active' AND res_ID NOT IN (SELECT res_ID FROM $d.resident_death)),
                                     (SELECT COUNT(*) FROM $d.accounts)");
         [$row['residents'], $row['accounts']] = $r ? array_map('intval', $r->fetch_row()) : [null, null];
+        $a = $server->query("SELECT Username FROM $d.accounts WHERE position_id = 3 ORDER BY ID LIMIT 1");
+        $row['admin_username'] = ($a && ($ar = $a->fetch_row())) ? $ar[0] : null;
         $rows[] = $row;
     }
     return $rows;
+}
+
+// The barangay's admin login: the account the clean start creates as "admin"
+// (position_id 3; accounts added later in Accounts have 0). Null if there is none.
+function bmis_barangay_admin_get(mysqli $server, $code) {
+    $b = bmis_barangay_get($server, $code);
+    if (!$b) {
+        return null;
+    }
+    $d = '`' . str_replace('`', '', $b['db_name']) . '`';
+    $res = $server->query("SELECT ID, Username, Fullname FROM $d.accounts WHERE position_id = 3 ORDER BY ID LIMIT 1");
+    $row = $res ? $res->fetch_assoc() : null;
+    return $row ? ['id' => (int) $row['ID'], 'username' => $row['Username'], 'fullname' => $row['Fullname'], 'db' => $b['db_name']] : null;
+}
+
+// Changes the username and, unless $password is '', the password of the barangay's
+// admin login. Returns the account as bmis_barangay_admin_get gives it.
+function bmis_barangay_admin_set(mysqli $server, $code, $username, $password) {
+    $acc = bmis_barangay_admin_get($server, $code);
+    if (!$acc) {
+        throw new RuntimeException("Barangay \"$code\" has no admin account.");
+    }
+    $username = trim((string) $username);
+    $password = (string) $password;
+    if ($username === '' || strlen($username) > 100) {
+        throw new RuntimeException('Type a username of at most 100 characters.');
+    }
+    if ($password !== '' && strlen($password) < 8) {
+        throw new RuntimeException('A new password needs at least 8 characters (leave it empty to keep the current one).');
+    }
+    $d = '`' . str_replace('`', '', $acc['db']) . '`';
+    $st = $server->prepare("SELECT 1 FROM $d.accounts WHERE Username = ? AND ID <> ?");
+    $st->bind_param('si', $username, $acc['id']);
+    $st->execute();
+    if ($st->get_result()->fetch_row()) {
+        throw new RuntimeException("The username \"$username\" is already used by another account of this barangay.");
+    }
+    $st = $server->prepare("UPDATE $d.accounts SET Username = ? WHERE ID = ?");
+    $st->bind_param('si', $username, $acc['id']);
+    $st->execute();
+    if ($password !== '') {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $st = $server->prepare("UPDATE $d.accounts SET Password = ? WHERE ID = ?");
+        $st->bind_param('si', $hash, $acc['id']);
+        $st->execute();
+    }
+    $acc['username'] = $username;
+    return $acc;
 }
 
 function bmis_barangay_set_active(mysqli $server, $code, $active) {

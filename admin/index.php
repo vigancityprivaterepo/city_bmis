@@ -45,6 +45,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $server && $ready) {
         } catch (RuntimeException $ex) {
             admin_redirect(['err', $ex->getMessage(), ['code' => $_POST['code'] ?? '', 'name' => $_POST['name'] ?? '']]);
         }
+    } elseif (admin_user() && $action === 'set_login') {
+        $code = (string) ($_POST['code'] ?? '');
+        try {
+            $acc = bmis_barangay_admin_set($server, $code, $_POST['username'] ?? '', (string) ($_POST['password'] ?? ''));
+            $b = bmis_barangay_get($server, $code);
+            admin_redirect(['login', ['name' => $b['name'], 'code' => $code, 'username' => $acc['username'], 'password' => (string) ($_POST['password'] ?? '')]]);
+        } catch (RuntimeException $ex) {
+            admin_redirect(['err', $ex->getMessage()]);
+        }
     } elseif (admin_user() && in_array($action, ['enable', 'disable'], true)) {
         $code = (string) ($_POST['code'] ?? '');
         bmis_barangay_set_active($server, $code, $action === 'enable');
@@ -70,7 +79,7 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
         .admin-brand { font-weight: 700; font-size: 18px; }
         .admin-brand small { font-weight: 400; color: #cfe9dc; margin-left: 8px; }
         .login-card { max-width: 380px; margin: 9vh auto; }
-        .code-chip { font-family: Consolas, monospace; background: #eef4f0; border-radius: 4px; padding: 1px 6px; }
+        .code-chip { white-space: nowrap; font-family: Consolas, monospace; background: #eef4f0; border-radius: 4px; padding: 1px 6px; }
         .first-login { font-family: Consolas, monospace; font-size: 15px; }
     </style>
 </head>
@@ -123,6 +132,12 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
             <b>Barangay <?php echo e($b['name']); ?> added.</b> Its address: <a href="../<?php echo e($b['code']); ?>/" target="_blank"><?php echo e($b['code']); ?>/</a><br>
             First login: <span class="first-login">admin / <?php echo e($b['password']); ?></span>. Give it to the barangay Secretary; it is shown only now. They should change it after signing in, then create the other accounts in Accounts.
         </div>
+<?php } elseif ($flash && $flash[0] === 'login') { $l = $flash[1]; ?>
+        <div class="alert alert-success" role="status">
+            <b>Admin login of <?php echo e($l['name']); ?> changed.</b>
+            <span class="first-login"><?php echo e($l['username']) . ($l['password'] !== '' ? ' / ' . e($l['password']) : ''); ?></span><?php echo $l['password'] === '' ? ' (password unchanged)' : ''; ?>.
+            <?php echo $l['password'] !== '' ? 'Give it to the barangay Secretary; it is shown only now.' : ''; ?>
+        </div>
 <?php } elseif ($flash && $flash[0] === 'ok') { ?>
         <div class="alert alert-success" role="status"><?php echo e($flash[1]); ?></div>
 <?php } elseif ($flash && $flash[0] === 'err') { ?>
@@ -137,7 +152,7 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
 <?php } ?>
 <?php foreach ($rows as $r) { ?>
                     <tr>
-                        <td><b><?php echo e($r['name']); ?></b><div class="text-secondary small">database <?php echo e($r['db_name']); ?></div></td>
+                        <td><b><?php echo e($r['name']); ?></b><div class="text-secondary small">database <?php echo e($r['db_name']); ?></div><?php echo $r['admin_username'] !== null ? '<div class="text-secondary small">admin login <b>' . e($r['admin_username']) . '</b></div>' : ''; ?></td>
                         <td><span class="code-chip">/<?php echo e($r['code']); ?>/</span></td>
                         <td class="text-end"><?php echo $r['residents'] === null ? '?' : (int) $r['residents']; ?></td>
                         <td class="text-end"><?php echo $r['accounts'] === null ? '?' : (int) $r['accounts']; ?></td>
@@ -146,6 +161,9 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
                         <td class="text-end text-nowrap">
 <?php if ($r['active']) { ?>
                             <a class="btn btn-sm btn-outline-primary" href="../<?php echo e($r['code']); ?>/" target="_blank">Open</a>
+<?php } ?>
+<?php if ($r['admin_username'] !== null) { ?>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#loginModal" data-code="<?php echo e($r['code']); ?>" data-name="<?php echo e($r['name']); ?>" data-username="<?php echo e($r['admin_username']); ?>">Admin login</button>
 <?php } ?>
                             <form method="post" class="d-inline" onsubmit="return confirm('<?php echo $r['active'] ? 'Disable ' . e($r['name']) . '? Its address stops working; its records are kept.' : 'Enable ' . e($r['name']) . '?'; ?>');">
                                 <input type="hidden" name="token" value="<?php echo e(admin_token()); ?>">
@@ -197,6 +215,38 @@ foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, tru
             </form>
         </div>
     </div>
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" autocomplete="off">
+                <input type="hidden" name="token" value="<?php echo e(admin_token()); ?>">
+                <input type="hidden" name="action" value="set_login">
+                <input type="hidden" name="code" id="l_code">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="loginTitle">Admin login of <span id="l_name"></span></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-secondary small">The barangay Secretary's account, the one that manages the other accounts. Use it when they forget the password or the username.</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="l_username">Username</label>
+                        <input class="form-control" id="l_username" name="username" required maxlength="100">
+                    </div>
+                    <div>
+                        <label class="form-label" for="l_password">New password</label>
+                        <div class="input-group">
+                            <input class="form-control" id="l_password" name="password" type="text" minlength="8" autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" id="l_generate">Generate</button>
+                        </div>
+                        <div class="form-text">At least 8 characters. Leave it empty to keep the current password.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save login</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <script src="../assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script>
         // Suggest the code from the name; creating the database takes a few seconds.
@@ -204,6 +254,19 @@ foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, tru
         codeIn.addEventListener('input', function () { touched = true; });
         nameIn.addEventListener('change', function () {
             if (!touched) { codeIn.value = nameIn.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+        });
+        document.getElementById('loginModal').addEventListener('show.bs.modal', function (ev) {
+            var d = ev.relatedTarget.dataset;
+            document.getElementById('l_code').value = d.code;
+            document.getElementById('l_name').textContent = d.name;
+            document.getElementById('l_username').value = d.username;
+            document.getElementById('l_password').value = '';
+        });
+        document.getElementById('l_generate').addEventListener('click', function () {
+            var a = new Uint8Array(6), s = '';
+            crypto.getRandomValues(a);
+            a.forEach(function (x) { s += ('0' + x.toString(16)).slice(-2); });
+            document.getElementById('l_password').value = s;
         });
         document.getElementById('addForm').addEventListener('submit', function () {
             var go = document.getElementById('addGo');
