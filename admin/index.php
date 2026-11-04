@@ -113,7 +113,6 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
                 </form>
             </div>
         </div>
-        <p class="text-center text-secondary small mt-3">Barangay staff: open your barangay's own link, for example <span class="code-chip">.../BMIS-master/mindoro/</span></p>
     </main>
 <?php } else { ?>
     <header class="admin-bar">
@@ -130,13 +129,12 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
 <?php if ($flash && $flash[0] === 'new') { $b = $flash[1]; ?>
         <div class="alert alert-success" role="status">
             <b>Barangay <?php echo e($b['name']); ?> added.</b> Its address: <a href="../<?php echo e($b['code']); ?>/" target="_blank"><?php echo e($b['code']); ?>/</a><br>
-            First login: <span class="first-login">admin / <?php echo e($b['password']); ?></span>. Give it to the barangay Secretary; it is shown only now. They should change it after signing in, then create the other accounts in Accounts.
+            First login: <span class="first-login">admin / <?php echo e($b['password']); ?></span>
         </div>
 <?php } elseif ($flash && $flash[0] === 'login') { $l = $flash[1]; ?>
         <div class="alert alert-success" role="status">
             <b>Admin login of <?php echo e($l['name']); ?> changed.</b>
             <span class="first-login"><?php echo e($l['username']) . ($l['password'] !== '' ? ' / ' . e($l['password']) : ''); ?></span><?php echo $l['password'] === '' ? ' (password unchanged)' : ''; ?>.
-            <?php echo $l['password'] !== '' ? 'Give it to the barangay Secretary; it is shown only now.' : ''; ?>
         </div>
 <?php } elseif ($flash && $flash[0] === 'ok') { ?>
         <div class="alert alert-success" role="status"><?php echo e($flash[1]); ?></div>
@@ -197,7 +195,6 @@ foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, tru
                             <option value="<?php echo e($vn); ?>"<?php echo $used ? ' disabled' : ''; ?><?php echo (!$used && $vn === $picked) ? ' selected' : ''; ?>><?php echo e($vn) . ($used ? ' (already added)' : ''); ?></option>
 <?php } ?>
                         </select>
-                        <div class="form-text">City of Vigan, Ilocos Sur. Barangays already added are greyed out.</div>
                     </div>
                     <div class="mb-1">
                         <label class="form-label" for="code">Address code</label>
@@ -205,7 +202,6 @@ foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, tru
                             <span class="input-group-text"><?php echo e($rootUrl); ?></span>
                             <input class="form-control" id="code" name="code" required maxlength="40" pattern="[a-z0-9][a-z0-9\-]*" value="<?php echo e($flash[2]['code'] ?? ''); ?>" placeholder="tamag">
                         </div>
-                        <div class="form-text">Lowercase letters, digits and dashes. It cannot be changed later.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -226,7 +222,6 @@ foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, tru
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-secondary small">The barangay Secretary's account, the one that manages the other accounts. Use it when they forget the password or the username.</p>
                     <div class="mb-3">
                         <label class="form-label" for="l_username">Username</label>
                         <input class="form-control" id="l_username" name="username" required maxlength="100">
@@ -237,7 +232,6 @@ foreach ($viganBarangays as $vn) { $used = in_array(strtolower($vn), $taken, tru
                             <input class="form-control" id="l_password" name="password" type="text" minlength="8" autocomplete="new-password">
                             <button class="btn btn-outline-secondary" type="button" id="l_generate">Generate</button>
                         </div>
-                        <div class="form-text">At least 8 characters. Leave it empty to keep the current password.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
