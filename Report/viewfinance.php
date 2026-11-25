@@ -1,6 +1,7 @@
 <?php 
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
+if (empty($_SESSION['app_token'])) { $_SESSION['app_token'] = bin2hex(random_bytes(16)); }
 include("dbcon.php");
-session_start();
 $id = (int) ($_GET['id'] ?? 0);
 $reportdescription = 'Finance reports';
 ?>
@@ -159,7 +160,15 @@ $cc=substr($cc, -2);
                 <script language="javascript">
                 function deleteme(delid) {
                     if (confirm("Are you sure you want to delete?")) {
-                        window.location.href = 'delete.php?id=' + delid + '';
+                        // Delete by POST with the page token (delete.php refuses a plain link).
+                        var f = document.createElement('form');
+                        f.method = 'post';
+                        f.action = 'delete.php';
+                        [['id', delid], ['token', <?php echo json_encode($_SESSION['app_token']); ?>]].forEach(function (kv) {
+                            var i = document.createElement('input'); i.type = 'hidden'; i.name = kv[0]; i.value = kv[1]; f.appendChild(i);
+                        });
+                        document.body.appendChild(f);
+                        f.submit();
                         return true;
                     }
                 }

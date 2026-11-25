@@ -56,6 +56,7 @@
 						// $res1 = mysqli_query($db1,$query11);
 						// $row1=mysqli_fetch_assoc($res1);
 						// $brgy=$row1['brgy_Name'];
-						$_SESSION['barangay'] = "Banaba Cerca";
+						require_once __DIR__ . '/../layout/print_header.php';
+						$_SESSION['barangay'] = print_place()['brgy']; // from Barangay address (was hard-coded)
         
         ?>

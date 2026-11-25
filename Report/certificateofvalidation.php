@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+
   session_start();
 include('dbcon.php');
 $id=$_GET['id'];
@@ -44,7 +46,7 @@ $pdf->SetFont('Times','',12);
     // Title
     $pdf->Cell(185,6,"Republic of the Philippines",0,5,'C');
      $pdf->Cell(190,6,"Department of Interior & Local Government",5,5,'C');
-     $pdf->Cell(185,6,"Province of Cavite",5,5,'C');
+     $pdf->Cell(185,6,"Province of " . print_place()["province"],5,5,'C');
 $pdf->SetFont('Arial','B',15);
       $pdf->Ln(3);
      $pdf->Cell(190,5,"BARANGAY $brgy",5,5,'C');

@@ -1,4 +1,6 @@
-<?php 
+<?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+ 
 session_start();
  ?>
 <html>
@@ -193,7 +195,7 @@ session_start();
                     <?php echo $_SESSION['barangay']; ?>
                     <br>
                     <br>
-                    <label1 for="exampleInputName2">Provincial Location:Cavite</label1>
+                    <label1 for="exampleInputName2">Provincial Location: <?php echo htmlspecialchars(print_place()['province'], ENT_QUOTES, 'UTF-8'); ?></label1>
 
                     <br>
                     <br>
@@ -213,11 +215,11 @@ $num_rows=$row['total'];
 
                 </div>
                 <div class="col-sm-6">
-                    <label1 for="exampleInputName2">Municipality: INDANG</label1>
+                    <label1 for="exampleInputName2">City/Municipality: <?php echo htmlspecialchars(strtoupper(print_place()['city_name']), ENT_QUOTES, 'UTF-8'); ?></label1>
 
                     <br>
                     <br>
-                    <label1 for="exampleInputName2">Regional Location:IV-A(CALABARZON)</label1>
+                    <label1 for="exampleInputName2">Regional Location: <?php echo htmlspecialchars(print_place()['region'], ENT_QUOTES, 'UTF-8'); ?></label1>
 
                     <br>
                     <br><?php

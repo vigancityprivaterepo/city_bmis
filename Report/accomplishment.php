@@ -38,8 +38,8 @@ $pdf->SetFont('Times','',12);
     // Title
      $pdf->Cell(200,5,"",0,1,'C');
     $pdf->Cell(200,5,"Republic of the Philippines",0,1,'C');
-     $pdf->Cell(200,5,"Province of Cavite",0,1,'C');
-     $pdf->Cell(200,5,"City of General Trias",0,1,'C');
+     $pdf->Cell(200,5,"Province of " . print_place()["province"],0,1,'C');
+     $pdf->Cell(200,5,print_place()["city"],0,1,'C');
       $pdf->Ln(2);
      $pdf->Cell(200,5,"BARANGAY $brgy",0,1,'C');
      $pdf->Ln(5);

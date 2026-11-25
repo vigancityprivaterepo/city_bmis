@@ -1,4 +1,6 @@
-<?php 
+<?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+ 
 include('process.php');
  ?>
 <html>
@@ -15,7 +17,7 @@ include('process.php');
     <form action="rivercleanupform.php" method="POST">
         <center>
             <p>
-            <h4>REPUBLIC OF THE PHILIPPINES <br> Province of Cavite <br> Municipality of Indang <br> <label> BARANGAY
+            <h4>REPUBLIC OF THE PHILIPPINES <br> Province of <?php echo htmlspecialchars(print_place()['province'], ENT_QUOTES, 'UTF-8'); ?> <br> <?php echo htmlspecialchars(print_place()['city'], ENT_QUOTES, 'UTF-8'); ?> <br> <label> BARANGAY
                 </label> <input type="text" name="barangay" value=<?php echo $brgy;?>> </h4>
             </p>
 

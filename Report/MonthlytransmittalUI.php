@@ -1,4 +1,6 @@
-<?php 
+<?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+ 
 include('process.php');
  ?>
 <html>
@@ -52,8 +54,7 @@ label1 {
         <center>
             <br>
             <br>
-            <font face="Gordana" size="4"> Republic of the Philippines <br> Province of Cavite <br> Municipality of
-                Indang <br>OFFICE OF THE LUPON TAGAPAMAYAPA<br>OFFICE OF THE PUNONG BARANGAY<br> <label> BARANGAY
+            <font face="Gordana" size="4"> Republic of the Philippines <br> Province of <?php echo htmlspecialchars(print_place()['province'], ENT_QUOTES, 'UTF-8'); ?> <br> <?php echo htmlspecialchars(print_place()['city'], ENT_QUOTES, 'UTF-8'); ?> <br>OFFICE OF THE LUPON TAGAPAMAYAPA<br>OFFICE OF THE PUNONG BARANGAY<br> <label> BARANGAY
                 </label>
                 <input1 type="text" name="barangay" value="<?php echo $brgy;?>">
             </font>
@@ -72,7 +73,7 @@ label1 {
 
 
         <p class="text-left">
-            <font face="Times new roman" size="4"> To: MUNICIPAL JUDGE<br> Municipality of Indang
+            <font face="Times new roman" size="4"> To: <?php echo (stripos(print_place()["city_name"], "City") === 0 ? "CITY JUDGE" : "MUNICIPAL JUDGE"); ?><br> <?php echo htmlspecialchars(print_place()['city'], ENT_QUOTES, 'UTF-8'); ?>
         </p>
         </left>
 

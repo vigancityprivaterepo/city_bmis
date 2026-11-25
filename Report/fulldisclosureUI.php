@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<?php require_once __DIR__ . '/../layout/print_header.php'; include __DIR__ . '/process.php'; // $name: the captain, $quarter // print_place(): this barangay's region, province and city ?><!DOCTYPE html>
 <html>
 
 <head>
@@ -106,17 +106,17 @@
                 <center>
                     <font face="Gordana" size="5">BARANGAY COMPLIANCE TO FULL DISCLOSURE POLICY
                         <br>(DILG MC NO. 2014-81)
-                        <br>For The <input type="text" name="barangaychairman" size="2" value=<?php echo $name;?>>
-                        Quarter of CY <input type="text" name="barangaychairman" size="2" value=<?php echo $name;?>>
+                        <br>For The <input type="text" name="barangaychairman" size="2" value="<?php echo htmlspecialchars($quarter, ENT_QUOTES, 'UTF-8'); ?>">
+                        Quarter of CY <input type="text" name="barangaychairman" size="4" value="<?php echo date('Y'); ?>">
                     </font>
                 </center>
 
 
                 <left>
                     <p>
-                        <font face="Gordana" size="4"> <b>Region: IV-A CALABARZON <br>
-                                Province: CAVITE <br>
-                                Municipality: INDANG
+                        <font face="Gordana" size="4"> <b>Region: <?php echo htmlspecialchars(print_place()['region'], ENT_QUOTES, 'UTF-8'); ?> <br>
+                                Province: <?php echo htmlspecialchars(strtoupper(print_place()['province']), ENT_QUOTES, 'UTF-8'); ?> <br>
+                                City/Municipality: <?php echo htmlspecialchars(strtoupper(print_place()['city_name']), ENT_QUOTES, 'UTF-8'); ?>
 
                             </b>
                     </p>

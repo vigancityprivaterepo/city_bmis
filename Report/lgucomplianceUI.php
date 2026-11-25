@@ -1,4 +1,6 @@
-<?php 
+<?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+ 
 session_start();
  ?>
 <html>
@@ -106,9 +108,9 @@ session_start();
 
         <left>
             <p><b>
-                    <h4>Region: IV-A CALABARZON <br>
-                        Province: CAVITE <br>
-                        Municipality: INDANG
+                    <h4>Region: <?php echo htmlspecialchars(print_place()['region'], ENT_QUOTES, 'UTF-8'); ?> <br>
+                        Province: <?php echo htmlspecialchars(strtoupper(print_place()['province']), ENT_QUOTES, 'UTF-8'); ?> <br>
+                        City/Municipality: <?php echo htmlspecialchars(strtoupper(print_place()['city_name']), ENT_QUOTES, 'UTF-8'); ?>
                 </b></h4>
 
             </p>

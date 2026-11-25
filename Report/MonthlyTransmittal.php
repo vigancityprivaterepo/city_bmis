@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+
 require('fpdf/fpdf.php');
 
 
@@ -24,8 +26,8 @@ function Header()
     // Title
     $this->Cell(200,5,"",0,1,'C');
     $this->Cell(200,5,"Republic of the Philippines",0,1,'C');
-    $this->Cell(200,5,"Province of Cavite",0,1,'C');
-    $this->Cell(200,5,"Municipality of Indang",0,1,'C');
+    $this->Cell(200,5,"Province of " . print_place()["province"],0,1,'C');
+    $this->Cell(200,5,print_place()["city"],0,1,'C');
     $this->Cell(200,5,"OFFICE OF THE LUPON TAGAPAMAYAPA",0,1,'C');
     $this->Cell(200,5,"OFFICE OF THE PUNONG BARANGAY",0,1,'C');
     $this->Cell(200,5,"BARANGAY $brgy",0,1,'C');
@@ -33,9 +35,9 @@ function Header()
     $this->Ln(10);
     $this->Cell(200,5,"Monthly Transmittal of Final Reports",0,1,'C');
     $this->Ln(10);
-    $this->Cell(60,5,"To : MUNICIPAL JUDGE",0,1,'C');
+    $this->Cell(60,5,"To : " . (stripos(print_place()["city_name"], "City") === 0 ? "CITY JUDGE" : "MUNICIPAL JUDGE"),0,1,'C');
     $this->SetFont('Arial','',10);
-    $this->Cell(65,5,"   : Municipality of Indang",0,1,'C');
+    $this->Cell(65,5,"   : " . print_place()["city"],0,1,'C');
     $this->Ln(10);
     
         $this->Cell(200,5,"Enclosed herewith are final reports of a settlement of disputes and arbitration awards made by the Punong " ,0,1,'C');

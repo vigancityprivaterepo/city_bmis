@@ -1,4 +1,6 @@
- <?php 
+ <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+ 
  session_start();
  ?>
  <html>
@@ -83,8 +85,8 @@
              <p>
                  <center>
                      <font face="Gordana" size="4">Republic of the Philippines <br>
-                         Province of Cavite <br>
-                         Municipality of Indang <br>
+                         Province of <?php echo htmlspecialchars(print_place()['province'], ENT_QUOTES, 'UTF-8'); ?> <br>
+                         <?php echo htmlspecialchars(print_place()['city'], ENT_QUOTES, 'UTF-8'); ?> <br>
                          <label> BARANGAY <?php echo $_SESSION['barangay']; ?></label> <br>
                          <br>
                          <font face="Gordana" size="6"><b>OFFICE OF THE SANGGUNIANG BARANGAY</b></font><br>

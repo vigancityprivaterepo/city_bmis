@@ -1,4 +1,6 @@
-<?php    
+<?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+    
 session_start();
 $id = $_GET['id'];
 require("fpdf/fpdf.php");
@@ -33,10 +35,10 @@ $pdf->Cell(50,5,"",5,5,'C');
 $pdf->Cell(50,5,"GENERAL INFORMATION",5,5,''); 
 $pdf->Cell(50,5,"",5,5,'C'); 
 $brgyname=strtoupper($_SESSION['barangay']);
-$pdf->Cell(50,5,"Name of Barangay: $brgyname                                                Municipality:General Trias ",5,5,'');
+$pdf->Cell(50,5,"Name of Barangay: $brgyname                                                City/Municipality: " . strtoupper(print_place()["city_name"]) . " ",5,5,'');
     
 
-$pdf->Cell(50,5,"Provincial location: CAVITE                                    Regional location:IV-A (CALABARZON) ",5,5,'');
+$pdf->Cell(50,5,"Provincial location: " . strtoupper(print_place()["province"]) . "                                    Regional location: " . strtoupper(print_place()["region"]) . " ",5,5,'');
 $totalpup=$row1['population'];
 $household=$row1['household'];
 $pdf->Cell(50,5,"Total Population: $totalpup                                                    No: of Household:$household ",5,5,'');

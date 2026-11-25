@@ -1,4 +1,4 @@
-
+<?php require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city ?>
 <html lang="en">
     <head>
     
@@ -65,8 +65,8 @@
       <div style="text-align:left;">
           
   <div class="panel-body">
-    <p> <font face="Times New Roman" size="5">Province of Cavite<br>
-          Municipality of Indang<br> 
+    <p> <font face="Times New Roman" size="5">Province of <?php echo htmlspecialchars(print_place()['province'], ENT_QUOTES, 'UTF-8'); ?><br>
+          <?php echo htmlspecialchars(print_place()['city'], ENT_QUOTES, 'UTF-8'); ?><br> 
         
         
          Barangay <input type="text" name=""></p> 

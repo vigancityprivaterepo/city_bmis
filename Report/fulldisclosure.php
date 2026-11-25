@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+
 require('fpdf/fpdf.php');
 
 
@@ -30,9 +32,9 @@ function Header()
     $this->Cell(336,5,"FOR THE 3rd QUARTER of CY 2017",0,1,'C');
     
     $this->SetFont('Times','B',12);
-    $this->Cell(180,5,"Region: REGION IV-A (CALABARZON)",5,5,'L');
-    $this->Cell(180,5,"Province: CAVITE",5,5,'L');
-    $this->Cell(180,5,"Cluster C, 7th District, INDANG, CAVITE",5,5,'L');
+    $this->Cell(180,5,"Region: " . strtoupper(print_place()["region"]),5,5,'L');
+    $this->Cell(180,5,"Province: " . strtoupper(print_place()["province"]),5,5,'L');
+    $this->Cell(180,5,strtoupper(print_place()["city_name"] . ", " . print_place()["province"]),5,5,'L');
     $this->Ln(3);   
     
     $this->SetFont('Arial','B',9);
