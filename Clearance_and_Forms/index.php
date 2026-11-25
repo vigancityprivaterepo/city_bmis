@@ -46,7 +46,7 @@ function issue_check_html($db, $resId) {
     . '<div class="row-sub">' . $h(implode(' · ', array_filter([$age !== null ? $age . ' years old' : '', $r['gender_Name'], $r['marital_Name']]))) . '</div>'
     . '<div class="row-sub">' . $h(implode(', ', array_filter([trim($r['address_House_No'] . ' ' . $r['address_Street_Name']), $r['purok_Name']]))) . '</div></div></div>';
   if (!$cases) {
-    $out .= '<div class="alert alert-success mb-0" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Resident is clear! No unsettled case in the blotter.</div>';
+    $out .= '<div class="alert alert-success mb-0" role="status">Resident is clear! No unsettled case in the blotter.</div>';
   } else {
     $out .= '<div class="alert alert-danger mb-2" role="alert"><i class="bi bi-x-octagon-fill" aria-hidden="true"></i> <strong>Unsettled case detected.</strong> A clearance cannot be issued while these cases are open. Settle them in Peace &amp; Order, or go back and choose another resident.</div><ul class="list-group">';
     foreach ($cases as $c) {
@@ -278,7 +278,7 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
   <body>
 <?php
     echo ui_actions('<button class="btn btn-outline-primary" type="button" id="noResidentBtn" title="Film making, transient information and working permits">Form without a resident</button>'
-      . '<button class="btn btn-primary" type="button" id="startIssue"><i class="bi bi-plus-lg" aria-hidden="true"></i> Issue clearance</button>');
+      . '<button class="btn btn-primary" type="button" id="startIssue">Issue clearance</button>');
     echo ui_stats([
       ['label' => 'Released today', 'value' => (int) $today['n'], 'icon' => 'file-earmark-check-fill', 'tone' => 'ink'],
       ['label' => 'Collected today', 'value' => $money($today['amount']), 'icon' => 'cash-coin', 'tone' => 'green'],
@@ -296,7 +296,7 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
         <tbody>
 <?php foreach ($recent as $r) { $who = trim(preg_replace('/\s+/', ' ', $r['res_fName'] . ' ' . $r['res_mName'] . ' ' . $r['res_lName'])); ?>
           <tr>
-            <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-file-earmark-check-fill"></i></span><div class="row-title"><?php echo $who !== '' ? $e($who) : '<span class="text-secondary">No resident</span>'; ?></div></div></td>
+            <td><div class="row-name"><div class="row-title"><?php echo $who !== '' ? $e($who) : '<span class="text-secondary">No resident</span>'; ?></div></div></td>
             <td><?php echo $e($r['clearance_form']); ?></td>
             <td><?php echo $r['purpose'] !== null ? $e($r['purpose']) : '<span class="text-secondary">&ndash;</span>'; ?></td>
             <td><?php echo $r['or_number'] ? $e($r['or_number']) : '<span class="text-secondary">&ndash;</span>'; ?></td>
@@ -409,9 +409,9 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-outline-primary" id="wizBack"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</button>
+            <button type="button" class="btn btn-outline-primary" id="wizBack">Back</button>
             <button type="button" class="btn btn-primary" id="wizNext">Next <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-            <button class="btn btn-primary" type="submit" id="labuleh" name="labuleh" value="Submit" hidden><i class="bi bi-printer" aria-hidden="true"></i> Issue and print</button>
+            <button class="btn btn-primary" type="submit" id="labuleh" name="labuleh" value="Submit" hidden>Issue and print</button>
           </div>
         </form>
       </div>

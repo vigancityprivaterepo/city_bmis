@@ -199,8 +199,8 @@ $hasAny = $income + $expenses > 0;
     <?php echo app_alert($flash); ?>
 <?php
     $withAmount = function ($key) use ($data) { return count(array_filter($data[$key], function ($a) { return (bool) $a['entries']; })); };
-    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="printFundOperation.php?year=' . $year . '"><i class="bi bi-printer" aria-hidden="true"></i> Print ' . $year . '</a>'
-        . ($cat !== '' ? '<button class="btn btn-primary js-account" type="button" data-cat="' . e($cat) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Account</button>' : ''));
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="printFundOperation.php?year=' . $year . '">Print ' . $year . '</a>'
+        . ($cat !== '' ? '<button class="btn btn-primary js-account" type="button" data-cat="' . e($cat) . '">Account</button>' : ''));
     if ($cat === '') {
         $allAccounts = array_sum(array_map('count', $data));
         $allWith = array_sum(array_map($withAmount, array_keys(CATEGORIES)));
@@ -234,7 +234,7 @@ $hasAny = $income + $expenses > 0;
         <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
         <input type="hidden" name="action" value="copy_year">
         <span class="flex-grow-1">The <?php echo $year; ?> budget is empty. Start from the <?php echo $copyFrom; ?> amounts and adjust them?</span>
-        <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-files" aria-hidden="true"></i> Copy amounts from <?php echo $copyFrom; ?></button>
+        <button class="btn btn-primary btn-sm" type="submit">Copy amounts from <?php echo $copyFrom; ?></button>
     </form>
 <?php } ?>
     <div class="table-responsive">
@@ -243,7 +243,7 @@ $hasAny = $income + $expenses > 0;
             <tbody>
 <?php foreach (CATEGORIES as $key => $c) { ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo $key === 'income' ? 'arrow-down' : 'arrow-up'; ?>"></i></span><a class="row-title" href="Budget.php?y=<?php echo $year; ?>&amp;cat=<?php echo $key; ?>"><?php echo e($c['label']); ?></a></div></td>
+                    <td><div class="row-name"><a class="row-title" href="Budget.php?y=<?php echo $year; ?>&amp;cat=<?php echo $key; ?>"><?php echo e($c['label']); ?></a></div></td>
                     <td class="text-end"><?php echo count($data[$key]); ?></td>
                     <td class="text-end"><?php echo $withAmount($key); ?></td>
                     <td class="text-end text-nowrap fw-semibold"><?php echo peso($totals[$key]); ?></td>
@@ -270,7 +270,7 @@ $hasAny = $income + $expenses > 0;
         $amount = $isPs ? array_sum(array_column($a['entries'], 'amount')) : ($single ? (float) $single['amount'] : null); ?>
                 <tr>
                     <td>
-                        <div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-journal-bookmark-fill"></i></span><div class="row-title"><?php echo e($a['name']); ?></div></div>
+                        <div class="row-name"><div class="row-title"><?php echo e($a['name']); ?></div></div>
 <?php if ($isPs && $a['entries']) { ?>
                         <ul class="list-unstyled small mt-2 mb-0 ms-5 ps-2">
 <?php foreach ($a['entries'] as $m) { ?>
@@ -289,7 +289,7 @@ $hasAny = $income + $expenses > 0;
                     <td class="text-end text-nowrap fw-semibold" data-export="<?php echo $amount !== null ? number_format($amount, 2, '.', '') : ''; ?>"><?php echo $amount !== null && ($single || $a['entries']) ? peso($amount) : '<span class="text-secondary fw-normal">not set</span>'; ?></td>
                     <td class="row-actions">
 <?php if ($editable) { if ($isPs) { ?>
-                        <button class="btn btn-sm btn-outline-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Position</button>
+                        <button class="btn btn-sm btn-outline-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>">Position</button>
 <?php } elseif (!$single) { ?>
                         <button class="btn btn-sm btn-primary js-amount" type="button" data-cat="<?php echo $key; ?>" data-account="<?php echo (int) $a['id']; ?>" data-name="<?php echo e($a['name']); ?>">Set amount</button>
 <?php } } ?>
@@ -401,7 +401,7 @@ $hasAny = $income + $expenses > 0;
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
                 </div>
             </form>
         </div>

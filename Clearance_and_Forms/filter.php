@@ -48,7 +48,7 @@ $range = date('M j, Y', strtotime($from)) . ($from !== $to ? ' to ' . date('M j,
     <div class="alert alert-warning" role="alert"><?php echo e($s3); ?></div>
 <?php } ?>
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" href="Report.php"><i class="bi bi-bar-chart" aria-hidden="true"></i> Clearance report</a><a class="btn btn-primary" href="index.php"><i class="bi bi-plus-lg" aria-hidden="true"></i> Issue clearance</a>');
+    echo ui_actions('<a class="btn btn-outline-primary" href="Report.php">Clearance report</a><a class="btn btn-primary" href="index.php">Issue clearance</a>');
     echo ui_stats([
         ['label' => 'Released, ' . $range, 'value' => count($rows), 'icon' => 'file-earmark-check-fill', 'tone' => 'ink', 'id' => 'foundCount'],
         ['label' => 'Collected', 'value' => peso($collected), 'icon' => 'cash-coin', 'tone' => 'green'],
@@ -58,7 +58,7 @@ $range = date('M j, Y', strtotime($from)) . ($from !== $to ? ' to ' . date('M j,
         . '<div><label class="form-label" for="from">From</label><input class="form-control" type="date" id="from" name="from" value="' . e($from) . '"></div>'
         . '<div><label class="form-label" for="to">To</label><input class="form-control" type="date" id="to" name="to" value="' . e($to) . '"></div>'
         . '<button class="btn btn-primary" type="submit" name="search" value="SEARCH">Show</button>'
-        . '<button class="btn btn-outline-primary" type="submit" name="print" value="PRINT"><i class="bi bi-printer" aria-hidden="true"></i> Print</button></form>';
+        . '<button class="btn btn-outline-primary" type="submit" name="print" value="PRINT">Print</button></form>';
     echo ui_toolbar('releases', $filter, 'release-log-' . $from . '-to-' . $to, 'Search names, clearances, OR', true);
 ?>
 <?php if (!$rows) { ?>
@@ -72,7 +72,7 @@ $range = date('M j, Y', strtotime($from)) . ($from !== $to ? ' to ' . date('M j,
         $name = trim(preg_replace('/\s+/', ' ', $row['res_fName'] . ' ' . $row['res_mName'] . ' ' . $row['res_lName']));
         $amount = $row['amount_paid'] ?? $row['price']; ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-file-earmark-check-fill"></i></span><div class="row-title"><?php echo $name !== '' ? e($name) : '<span class="text-secondary">No resident</span>'; ?></div></div></td>
+                    <td><div class="row-name"><div class="row-title"><?php echo $name !== '' ? e($name) : '<span class="text-secondary">No resident</span>'; ?></div></div></td>
                     <td><?php echo e($row['clearance_form']); ?></td>
                     <td><?php echo $row['purpose'] !== null ? e($row['purpose']) : '<span class="text-secondary">&ndash;</span>'; ?></td>
                     <td><?php echo ($row['or_number'] ?? '') !== '' ? e($row['or_number']) : '<span class="text-secondary">&ndash;</span>'; ?></td>

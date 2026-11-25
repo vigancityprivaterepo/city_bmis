@@ -195,7 +195,7 @@ if ($old && $flash && !$flash[0]) {
 <?php } ?>
 
 <?php
-    echo ui_actions('<button class="btn btn-primary js-add-type" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add clearance type</button>');
+    echo ui_actions('<button class="btn btn-primary js-add-type" type="button">Add clearance type</button>');
     $purposeCount = array_sum(array_map(function ($t) { return count($t['purposes']); }, $types));
     echo ui_stats([
         ['label' => 'Clearance types', 'value' => count($types), 'icon' => 'file-earmark-text-fill', 'tone' => 'ink'],
@@ -210,7 +210,7 @@ if ($old && $flash && !$flash[0]) {
             <tbody>
 <?php foreach ($types as $t) { $builtIn = is_built_in($t['clearance_form']); ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-file-earmark-text-fill"></i></span><div><div class="row-title"><?php echo e($t['clearance_form']); ?></div><?php echo $builtIn ? '<div class="row-sub">Has a printable template</div>' : ''; ?></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title"><?php echo e($t['clearance_form']); ?></div><?php echo $builtIn ? '<div class="row-sub">Has a printable template</div>' : ''; ?></div></div></td>
                     <td data-export="<?php echo e(implode('; ', array_map(function ($p) { return $p['purpose'] . ' ' . number_format($p['price'], 2); }, $t['purposes']))); ?>">
 <?php if (!$t['purposes']) { ?>
                         <span class="text-secondary">No purposes yet.</span>
@@ -227,7 +227,7 @@ if ($old && $flash && !$flash[0]) {
 <?php } ?>
                     </td>
                     <td class="row-actions">
-                        <button class="btn btn-sm btn-outline-primary js-add" type="button" data-type="<?php echo e($t['clearance_form']); ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Purpose</button>
+                        <button class="btn btn-sm btn-outline-primary js-add" type="button" data-type="<?php echo e($t['clearance_form']); ?>">Purpose</button>
 <?php if (!$builtIn) { ?>
                         <div class="btn-group">
                             <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More for <?php echo e($t['clearance_form']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
@@ -305,7 +305,7 @@ if ($old && $flash && !$flash[0]) {
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="confirmCancel">Cancel</button>
-                    <button type="submit" class="btn btn-danger" id="confirmBtn"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger" id="confirmBtn">Delete</button>
                 </div>
             </form>
         </div>

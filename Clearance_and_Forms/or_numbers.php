@@ -112,21 +112,43 @@ function ctc_register_ready($db) {
     return $ready;
 }
 
-// Community tax of an individual (Local Government Code, Sec. 157 and 161):
+// True once CTCs can be voided (migration 2026_11_25_02_ctc_void.sql).
+function ctc_void_ready($db) {
+    static $ready = null;
+    if ($ready === null) {
+        $r = ctc_register_ready($db) ? $db->query("SHOW COLUMNS FROM ctc_issue LIKE 'voided_at'") : false;
+        $ready = $r && $r->num_rows > 0;
+    }
+    return $ready;
+}
+
+// The CTCs issued in one month ('2026-11') that still count (not voided):
+// ['count' => n, 'total' => pesos].
+function ctc_month_total($db, $ym) {
+    if (!ctc_register_ready($db)) {
+        return ['count' => 0, 'total' => 0.0];
+    }
+    $st = $db->prepare("SELECT COUNT(*), COALESCE(SUM(total), 0) FROM ctc_issue WHERE DATE_FORMAT(issued_at, '%Y-%m') = ?"
+        . (ctc_void_ready($db) ? ' AND voided_at IS NULL' : ''));
+    $st->bind_param('s', $ym);
+    $st->execute();
+    $r = $st->get_result()->fetch_row();
+    return ['count' => (int) $r[0], 'total' => round((float) $r[1], 2)];
+}
+
+// Community tax of an individual (Local Government Code, Sec. 157):
 //   basic tax       ₱5.00
 //   additional tax  ₱1.00 for every full ₱1,000 of gross receipts from business or
 //                   profession, salaries or wages, and income from real property;
 //                   at most ₱5,000.00
-//   interest        24% a year counted from January 1 when paid after the last day of
-//                   February: 2% a month, so 6% in March up to 24% in December
-// $month: 1-12, the month it is paid.
-function ctc_compute($business, $salary, $property, $month) {
+// No interest is charged (owner's decision, 2026-11-25). The 'interest' and 'rate' keys
+// stay at 0 so CTCs issued earlier, which may carry interest, keep their stored amounts.
+// $month is kept for callers; it no longer changes the amount.
+function ctc_compute($business, $salary, $property, $month = 0) {
     $basic = 5.0;
     $income = max(0, (float) $business) + max(0, (float) $salary) + max(0, (float) $property);
     $additional = min(5000.0, floor($income / 1000));
-    $rate = (int) $month >= 3 ? 2 * (int) $month : 0;
-    $interest = round(($basic + $additional) * $rate / 100, 2);
-    return ['basic' => $basic, 'additional' => $additional, 'rate' => $rate, 'interest' => $interest, 'total' => round($basic + $additional + $interest, 2)];
+    return ['basic' => $basic, 'additional' => $additional, 'rate' => 0, 'interest' => 0.0, 'total' => round($basic + $additional, 2)];
 }
 
 // The resident's CTC for the current year (a CTC is good for the whole calendar year):
@@ -139,7 +161,8 @@ function ctc_on_record($db, $resId) {
     $sql = "SELECT ctc_number, release_Date AS at FROM form_release
             WHERE res_ID = ? AND ctc_number IS NOT NULL AND ctc_number <> '' AND YEAR(release_Date) = YEAR(CURDATE())";
     if (ctc_register_ready($db)) {
-        $sql .= " UNION ALL SELECT ctc_number, issued_at AS at FROM ctc_issue WHERE res_ID = ? AND tax_year = YEAR(CURDATE())";
+        $sql .= " UNION ALL SELECT ctc_number, issued_at AS at FROM ctc_issue WHERE res_ID = ? AND tax_year = YEAR(CURDATE())"
+            . (ctc_void_ready($db) ? ' AND voided_at IS NULL' : '');
     }
     $st = $db->prepare($sql . ' ORDER BY at DESC LIMIT 1');
     if (!$st) {

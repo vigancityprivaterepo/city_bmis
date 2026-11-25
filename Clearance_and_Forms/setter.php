@@ -108,7 +108,7 @@ $title = function ($s) { return str_replace([' Of ', ' De ', ' Del '], [' of ', 
           </div>
           <form action="setter.php" method="post" class="d-flex gap-2 flex-grow-1" style="max-width: 520px" role="search">
             <input class="form-control" type="search" name="search" placeholder="Search barangay, municipality or province" aria-label="Search barangay" value="<?php echo $e($searchq); ?>">
-            <button class="btn btn-primary text-nowrap" type="submit" name="searchbtn" id="searchbtn" value="Search"><i class="bi bi-search" aria-hidden="true"></i> Search</button>
+            <button class="btn btn-primary text-nowrap" type="submit" name="searchbtn" id="searchbtn" value="Search">Search</button>
           </form>
         </div>
       </div>
@@ -117,7 +117,7 @@ $title = function ($s) { return str_replace([' Of ', ' De ', ' Del '], [' of ', 
         <p class="mb-2">The barangays of these places are not in the list yet. Type the barangay name instead:</p>
         <div class="d-flex flex-wrap gap-2">
 <?php foreach ($placeMatches as $pm) { ?>
-          <button type="button" class="btn btn-sm btn-outline-primary js-manual" data-place="<?php echo $e($pm['citymun_Name'] . ', ' . $pm['province_Name']); ?>"><i class="bi bi-pencil" aria-hidden="true"></i> <?php echo $e($pm['citymun_Name'] . ', ' . $pm['province_Name']); ?></button>
+          <button type="button" class="btn btn-sm btn-outline-primary js-manual" data-place="<?php echo $e($pm['citymun_Name'] . ', ' . $pm['province_Name']); ?>"><?php echo $e($pm['citymun_Name'] . ', ' . $pm['province_Name']); ?></button>
 <?php } ?>
         </div>
       </div>
@@ -169,7 +169,7 @@ $title = function ($s) { return str_replace([' Of ', ' De ', ' Del '], [' of ', 
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button class="btn btn-primary" type="submit" id="labuleh" name="labuleh"><i class="bi bi-check-lg" aria-hidden="true"></i> Save address</button>
+            <button class="btn btn-primary" type="submit" id="labuleh" name="labuleh">Save address</button>
           </div>
         </form>
       </div>
@@ -200,7 +200,7 @@ $title = function ($s) { return str_replace([' Of ', ' De ', ' Del '], [' of ', 
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button class="btn btn-primary" type="submit" name="labuleh"><i class="bi bi-check-lg" aria-hidden="true"></i> Save address</button>
+            <button class="btn btn-primary" type="submit" name="labuleh">Save address</button>
           </div>
         </form>
       </div>

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place(): this barangay's region, province and city
+
 require_once __DIR__ . '/../council.php';
   include_once '../connection.php';
   $sql_Problema = "SELECT brgy_Name, citymun_Name, province_Name
@@ -358,7 +360,7 @@ bmis_log_release($db, 'Building Permit', isset($res_IDnow) ? $res_IDnow : null,
               as provided for under the existing Zoning Ordinance of the Barangay, the National Bulding Code and other related agencies.
               <br><br>
 
-              &emsp;&emsp;&emsp;Issued this <span id="name-input"><?php echo $datedate?> at <span id="name-input"><?php echo $head_brgy_Name;?></span>, Indang Cavite.
+              &emsp;&emsp;&emsp;Issued this <span id="name-input"><?php echo $datedate?> at <span id="name-input"><?php echo $head_brgy_Name;?></span>, <?php echo htmlspecialchars(print_place()['city_name'] . ', ' . print_place()['province'], ENT_QUOTES, 'UTF-8'); ?>.
             </div>
               <div class="signature signline center margint120">APPLICANT'S SIGNATURE</div>
               <div class="ccon">

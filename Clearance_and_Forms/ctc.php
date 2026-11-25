@@ -29,6 +29,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ready) {
     if (!app_token_ok()) {
         app_redirect($self, false, 'The page expired. Please try again.');
     }
+    // Void: a spoiled or wrongly issued CTC stays in the register, marked void with the reason.
+    if (($_POST['action'] ?? '') === 'void') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $reason = clean_name($_POST['reason'] ?? '');
+        $back = $self . '?year=' . (int) ($_POST['year'] ?? date('Y'));
+        $row = one_row($db, 'SELECT ctc_number, name, ' . (ctc_void_ready($db) ? 'voided_at' : 'NULL AS voided_at') . ' FROM ctc_issue WHERE ctc_id = ?', 'i', $id);
+        if (!$row) {
+            app_redirect($back, false, 'That CTC no longer exists.');
+        }
+        if (!ctc_void_ready($db) || $row['voided_at']) {
+            app_redirect($back, false, 'CTC ' . $row['ctc_number'] . ' cannot be voided (already void, or run php db/migrate.php).');
+        }
+        if ($reason === '' || mb_strlen($reason) > 255) {
+            app_redirect($back, false, 'Write why CTC ' . $row['ctc_number'] . ' is voided (up to 255 characters).', ['form' => 'void', 'id' => (string) $id, 'reason' => $reason]);
+        }
+        $by = $_SESSION['fullname'] ?? ($_SESSION['position'] ?? null);
+        $now = date('Y-m-d H:i:s');
+        run($db, 'UPDATE ctc_issue SET voided_at = ?, voided_by = ?, void_reason = ? WHERE ctc_id = ?', 'sssi', $now, $by, $reason, $id);
+        app_redirect($back, true, 'Voided CTC ' . $row['ctc_number'] . ' of ' . $row['name'] . '. It stays in the register and no longer counts.');
+    }
     $payer = clean_name($_POST['payer'] ?? '');
     $typedNo = trim($_POST['ctc_number'] ?? '');
     $old = ['payer' => $payer, 'ctc_number' => $typedNo, 'business' => $_POST['business'] ?? '', 'salary' => $_POST['salary'] ?? '', 'property' => $_POST['property'] ?? ''];
@@ -89,13 +109,17 @@ if (!in_array((int) date('Y'), $years, true)) {
 }
 $year = in_array((int) ($_GET['year'] ?? 0), $years, true) ? (int) $_GET['year'] : (int) date('Y');
 $rows = $ready ? all_rows($db, 'SELECT * FROM ctc_issue WHERE tax_year = ? ORDER BY issued_at DESC, ctc_id DESC', 'i', $year) : [];
-$collected = array_sum(array_column($rows, 'total'));
+$isVoid = function ($r) { return !empty($r['voided_at']); };
+$valid = array_values(array_filter($rows, function ($r) use ($isVoid) { return !$isVoid($r); }));
+$collected = array_sum(array_column($valid, 'total'));
+$voidCount = count($rows) - count($valid);
 
 $auto = or_automatic($db, 'CTC');
 $next = or_preview($db, 'CTC');
 $left = or_remaining($db, 'CTC');
 $month = (int) date('n');
-$rate = ctc_compute(0, 0, 0, $month)['rate'];
+// The Interest column shows only while a listed CTC carries interest (issued before it was dropped).
+$showInterest = (bool) array_filter($rows, function ($r) { return (float) $r['interest'] > 0; });
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -108,9 +132,9 @@ $rate = ctc_compute(0, 0, 0, $month)['rate'];
     <div class="alert alert-warning" role="alert">The CTC register is not set up yet. Run <code>php db/migrate.php</code>, then reload this page.</div>
 <?php } else { ?>
 <?php
-    echo ui_actions('<button class="btn btn-primary js-issue" type="button"' . ($auto && $next === null ? ' disabled' : '') . '><i class="bi bi-plus-lg" aria-hidden="true"></i> Issue CTC</button>');
+    echo ui_actions('<button class="btn btn-primary js-issue" type="button"' . ($auto && $next === null ? ' disabled' : '') . '>Issue CTC</button>');
     echo ui_stats([
-        ['label' => "CTCs issued in $year", 'value' => number_format(count($rows)), 'icon' => 'card-text', 'tone' => 'green'],
+        ['label' => "CTCs issued in $year", 'value' => number_format(count($valid)) . ($voidCount ? " (+$voidCount void)" : ''), 'icon' => 'card-text', 'tone' => 'green'],
         ['label' => "Collected in $year", 'value' => peso($collected), 'icon' => 'cash-coin', 'tone' => 'teal'],
         ['label' => 'Next CTC number', 'value' => $auto ? ($next ?? '–') : 'Typed', 'icon' => 'stack', 'tone' => $auto && $left <= OR_LOW_WARNING ? 'red' : 'ink'],
     ]);
@@ -133,19 +157,32 @@ $rate = ctc_compute(0, 0, 0, $month)['rate'];
 <?php } else { ?>
     <div class="table-responsive">
         <table class="table list-rows" data-list="ctcs">
-            <thead><tr><th>CTC no.</th><th>Date</th><th>Taxpayer</th><th class="text-end">Taxable income</th><th class="text-end">Basic</th><th class="text-end">Additional</th><th class="text-end">Interest</th><th class="text-end">Total</th></tr></thead>
+            <thead><tr><th>CTC no.</th><th>Date</th><th>Taxpayer</th><th class="text-end">Taxable income</th><th class="text-end">Basic</th><th class="text-end">Additional</th><?php if ($showInterest) { ?><th class="text-end">Interest</th><?php } ?><th class="text-end">Total</th><th data-no-export><span class="visually-hidden">Action</span></th></tr></thead>
             <tbody>
 <?php foreach ($rows as $r) {
-        $income = (float) $r['business_income'] + (float) $r['salary_income'] + (float) $r['property_income']; ?>
-                <tr>
+        $income = (float) $r['business_income'] + (float) $r['salary_income'] + (float) $r['property_income'];
+        $void = $isVoid($r); ?>
+                <tr<?php echo $void ? ' class="is-void"' : ''; ?>>
                     <td class="text-nowrap fw-semibold"><?php echo e($r['ctc_number']); ?></td>
                     <td class="text-nowrap"><?php echo e(date('M j, Y g:i A', strtotime($r['issued_at']))); ?></td>
-                    <td><div class="row-title"><?php echo e($r['name']); ?></div><?php if (!$r['res_ID']) { ?><div class="row-sub">Not in the resident list</div><?php } ?></td>
+                    <td><div class="row-title"><?php echo e($r['name']); ?><?php if ($void) { ?> <span class="badge text-bg-secondary">Void</span><?php } ?></div><?php if ($void) { ?><div class="row-sub">Voided <?php echo e(date('M j, Y', strtotime($r['voided_at']))); ?><?php echo $r['voided_by'] ? ' by ' . e($r['voided_by']) : ''; ?>: <?php echo e($r['void_reason']); ?></div><?php } elseif (!$r['res_ID']) { ?><div class="row-sub">Not in the resident list</div><?php } ?></td>
                     <td class="text-end text-nowrap"><?php echo $income > 0 ? peso($income) : '<span class="text-secondary">&ndash;</span>'; ?></td>
                     <td class="text-end text-nowrap"><?php echo peso($r['basic_tax']); ?></td>
                     <td class="text-end text-nowrap"><?php echo peso($r['additional_tax']); ?></td>
+<?php if ($showInterest) { ?>
                     <td class="text-end text-nowrap"><?php echo peso($r['interest']); ?></td>
+<?php } ?>
                     <td class="text-end text-nowrap fw-semibold"><?php echo peso($r['total']); ?></td>
+                    <td class="row-actions">
+<?php if (!$void && ctc_void_ready($db)) { ?>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for CTC <?php echo e($r['ctc_number']); ?>"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><button class="dropdown-item text-danger js-void" type="button" data-id="<?php echo (int) $r['ctc_id']; ?>" data-label="<?php echo e('CTC ' . $r['ctc_number'] . ' of ' . $r['name'] . ' (' . peso($r['total']) . ')'); ?>">Void</button></li>
+                            </ul>
+                        </div>
+<?php } ?>
+                    </td>
                 </tr>
 <?php } ?>
             </tbody>
@@ -153,6 +190,34 @@ $rate = ctc_compute(0, 0, 0, $month)['rate'];
     </div>
     <?php echo ui_pager('ctcs'); ?>
 <?php } ?>
+
+    <div class="modal fade" id="voidModal" tabindex="-1" aria-labelledby="voidTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" action="<?php echo e($self); ?>" class="modal-content" id="voidForm">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="voidTitle">Void CTC</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+<?php if ($reopen && ($reopen['form'] ?? '') === 'void') { ?>
+                    <div class="alert alert-danger" role="alert"><?php echo e($flash[1]); ?></div>
+<?php } ?>
+                    <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
+                    <input type="hidden" name="action" value="void">
+                    <input type="hidden" name="id">
+                    <input type="hidden" name="year" value="<?php echo $year; ?>">
+                    <p id="voidText"></p>
+                    <label class="form-label required" for="reason">Reason</label>
+                    <input class="form-control" id="reason" name="reason" maxlength="255" required placeholder="For example: misprinted, wrong taxpayer">
+                    <div class="form-text">It stays in the register marked void, and no longer counts in the totals, in Finance or as the resident's CTC.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Void CTC</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <div class="modal fade" id="issueModal" tabindex="-1" aria-labelledby="issueTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -162,7 +227,7 @@ $rate = ctc_compute(0, 0, 0, $month)['rate'];
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-<?php if ($reopen) { ?>
+<?php if ($reopen && ($reopen['form'] ?? '') !== 'void') { ?>
                     <div class="alert alert-danger" role="alert"><?php echo e($flash[1]); ?></div>
 <?php } ?>
                     <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
@@ -192,7 +257,6 @@ $rate = ctc_compute(0, 0, 0, $month)['rate'];
                     <dl class="row mb-0 small" aria-live="polite">
                         <dt class="col-7 fw-normal">Basic tax</dt><dd class="col-5 text-end mb-1" id="tBasic"></dd>
                         <dt class="col-7 fw-normal">Additional tax (₱1 per ₱1,000, up to ₱5,000)</dt><dd class="col-5 text-end mb-1" id="tAdditional"></dd>
-                        <dt class="col-7 fw-normal">Interest (<?php echo $rate; ?>%<?php echo $rate ? ', paid after February' : ''; ?>)</dt><dd class="col-5 text-end mb-1" id="tInterest"></dd>
                         <dt class="col-7">Total to collect</dt><dd class="col-5 text-end mb-0 fw-bold" id="tTotal"></dd>
                     </dl>
                 </div>
@@ -210,18 +274,15 @@ $rate = ctc_compute(0, 0, 0, $month)['rate'];
 <script>
 (function () {
     var form = document.getElementById('issueForm'), f = form.elements;
-    var RATE = <?php echo (int) $rate; ?>;
     var peso = function (n) { return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
     var amount = function (el) { var v = parseFloat(el.value.replace(/[,₱\s]/g, '')); return v > 0 ? v : 0; };
 
     // Same rule as ctc_compute() in or_numbers.php.
     function compute() {
         var basic = 5, additional = Math.min(5000, Math.floor((amount(f.business) + amount(f.salary) + amount(f.property)) / 1000));
-        var interest = Math.round((basic + additional) * RATE) / 100;
         document.getElementById('tBasic').textContent = peso(basic);
         document.getElementById('tAdditional').textContent = peso(additional);
-        document.getElementById('tInterest').textContent = peso(interest);
-        document.getElementById('tTotal').textContent = peso(basic + additional + interest);
+        document.getElementById('tTotal').textContent = peso(basic + additional);
     }
     form.querySelectorAll('.js-income').forEach(function (el) { el.addEventListener('input', compute); });
 
@@ -240,7 +301,25 @@ $rate = ctc_compute(0, 0, 0, $month)['rate'];
     modalEl.addEventListener('hidden.bs.modal', function () { var a = modalEl.querySelector('.modal-body > .alert'); if (a) a.remove(); });
     document.querySelector('.js-issue').addEventListener('click', function () { open({}); });
     form.addEventListener('submit', function () { form.querySelector('[type=submit]').disabled = true; });
-<?php if ($reopen) { ?>
+
+    var voidEl = document.getElementById('voidModal'), vf = document.getElementById('voidForm').elements;
+    var voidModal = bootstrap.Modal.getOrCreateInstance(voidEl);
+    function openVoid(id, label, reason) {
+        vf.id.value = id;
+        vf.reason.value = reason || '';
+        document.getElementById('voidText').textContent = 'Void ' + label + '?';
+        voidModal.show();
+    }
+    voidEl.addEventListener('shown.bs.modal', function () { vf.reason.focus(); });
+    voidEl.addEventListener('hidden.bs.modal', function () { var a = voidEl.querySelector('.modal-body > .alert'); if (a) a.remove(); });
+    document.addEventListener('click', function (ev) {
+        var b = ev.target.closest('.js-void');
+        if (b) openVoid(b.dataset.id, b.dataset.label);
+    });
+<?php if ($reopen && ($reopen['form'] ?? '') === 'void') {
+        $vr = one_row($db, 'SELECT ctc_number, name, total FROM ctc_issue WHERE ctc_id = ?', 'i', (int) $reopen['id']); ?>
+    openVoid(<?php echo json_encode((string) $reopen['id']); ?>, <?php echo json_encode($vr ? 'CTC ' . $vr['ctc_number'] . ' of ' . $vr['name'] . ' (' . peso($vr['total']) . ')' : 'this CTC', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, <?php echo json_encode($reopen['reason'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
+<?php } elseif ($reopen) { ?>
     open(<?php echo json_encode($reopen, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
 <?php } ?>
 })();

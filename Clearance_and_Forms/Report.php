@@ -72,13 +72,22 @@ $ctcs = $showCtc
     ? all_rows($db, 'SELECT * FROM ctc_issue WHERE issued_at >= ? AND issued_at < DATE_ADD(?, INTERVAL 1 DAY) ORDER BY issued_at, ctc_number', 'ss', $from, $to)
     : [];
 $ctcTotal = ['basic' => 0.0, 'additional' => 0.0, 'interest' => 0.0, 'total' => 0.0];
+// A voided CTC is still listed (the form number was used) but adds nothing.
+$ctcVoid = function ($c) { return !empty($c['voided_at']); };
+$ctcName = function ($c) use ($ctcVoid) { return $c['name'] . ($ctcVoid($c) ? ' (VOID: ' . $c['void_reason'] . ')' : ''); };
 foreach ($ctcs as $c) {
+    if ($ctcVoid($c)) {
+        continue;
+    }
     $ctcTotal['basic'] += (float) $c['basic_tax'];
     $ctcTotal['additional'] += (float) $c['additional_tax'];
     $ctcTotal['interest'] += (float) $c['interest'];
     $ctcTotal['total'] += (float) $c['total'];
 }
-$ctcLabel = count($ctcs) . ' ' . (count($ctcs) === 1 ? 'CTC' : 'CTCs');
+$ctcCounted = count(array_filter($ctcs, function ($c) use ($ctcVoid) { return !$ctcVoid($c); }));
+$ctcLabel = $ctcCounted . ' ' . ($ctcCounted === 1 ? 'CTC' : 'CTCs') . (count($ctcs) > $ctcCounted ? ', ' . (count($ctcs) - $ctcCounted) . ' void' : '');
+// Interest is no longer charged; its column shows only while a listed CTC carries some.
+$ctcInterest = (bool) array_filter($ctcs, function ($c) { return (float) $c['interest'] > 0; });
 
 function release_requestor($r) {
     $name = trim(preg_replace('/\s+/', ' ', ($r['res_fName'] ?? '') . ' ' . ($r['res_mName'] ?? '') . ' ' . ($r['res_lName'] ?? '')));
@@ -178,11 +187,13 @@ if ($export === 'csv') {
         $n = function ($v) { return number_format((float) $v, 2, '.', ''); };
         fputcsv($out, [], ',', '"', '');
         fputcsv($out, ['Community tax certificates'], ',', '"', '');
-        fputcsv($out, ['Date', 'CTC no.', 'Taxpayer', 'Basic (PHP)', 'Additional (PHP)', 'Interest (PHP)', 'Total (PHP)'], ',', '"', '');
+        $ci = function (array $row) use ($ctcInterest) { if (!$ctcInterest) { array_splice($row, 5, 1); } return $row; };
+        fputcsv($out, $ci(['Date', 'CTC no.', 'Taxpayer', 'Basic (PHP)', 'Additional (PHP)', 'Interest (PHP)', 'Total (PHP)']), ',', '"', '');
         foreach ($ctcs as $c) {
-            fputcsv($out, [substr($c['issued_at'], 0, 10), $c['ctc_number'], $c['name'], $n($c['basic_tax']), $n($c['additional_tax']), $n($c['interest']), $n($c['total'])], ',', '"', '');
+            $z = $ctcVoid($c);
+            fputcsv($out, $ci([substr($c['issued_at'], 0, 10), $c['ctc_number'], $ctcName($c), $n($z ? 0 : $c['basic_tax']), $n($z ? 0 : $c['additional_tax']), $n($z ? 0 : $c['interest']), $n($z ? 0 : $c['total'])]), ',', '"', '');
         }
-        fputcsv($out, ['Total', $ctcLabel, '', $n($ctcTotal['basic']), $n($ctcTotal['additional']), $n($ctcTotal['interest']), $n($ctcTotal['total'])], ',', '"', '');
+        fputcsv($out, $ci(['Total', $ctcLabel, '', $n($ctcTotal['basic']), $n($ctcTotal['additional']), $n($ctcTotal['interest']), $n($ctcTotal['total'])]), ',', '"', '');
     }
     fputcsv($out, [], ',', '"', '');
     fputcsv($out, [$notes], ',', '"', '');
@@ -237,19 +248,21 @@ if ($export === 'pdf') {
     $html .= '<tr style="font-weight:bold;"><td width="86%" align="right">TOTAL (' . $total['count'] . ' ' . ($total['count'] === 1 ? 'receipt' : 'receipts') . ')</td><td width="14%" align="right">' . number_format($total['amount'], 2) . '</td></tr></table>';
 
     if ($showCtc) {
+        $wName = $ctcInterest ? 28 : 39;
         $html .= '<p style="font-weight:bold;">COMMUNITY TAX CERTIFICATES</p><table border="0.4" cellpadding="4" style="color:#000000;">'
-            . '<thead><tr ' . $th . '><td width="12%">CTC no.</td><td width="12%">Date</td><td width="28%">Taxpayer</td><td width="11%" align="right">Basic</td><td width="13%" align="right">Additional</td><td width="11%" align="right">Interest</td><td width="13%" align="right">Total</td></tr></thead>';
+            . '<thead><tr ' . $th . '><td width="12%">CTC no.</td><td width="12%">Date</td><td width="' . $wName . '%">Taxpayer</td><td width="11%" align="right">Basic</td><td width="13%" align="right">Additional</td>' . ($ctcInterest ? '<td width="11%" align="right">Interest</td>' : '') . '<td width="13%" align="right">Total</td></tr></thead>';
         foreach ($ctcs as $c) {
-            $html .= '<tr nobr="true"><td width="12%">' . $h($c['ctc_number']) . '</td><td width="12%">' . $h(date('m/d/Y', strtotime($c['issued_at']))) . '</td><td width="28%">' . $h($c['name'])
-                . '</td><td width="11%" align="right">' . number_format($c['basic_tax'], 2) . '</td><td width="13%" align="right">' . number_format($c['additional_tax'], 2)
-                . '</td><td width="11%" align="right">' . number_format($c['interest'], 2) . '</td><td width="13%" align="right">' . number_format($c['total'], 2) . '</td></tr>';
+            $amt = function ($v) use ($c, $ctcVoid) { return $ctcVoid($c) ? '–' : number_format($v, 2); };
+            $html .= '<tr nobr="true"><td width="12%">' . $h($c['ctc_number']) . '</td><td width="12%">' . $h(date('m/d/Y', strtotime($c['issued_at']))) . '</td><td width="' . $wName . '%">' . $h($ctcName($c))
+                . '</td><td width="11%" align="right">' . $amt($c['basic_tax']) . '</td><td width="13%" align="right">' . $amt($c['additional_tax'])
+                . '</td>' . ($ctcInterest ? '<td width="11%" align="right">' . $amt($c['interest']) . '</td>' : '') . '<td width="13%" align="right">' . $amt($c['total']) . '</td></tr>';
         }
         if (!$ctcs) {
             $html .= '<tr><td width="100%" align="center">No community tax certificates were issued in this period.</td></tr>';
         }
-        $html .= '<tr style="font-weight:bold;"><td width="52%" align="right">TOTAL (' . $ctcLabel . ')</td><td width="11%" align="right">' . number_format($ctcTotal['basic'], 2)
-            . '</td><td width="13%" align="right">' . number_format($ctcTotal['additional'], 2) . '</td><td width="11%" align="right">' . number_format($ctcTotal['interest'], 2)
-            . '</td><td width="13%" align="right">' . number_format($ctcTotal['total'], 2) . '</td></tr></table>';
+        $html .= '<tr style="font-weight:bold;"><td width="' . (24 + $wName) . '%" align="right">TOTAL (' . $ctcLabel . ')</td><td width="11%" align="right">' . number_format($ctcTotal['basic'], 2)
+            . '</td><td width="13%" align="right">' . number_format($ctcTotal['additional'], 2) . '</td>' . ($ctcInterest ? '<td width="11%" align="right">' . number_format($ctcTotal['interest'], 2) . '</td>' : '')
+            . '<td width="13%" align="right">' . number_format($ctcTotal['total'], 2) . '</td></tr></table>';
     }
 
     $html .= '<p style="font-size:8pt; color:#444444;">Residents served: ' . count($residents) . '. ' . $h($notes) . ' Generated ' . date('M j, Y g:i A') . '.</p><br>';
@@ -288,8 +301,8 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
 </head>
 <body>
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" href="' . e($query(['export' => 'csv'])) . '"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>'
-        . '<a class="btn btn-primary" target="_blank" href="' . e($query(['export' => 'pdf'])) . '"><i class="bi bi-printer" aria-hidden="true"></i> Print report</a>');
+    echo ui_actions('<a class="btn btn-outline-primary" href="' . e($query(['export' => 'csv'])) . '">Export CSV</a>'
+        . '<a class="btn btn-primary" target="_blank" href="' . e($query(['export' => 'pdf'])) . '">Print report</a>');
 ?>
     <div class="list-filter">
         <form method="get" class="d-flex flex-wrap align-items-end gap-2" id="reportForm">
@@ -440,21 +453,23 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
 <?php } else { ?>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Date</th><th>CTC no.</th><th>Taxpayer</th><th class="text-end">Basic</th><th class="text-end">Additional</th><th class="text-end">Interest</th><th class="text-end">Total</th></tr></thead>
+                <thead><tr><th>Date</th><th>CTC no.</th><th>Taxpayer</th><th class="text-end">Basic</th><th class="text-end">Additional</th><?php if ($ctcInterest) { ?><th class="text-end">Interest</th><?php } ?><th class="text-end">Total</th></tr></thead>
                 <tbody>
-<?php foreach ($ctcs as $c) { ?>
-                    <tr>
+<?php foreach ($ctcs as $c) { $cv = $ctcVoid($c); ?>
+                    <tr<?php echo $cv ? ' class="is-void"' : ''; ?>>
                         <td class="text-nowrap"><?php echo e(date('M j, Y g:i A', strtotime($c['issued_at']))); ?></td>
                         <td class="fw-semibold text-nowrap"><?php echo e($c['ctc_number']); ?></td>
-                        <td><?php echo e($c['name']); ?></td>
+                        <td><?php echo e($c['name']); ?><?php if ($cv) { ?> <span class="badge text-bg-secondary">Void</span><div class="small"><?php echo e($c['void_reason']); ?></div><?php } ?></td>
                         <td class="text-end text-nowrap"><?php echo peso($c['basic_tax']); ?></td>
                         <td class="text-end text-nowrap"><?php echo peso($c['additional_tax']); ?></td>
+<?php if ($ctcInterest) { ?>
                         <td class="text-end text-nowrap"><?php echo peso($c['interest']); ?></td>
+<?php } ?>
                         <td class="text-end text-nowrap"><?php echo peso($c['total']); ?></td>
                     </tr>
 <?php } ?>
                 </tbody>
-                <tfoot><tr class="fw-bold"><td colspan="3" class="text-end">Total</td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['basic']); ?></td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['additional']); ?></td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['interest']); ?></td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['total']); ?></td></tr></tfoot>
+                <tfoot><tr class="fw-bold"><td colspan="3" class="text-end">Total</td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['basic']); ?></td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['additional']); ?></td><?php if ($ctcInterest) { ?><td class="text-end text-nowrap"><?php echo peso($ctcTotal['interest']); ?></td><?php } ?><td class="text-end text-nowrap"><?php echo peso($ctcTotal['total']); ?></td></tr></tfoot>
             </table>
         </div>
 <?php } ?>

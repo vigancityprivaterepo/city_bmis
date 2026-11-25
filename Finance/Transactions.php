@@ -3,6 +3,11 @@
 // Replaces Collection.php, CollectionView.php, DIsbursement.php, DisbursementView.php
 // and their insert/update/delete scripts. Tables are unchanged.
 require __DIR__ . '/lib.php';
+require_once __DIR__ . '/../Clearance_and_Forms/or_numbers.php'; // ctc_month_total(): CTCs issued in Community tax
+
+// Community tax (CTC) money is one collection per month under this particular, recorded
+// from the CTCs issued that month (voided ones left out).
+const CTC_PARTICULAR = 'Community tax (CTC)';
 
 // One description per kind of transaction.
 const KINDS = [
@@ -21,6 +26,31 @@ if ($month < 0 || $month > 12) {
 // Which transactions to list (sidebar: Transactions > Collections / Disbursements); none = both.
 $show = isset(KINDS[$_GET['kind'] ?? '']) ? $_GET['kind'] : '';
 $self = 'Transactions.php?y=' . $year . '&m=' . $month . ($show !== '' ? '&kind=' . $show : '');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ctc_post') {
+    if (!app_token_ok()) {
+        app_redirect($self, false, 'The page expired. Please try again.');
+    }
+    $ym = (string) ($_POST['ym'] ?? '');
+    $d = DateTime::createFromFormat('!Y-m', $ym);
+    if (!$d || $d->format('Y-m') !== $ym) {
+        app_redirect($self, false, 'Choose a month first.');
+    }
+    $ctc = ctc_month_total($db, $ym);
+    $existing = one_row($db, 'SELECT collection_id FROM finance_collection WHERE col = ? AND collection_particular = ?', 'ss', $ym, CTC_PARTICULAR);
+    if ($ctc['total'] <= 0) {
+        app_redirect($self, false, 'No community tax was collected in ' . $d->format('F Y') . '.');
+    }
+    // Dated the last day of the month, or today while the month is still running.
+    $date = $ym === date('Y-m') ? date('Y-m-d') : $d->format('Y-m-t');
+    $particular = CTC_PARTICULAR;
+    if ($existing) {
+        run($db, 'UPDATE finance_collection SET collection_amount = ?, collection_date = ? WHERE collection_id = ?', 'dsi', $ctc['total'], $date, (int) $existing['collection_id']);
+    } else {
+        run($db, 'INSERT INTO finance_collection (collection_date, collection_particular, collection_amount, col) VALUES (?, ?, ?, ?)', 'ssds', $date, $particular, $ctc['total'], $ym);
+    }
+    app_redirect($self, true, ($existing ? 'Updated' : 'Recorded') . ' the community tax for ' . $d->format('F Y') . ': ' . peso($ctc['total']) . ' from ' . $ctc['count'] . ' CTC' . ($ctc['count'] === 1 ? '' : 's') . '.');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -116,9 +146,9 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
 
 <?php
     $base = 'Transactions.php?y=' . $year . '&m=' . $month;
-    echo ui_actions(($month > 0 ? '<a class="btn btn-outline-primary" target="_blank" href="printCollectionDisbursement.php?year=' . $year . '&amp;month=' . $month . '"><i class="bi bi-printer" aria-hidden="true"></i> Print month</a>' : '')
-        . ($show !== 'disbursement' ? '<button class="btn btn-primary js-add" type="button" data-kind="collection"><i class="bi bi-plus-lg" aria-hidden="true"></i> Collection</button>' : '')
-        . ($show !== 'collection' ? '<button class="btn btn-outline-danger js-add" type="button" data-kind="disbursement"><i class="bi bi-dash-lg" aria-hidden="true"></i> Disbursement</button>' : ''));
+    echo ui_actions(($month > 0 ? '<a class="btn btn-outline-primary" target="_blank" href="printCollectionDisbursement.php?year=' . $year . '&amp;month=' . $month . '">Print month</a>' : '')
+        . ($show !== 'disbursement' ? '<button class="btn btn-primary js-add" type="button" data-kind="collection">Collection</button>' : '')
+        . ($show !== 'collection' ? '<button class="btn btn-outline-danger js-add" type="button" data-kind="disbursement">Disbursement</button>' : ''));
     echo ui_stats([
         ['label' => 'Collected, ' . $periodLabel, 'value' => peso($collected), 'icon' => 'arrow-down-circle-fill', 'tone' => 'green', 'href' => $base . '&kind=collection', 'active' => $show === 'collection', 'id' => 'totalCollected'],
         ['label' => 'Disbursed, ' . $periodLabel, 'value' => peso($spent), 'icon' => 'arrow-up-circle-fill', 'tone' => 'red', 'href' => $base . '&kind=disbursement', 'active' => $show === 'disbursement', 'id' => 'totalSpent'],
@@ -137,6 +167,31 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
     $filter .= '</select></div>' . ($show !== '' ? '<input type="hidden" name="kind" value="' . e($show) . '">' : '') . '<noscript><button class="btn btn-primary" type="submit">Show</button></noscript></form>';
     echo ui_toolbar('transactions', $filter, 'transactions-' . $year . ($month ? '-' . sprintf('%02d', $month) : ''), 'Search particulars', true);
 ?>
+<?php
+    // This month's community tax, from Clearance & Forms > Community tax.
+    if ($month > 0 && $show !== 'disbursement' && ctc_register_ready($db)) {
+        $ctcYm = sprintf('%04d-%02d', $year, $month);
+        $ctcMonth = ctc_month_total($db, $ctcYm);
+        $ctcRow = one_row($db, 'SELECT collection_amount FROM finance_collection WHERE col = ? AND collection_particular = ?', 'ss', $ctcYm, CTC_PARTICULAR);
+        $ctcRecorded = $ctcRow ? round((float) $ctcRow['collection_amount'], 2) : null;
+        if ($ctcMonth['total'] > 0 || $ctcRecorded !== null) {
+            $same = $ctcRecorded !== null && abs($ctcRecorded - $ctcMonth['total']) < 0.005; ?>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small" id="ctcPosting">
+        <span>Community tax issued in <?php echo e($periodLabel); ?>: <strong><?php echo peso($ctcMonth['total']); ?></strong> from <?php echo $ctcMonth['count']; ?> CTC<?php echo $ctcMonth['count'] === 1 ? '' : 's'; ?>.</span>
+<?php if ($same) { ?>
+        <span class="text-success">Recorded as a collection.</span>
+<?php } else { ?>
+        <?php if ($ctcRecorded !== null) { ?><span class="text-danger">Recorded: <?php echo peso($ctcRecorded); ?>.</span><?php } ?>
+        <form method="post" action="<?php echo e($self); ?>" class="d-inline">
+            <input type="hidden" name="token" value="<?php echo e(app_token()); ?>">
+            <input type="hidden" name="action" value="ctc_post">
+            <input type="hidden" name="ym" value="<?php echo e($ctcYm); ?>">
+            <button class="btn btn-sm btn-outline-primary" type="submit"><?php echo $ctcRecorded === null ? 'Record as collection' : 'Update to ' . peso($ctcMonth['total']); ?></button>
+        </form>
+<?php } ?>
+    </div>
+<?php }
+    } ?>
 <?php if (!$listed) { ?>
     <div class="list-empty">No <?php echo $show === '' ? 'collections or disbursements' : $show . 's'; ?> in <?php echo e($periodLabel); ?>.</div>
 <?php } else { ?>
@@ -146,7 +201,7 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
             <tbody>
 <?php foreach ($listed as $r) { $in = $r['kind'] === 'collection'; ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo $in ? 'arrow-down' : 'arrow-up'; ?>"></i></span><div class="row-title"><?php echo e($r['particular']); ?></div></div></td>
+                    <td><div class="row-name"><div class="row-title"><?php echo e($r['particular']); ?></div></div></td>
                     <td class="text-nowrap"><?php echo e(date('M j, Y', strtotime($r['date']))); ?></td>
                     <td><span class="badge <?php echo $in ? 'text-bg-success' : 'text-bg-danger'; ?>"><?php echo $in ? 'Collection' : 'Disbursement'; ?></span></td>
                     <td class="text-end text-nowrap fw-semibold <?php echo $in ? 'text-success' : 'text-danger'; ?>" data-export="<?php echo ($in ? '' : '-') . number_format((float) $r['amount'], 2, '.', ''); ?>"><?php echo ($in ? '+' : '−') . peso($r['amount']); ?></td>
@@ -223,7 +278,7 @@ $defaultDate = ($month > 0 && sprintf('%04d-%02d', $year, $month) !== date('Y-m'
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
                 </div>
             </form>
         </div>

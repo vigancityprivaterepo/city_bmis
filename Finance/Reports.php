@@ -25,7 +25,7 @@ $budgetYears = array_map('intval', array_column(all_rows($db, 'SELECT income_yea
     <div class="row g-3">
         <div class="col-lg-6">
             <form class="card shadow-sm h-100" action="printCollectionDisbursement.php" method="get" target="_blank">
-                <div class="card-header"><i class="bi bi-cash-stack" aria-hidden="true"></i> Collections and disbursements</div>
+                <div class="card-header">Collections and disbursements</div>
                 <div class="card-body">
                     <div class="row g-2">
                         <div class="col-7">
@@ -47,13 +47,13 @@ $budgetYears = array_map('intval', array_column(all_rows($db, 'SELECT income_yea
                     </div>
                 </div>
                 <div class="card-footer bg-white border-0 pb-3">
-                    <button class="btn btn-primary" type="submit"><i class="bi bi-printer" aria-hidden="true"></i> Print</button>
+                    <button class="btn btn-primary" type="submit">Print</button>
                 </div>
             </form>
         </div>
         <div class="col-lg-6">
             <form class="card shadow-sm h-100" action="printFundOperation.php" method="get" target="_blank">
-                <div class="card-header"><i class="bi bi-journal-text" aria-hidden="true"></i> Statement of Fund Operation</div>
+                <div class="card-header">Statement of Fund Operation</div>
                 <div class="card-body">
 <?php if ($budgetYears) { ?>
                     <label class="form-label" for="foYear">Budget year</label>
@@ -68,7 +68,7 @@ $budgetYears = array_map('intval', array_column(all_rows($db, 'SELECT income_yea
                 </div>
 <?php if ($budgetYears) { ?>
                 <div class="card-footer bg-white border-0 pb-3">
-                    <button class="btn btn-primary" type="submit"><i class="bi bi-printer" aria-hidden="true"></i> Print</button>
+                    <button class="btn btn-primary" type="submit">Print</button>
                 </div>
 <?php } ?>
             </form>

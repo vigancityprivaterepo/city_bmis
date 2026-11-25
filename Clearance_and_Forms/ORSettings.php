@@ -88,7 +88,7 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
     <?php echo app_alert($flash); ?>
 
 <?php
-    echo ui_actions('<button class="btn btn-primary js-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add booklet</button>');
+    echo ui_actions('<button class="btn btn-primary js-add" type="button">Add booklet</button>');
     $cards = [];
     foreach (BOOKLET_KINDS as $k => $label) {
         $sm = $summary[$k];
@@ -122,7 +122,7 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
         $status = $left === 0 ? ['Used up', 'text-bg-secondary'] : ($inUse ? ['In use', 'text-bg-success'] : ['Waiting', 'text-bg-info']);
         $range = $b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . '–' . or_format($b['last_no'], $b['digits']); ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo $b['kind'] === 'OR' ? 'receipt' : 'card-text'; ?>"></i></span><div><div class="row-title"><?php echo e($b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . ' – ' . or_format($b['last_no'], $b['digits'])); ?></div><div class="row-sub">Added <?php echo e(date('M j, Y', strtotime($b['created_at']))); ?><?php echo $b['created_by'] ? ' by ' . e($b['created_by']) : ''; ?></div></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title"><?php echo e($b['kind'] . ' ' . or_format($b['first_no'], $b['digits']) . ' – ' . or_format($b['last_no'], $b['digits'])); ?></div><div class="row-sub">Added <?php echo e(date('M j, Y', strtotime($b['created_at']))); ?><?php echo $b['created_by'] ? ' by ' . e($b['created_by']) : ''; ?></div></div></div></td>
                     <td><span class="badge <?php echo $status[1]; ?>"><?php echo $status[0]; ?></span></td>
                     <td class="text-nowrap"><?php echo $left ? e(or_format($b['next_no'], $b['digits'])) : '<span class="text-secondary">&ndash;</span>'; ?></td>
                     <td class="text-end"><?php echo number_format($issued); ?></td>
@@ -229,7 +229,7 @@ foreach (array_keys(BOOKLET_KINDS) as $k) {
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
                 </div>
             </form>
         </div>

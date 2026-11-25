@@ -124,7 +124,7 @@ foreach (all_rows($db, "SELECT logo_Name, logo_img FROM ref_logo WHERE logo_Name
                         <label class="form-label" for="logo-<?php echo md5($key); ?>">New image</label>
                         <input class="form-control js-file" type="file" id="logo-<?php echo md5($key); ?>" name="logo" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
                         <div class="form-text">JPG, JPEG or PNG. A square image with a plain or transparent background prints best; large images are scaled down automatically.</div>
-                        <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-upload" aria-hidden="true"></i> Save <?php echo e(strtolower($label)); ?></button>
+                        <button class="btn btn-primary mt-3" type="submit">Save <?php echo e(strtolower($label)); ?></button>
                     </div>
                 </div>
             </form>
