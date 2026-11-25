@@ -140,8 +140,8 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 <?php
     $base = array_filter(['kind' => $kind, 'y' => $year ?: ''], 'strlen');
     $href = function (array $extra) use ($base) { $q = array_filter($extra + $base, 'strlen'); return 'index.php' . ($q ? '?' . http_build_query($q) : ''); };
-    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php' . ($query ? '?' . e(http_build_query($query)) : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print list</a>'
-        . ($canEdit ? '<button class="btn btn-primary js-measure" type="button" data-row="' . e(json_encode(['kind' => $kind ?: 'ordinance'])) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add ' . ($kind !== '' ? strtolower(MEASURE_KINDS[$kind]) : 'measure') . '</button>' : ''));
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php' . ($query ? '?' . e(http_build_query($query)) : '') . '">Print list</a>'
+        . ($canEdit ? '<button class="btn btn-primary js-measure" type="button" data-row="' . e(json_encode(['kind' => $kind ?: 'ordinance'])) . '">Add ' . ($kind !== '' ? strtolower(MEASURE_KINDS[$kind]) : 'measure') . '</button>' : ''));
     echo ui_stats([
         ['label' => $kind !== '' ? MEASURE_KINDS[$kind] . 's' : 'All measures', 'value' => array_sum($statusCounts), 'icon' => 'journal-text', 'tone' => 'ink', 'href' => $href([]), 'active' => $status === ''],
         ['label' => 'Approved', 'value' => $statusCounts['Approved'], 'icon' => 'patch-check-fill', 'tone' => 'green', 'href' => $href(['status' => 'Approved']), 'active' => $status === 'Approved'],
@@ -173,7 +173,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                  'author' => $m['author'], 'committee' => $m['committee'], 'session_id' => (string) ($m['session_id'] ?? ''), 'status' => $m['status'], 'date_approved' => (string) $m['date_approved']]; ?>
                 <tr>
                     <td data-export="<?php echo e($m['kind'] . ' No. ' . $m['number'] . ': ' . $m['title']); ?>">
-                        <div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-file-earmark-text-fill"></i></span><div>
+                        <div class="row-name"><div>
                             <div class="row-title"><?php echo e($m['kind'] . ' No. ' . $m['number']); ?></div>
                             <div class="row-sub"><?php echo e($m['title']); ?></div>
 <?php if ($m['session_date']) { ?>

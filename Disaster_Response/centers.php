@@ -70,7 +70,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 <?php
     $capacity = array_sum(array_column($centers, 'capacity'));
     $now = array_sum(array_column($centers, 'now'));
-    echo ui_actions($canEdit ? '<button class="btn btn-primary js-center" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add center</button>' : '');
+    echo ui_actions($canEdit ? '<button class="btn btn-primary js-center" type="button">Add center</button>' : '');
     echo ui_stats([
         ['label' => 'Evacuation centers', 'value' => count($centers), 'icon' => 'house-heart-fill', 'tone' => 'ink'],
         ['label' => 'Total capacity (persons)', 'value' => number_format($capacity), 'icon' => 'people-fill', 'tone' => 'green'],
@@ -89,7 +89,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 <?php foreach ($centers as $c) {
         $full = (int) $c['now'] >= (int) $c['capacity']; ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-house-heart-fill"></i></span><div><div class="row-title"><?php echo e($c['name']); ?></div><?php echo $c['location'] !== '' ? '<div class="row-sub">' . e($c['location']) . '</div>' : ''; ?></div></div></td>
+                        <td><div class="row-name"><div><div class="row-title"><?php echo e($c['name']); ?></div><?php echo $c['location'] !== '' ? '<div class="row-sub">' . e($c['location']) . '</div>' : ''; ?></div></div></td>
                         <td><?php echo $c['contact'] !== '' ? e($c['contact']) : '<span class="text-secondary">none</span>'; ?></td>
                         <td><?php echo number_format((int) $c['capacity']); ?> persons</td>
                         <td class="<?php echo $full && (int) $c['now'] ? ' text-danger fw-semibold' : ''; ?>"><?php echo (int) $c['now']; ?><?php echo $full && (int) $c['now'] ? ' (full)' : ''; ?></td>

@@ -100,9 +100,9 @@ if ($show === 'low') {
     <?php echo app_alert($flash); ?>
 
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" href="print.php" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
-        . '<button class="btn btn-outline-primary js-give" type="button"><i class="bi bi-capsule" aria-hidden="true"></i> Give medicine</button>'
-        . '<button class="btn btn-primary js-medicine" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Medicine</button>');
+    echo ui_actions('<a class="btn btn-outline-primary" href="print.php" target="_blank">Print</a>'
+        . '<button class="btn btn-outline-primary js-give" type="button">Give medicine</button>'
+        . '<button class="btn btn-primary js-medicine" type="button">Medicine</button>');
     echo ui_stats([
         ['label' => 'Medicines', 'value' => count($allDrugs), 'icon' => 'capsule', 'tone' => 'ink', 'href' => 'Medicines.php', 'active' => $show === ''],
         ['label' => 'Units in stock', 'value' => number_format(array_sum(array_map('intval', array_column($allDrugs, 'drug_Qnty')))), 'icon' => 'box-seam-fill', 'tone' => 'green'],
@@ -124,7 +124,7 @@ if ($show === 'low') {
         $isSoon = !$isExpired && $exp && $exp <= $soon;
         $isLow = (int) $d['drug_Qnty'] <= LOW_STOCK; ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-capsule"></i></span><div><div class="row-title"><?php echo e($d['drug_Name']); ?></div><?php echo $d['drug_Description'] !== '' && $d['drug_Description'] !== null ? '<div class="row-sub">' . e($d['drug_Description']) . '</div>' : ''; ?></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title"><?php echo e($d['drug_Name']); ?></div><?php echo $d['drug_Description'] !== '' && $d['drug_Description'] !== null ? '<div class="row-sub">' . e($d['drug_Description']) . '</div>' : ''; ?></div></div></td>
                     <td class="text-end text-nowrap"><?php echo number_format((int) $d['drug_Qnty']); ?><?php echo $isLow ? ' <span class="badge text-bg-warning ms-1">Low stock</span>' : ''; ?></td>
                     <td class="text-nowrap"><?php echo $exp ? e(date('M j, Y', strtotime($exp))) : '<span class="text-secondary">&ndash;</span>'; ?><?php echo $isExpired ? ' <span class="badge text-bg-danger ms-1">Expired</span>' : ($isSoon ? ' <span class="badge text-bg-warning ms-1">Expires soon</span>' : ''); ?></td>
                     <td class="row-actions">
@@ -231,7 +231,7 @@ if ($show === 'low') {
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="confirmCancel">Cancel</button>
-                    <button type="submit" class="btn btn-danger" id="confirmBtn"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger" id="confirmBtn">Delete</button>
                 </div>
             </form>
         </div>

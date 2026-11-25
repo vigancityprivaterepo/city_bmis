@@ -79,8 +79,8 @@ rsort($years);
     <?php echo app_alert($flash); ?>
 
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=youth&amp;y=' . $year . '"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
-        . '<button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Program</button>');
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=youth&amp;y=' . $year . '">Print</a>'
+        . '<button class="btn btn-primary js-edit" type="button">Program</button>');
 ?>
     <div class="row g-3 mb-3"><div class="col-md-5 col-xl-4"><?php echo fund_tile(YOUTH_FUND[0] . ' · ' . $year, fund_allotted($db, YOUTH_FUND[1], $year), $total); ?></div></div>
 <?php
@@ -103,7 +103,7 @@ rsort($years);
                  'start' => $r['start'] !== '0000-00-00' ? $r['start'] : '', 'end' => $r['end'] !== '0000-00-00' ? $r['end'] : '',
                  'amount' => (string) $r['amount'], 'status' => strcasecmp($r['status'], 'Completed') === 0 ? 'Completed' : 'On-Going']; ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-people-fill"></i></span><div class="row-title"><?php echo e($r['programs']); ?></div></div></td>
+                        <td><div class="row-name"><div class="row-title"><?php echo e($r['programs']); ?></div></div></td>
                         <td><?php echo e($r['issues']); ?></td>
                         <td><?php echo e($r['result']); ?></td>
                         <td class="text-nowrap small"><?php echo show_date($r['start']); ?> –<br><?php echo show_date($r['end']); ?></td>
@@ -203,7 +203,7 @@ rsort($years);
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
                 </div>
             </form>
         </div>

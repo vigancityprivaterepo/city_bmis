@@ -9,14 +9,11 @@ if (isset($_SESSION['id'])) {
 // The sign-in page is the barangay's letterhead: its seal, name and place come from
 // Clearance & Forms > Barangay address and Logos.
 require_once __DIR__ . '/db.php';
-$office = mysqli_fetch_assoc(mysqli_query($db, "SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1")) ?: ['brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => ''];
-$titleCase = function ($s) { return str_replace([' Of ', ' De ', ' Del '], [' of ', ' de ', ' del '], ucwords(strtolower(trim(str_replace('(Capital)', '', (string) $s))))); };
-$place = trim($titleCase($office['citymun_Name']) . ', ' . $titleCase($office['province_Name']), ', ');
-$sealRow = mysqli_fetch_assoc(mysqli_query($db, "SELECT logo_img FROM ref_logo WHERE logo_Name = 'Barangay Logo' LIMIT 1"));
-$seal = '';
-if ($sealRow && $sealRow['logo_img'] && ($info = @getimagesizefromstring($sealRow['logo_img']))) {
-	$seal = 'data:' . $info['mime'] . ';base64,' . base64_encode($sealRow['logo_img']);
-}
+require_once __DIR__ . '/layout/letterhead.php';
+$letterhead = bmis_letterhead($db);
+$office = ['brgy_Name' => $letterhead['name']];
+$place = $letterhead['place'];
+$seal = $letterhead['seal'];
 $h = function ($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); };
 
 // Sign-in runs before any output so success can redirect straight to home.php
@@ -64,36 +61,10 @@ if (isset($_POST['submit'])) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · BMIS</title>
-<link rel="shortcut icon" href="Icon/indang logo.png">
+<?php if ($seal !== '') { ?><link rel="icon" href="<?php echo $seal; ?>"><?php } ?>
 <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
 <link rel="stylesheet" href="assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . "/assets/css/bmis-theme.css"); ?>">
-<style>
-	.login-page { min-height: 100vh; display: flex; }
-	.login-brand {
-		flex: 1 1 45%;
-		background: #0e3b2c;
-		color: #e6f4ed;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		padding: 3rem;
-	}
-	/* Letterhead: Republic line, barangay, place, double rule, then the system name. */
-	.login-brand .republic { color: #bfe3d3; margin: 0 0 .35rem; font-size: .95rem; }
-	.login-brand h1 { font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; font-size: 2.6rem; font-weight: 700; color: #fff; margin: 0; line-height: 1.15; }
-	.login-brand .place { color: #e6f4ed; font-size: 1.1rem; margin: .35rem 0 0; }
-	.login-brand .rule { border: 0; border-top: 1px solid rgba(255, 255, 255, .3); opacity: 1; margin: 1.25rem 0; max-width: 28rem; }
-	.login-brand .system { color: #bfe3d3; max-width: 26rem; margin: 0; }
-	.login-form { flex: 1 1 55%; display: flex; align-items: center; justify-content: center; padding: 2rem; }
-	.login-card { width: 100%; max-width: 380px; }
-	.login-logo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: #fff; border: 2px solid #0e3b2c; padding: 2px; }
-	@media (max-width: 800px) {
-		.login-page { flex-direction: column; }
-		.login-brand { padding: 2rem; flex-basis: auto; }
-		.login-brand h1 { font-size: 1.8rem; }
-	}
-</style>
 </head>
 <body>
 <div class="login-page">

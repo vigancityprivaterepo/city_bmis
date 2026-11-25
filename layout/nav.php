@@ -18,9 +18,10 @@ if (!function_exists('bmis_nav_modules')) {
 			return ['label' => $label, 'href' => $href, 'group' => $group, 'sections' => $list];
 		};
 		return [
-			['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'speedometer2', 'href' => 'Resident_Profiling/Dash/pages/index.php', 'items' => []],
+			['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'house-door', 'href' => 'Resident_Profiling/Dash/pages/index.php', 'items' => []],
 			['key' => 'account', 'label' => 'Account', 'icon' => 'person-gear', 'href' => 'account.php', 'items' => [
 				$item('Accounts', 'account.php'),
+				$item('Backup', 'Backup/index.php') + ['positions' => ['Barangay Secretary']],
 			]],
 			['key' => 'residents', 'label' => 'Residents', 'icon' => 'people', 'href' => 'Resident_Profiling/resident.php', 'items' => [
 				$item('Residents list', 'Resident_Profiling/resident.php'),
@@ -62,7 +63,7 @@ if (!function_exists('bmis_nav_modules')) {
 				]),
 				$item('Medicines', 'Health_and_Sanitation/Medicines.php'),
 			]],
-			['key' => 'projects', 'label' => 'Special Projects', 'icon' => 'kanban', 'href' => 'Special_Projects/Projects.php', 'items' => [
+			['key' => 'projects', 'label' => 'Special Projects', 'icon' => 'hammer', 'href' => 'Special_Projects/Projects.php', 'items' => [
 				$item('Projects', 'Special_Projects/Projects.php', null, [
 					'All funds' => '', 'Development Fund' => 'f=bdf', 'SK Fund' => 'f=sk', 'Senior Citizen & PWD' => 'f=scpd',
 					'BCPC Fund' => 'f=bcpc', 'BDRRM Fund' => 'f=bdrrm',
@@ -72,13 +73,9 @@ if (!function_exists('bmis_nav_modules')) {
 			]],
 			['key' => 'announcements', 'label' => 'Announcements', 'icon' => 'megaphone', 'href' => 'Communication/index.php', 'items' => [
 				$item('Announcements', 'Communication/index.php'),
-				$item('Add announcement', 'Communication/add.php'),
-				$item('SMS log', 'Communication/sms_log.php'),
-				$item('Categories', 'Communication/category_option.php'),
 			]],
 			['key' => 'officials', 'label' => 'Barangay Officials', 'icon' => 'person-badge', 'href' => 'Barangay_Officials/index.php', 'items' => [
-				$item('Officials', 'Barangay_Officials/chart.php'),
-				$item('Add official', 'Barangay_Officials/add.php'),
+				$item('Officials', 'Barangay_Officials/index.php', null, ['Current officials' => '', 'All terms' => 'show=all']),
 			]],
 			['key' => 'legislation', 'label' => 'Ordinances & Resolutions', 'icon' => 'journal-text', 'href' => 'Legislation/index.php', 'items' => [
 				$item('Ordinances & resolutions', 'Legislation/index.php', null, [
@@ -86,7 +83,7 @@ if (!function_exists('bmis_nav_modules')) {
 				]),
 				$item('Sessions & minutes', 'Legislation/sessions.php'),
 			]],
-			['key' => 'disaster', 'label' => 'Disaster Response', 'icon' => 'life-preserver', 'href' => 'Disaster_Response/events.php', 'items' => [
+			['key' => 'disaster', 'label' => 'Disaster Response', 'icon' => 'cloud-lightning-rain', 'href' => 'Disaster_Response/events.php', 'items' => [
 				$item('Events', 'Disaster_Response/events.php') + ['also' => ['Disaster_Response/event.php']],
 				$item('Vulnerable residents', 'Disaster_Response/vulnerable.php'),
 				$item('Evacuation centers', 'Disaster_Response/centers.php', 'Settings'),

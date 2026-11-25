@@ -66,10 +66,12 @@ echo "Deployment\n";
 $htaccess = (string) @file_get_contents(BMIS_ROOT . '/.htaccess');
 preg_match_all('#php_value\s+auto_prepend_file\s+"?([^"\r\n]+)"?#', $htaccess, $m);
 $expected = str_replace('\\', '/', realpath(BMIS_ROOT . '/layout/wrap.php'));
-$wrong = array_filter($m[1], function ($p) use ($expected) { return strcasecmp(str_replace('\\', '/', trim($p)), $expected) !== 0; });
+// The same file counts however it is reached (e.g. htdocs linked to this folder).
+$sameFile = function ($p) use ($expected) { $r = realpath(trim($p)); return $r !== false && strcasecmp(str_replace('\\', '/', $r), $expected) === 0; };
+$wrong = array_filter($m[1], function ($p) use ($sameFile) { return !$sameFile($p); });
 check('.htaccess auto_prepend_file points at this copy of layout/wrap.php', $m[1] && !$wrong, 'expected ' . $expected . ', found ' . implode(', ', $m[1]));
 $userIni = (string) @file_get_contents(BMIS_ROOT . '/.user.ini');
-check('.user.ini sets the same prepend for PHP-FPM/CGI hosts', (bool) preg_match('#auto_prepend_file\s*=\s*"?' . preg_quote($expected, '#') . '"?#i', $userIni));
+check('.user.ini sets the same prepend for PHP-FPM/CGI hosts', preg_match('#auto_prepend_file\s*=\s*"?([^"\r\n]+)"?#i', $userIni, $u) && $sameFile($u[1]));
 
 echo "Shell\n";
 require_once BMIS_ROOT . '/layout/shell.php';

@@ -85,7 +85,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     <div class="alert alert-warning" role="status">No evacuation centers are set up yet, so no one can be checked in. <a href="centers.php">Add the centers</a> first.</div>
 <?php } ?>
 <?php
-    echo ui_actions($canEdit ? '<button class="btn btn-primary js-event" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add event</button>' : '');
+    echo ui_actions($canEdit ? '<button class="btn btn-primary js-event" type="button">Add event</button>' : '');
     echo ui_stats([
         ['label' => 'Events', 'value' => count($events), 'icon' => 'cloud-lightning-rain-fill', 'tone' => 'ink'],
         ['label' => 'Ongoing', 'value' => count(array_filter($events, function ($e) { return $e['ended_on'] === null; })), 'icon' => 'exclamation-octagon-fill', 'tone' => 'red'],
@@ -105,7 +105,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $ongoing = $ev['ended_on'] === null;
         $data = ['id' => (string) $ev['event_id'], 'name' => $ev['name'], 'kind' => $ev['kind'], 'started_on' => $ev['started_on'], 'ended_on' => (string) $ev['ended_on'], 'notes' => $ev['notes']]; ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-cloud-lightning-rain-fill"></i></span><div><a class="row-title" href="event.php?id=<?php echo (int) $ev['event_id']; ?>"><?php echo e($ev['name']); ?></a><div class="row-sub"><?php echo e($ev['kind']); ?></div></div></div></td>
+                        <td><div class="row-name"><div><a class="row-title" href="event.php?id=<?php echo (int) $ev['event_id']; ?>"><?php echo e($ev['name']); ?></a><div class="row-sub"><?php echo e($ev['kind']); ?></div></div></div></td>
                         <td class="text-nowrap"><?php echo e(drr_date($ev['started_on'])); ?><?php echo $ongoing ? '' : ' to ' . e(drr_date($ev['ended_on'])); ?></td>
                         <td class="text-nowrap"><?php echo (int) $ev['families']; ?> <?php echo (int) $ev['families'] === 1 ? 'family' : 'families'; ?>, <?php echo (int) $ev['persons']; ?> <?php echo (int) $ev['persons'] === 1 ? 'person' : 'persons'; ?></td>
                         <td><?php echo (int) $ev['now']; ?></td>

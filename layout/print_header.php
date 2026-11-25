@@ -22,10 +22,26 @@ function print_place() {
         $res = mysqli_query(print_db(), 'SELECT brgy_Name, citymun_Name, province_Name FROM brgy_address_info LIMIT 1');
         $r = ($res ? mysqli_fetch_assoc($res) : null) ?: ['brgy_Name' => '', 'citymun_Name' => '', 'province_Name' => ''];
         $tc = function ($s) { return str_replace([' Of ', ' De '], [' of ', ' de '], ucwords(strtolower(trim((string) $s)))); };
-        $city = $tc($r['citymun_Name']);
+        $city = $tc(str_replace('(Capital)', '', (string) $r['citymun_Name']));
+        // The region, from the barangay list (ref_brgy) of this city: "Region I (Ilocos Region)".
+        $region = '';
+        $st = mysqli_prepare(print_db(), "SELECT rr.region_Name FROM ref_citymun c JOIN ref_region rr ON rr.region_Code = c.region_Code
+                                         WHERE TRIM(REPLACE(UPPER(c.citymun_Name), '(CAPITAL)', '')) = UPPER(?) LIMIT 1");
+        if ($st) {
+            $cityRaw = trim(str_replace('(Capital)', '', (string) $r['citymun_Name']));
+            mysqli_stmt_bind_param($st, 's', $cityRaw);
+            mysqli_stmt_execute($st);
+            $row = mysqli_fetch_row(mysqli_stmt_get_result($st));
+            if ($row) {
+                // "REGION I (ILOCOS REGION)": keep the Roman numeral in capitals.
+                $region = preg_replace_callback('/\b([IVX]+(-[AB])?|CAR|NCR|BARMM)\b/i', function ($m) { return strtoupper($m[1]); }, ucwords(strtolower($row[0]), " (-"));
+            }
+        }
         $place = [
             'province' => $tc($r['province_Name']),
             'city' => stripos($city, 'City') === 0 ? $city : 'Municipality of ' . $city,
+            'city_name' => $city, // "City of Vigan", or "Indang" for a municipality
+            'region' => $region,
             'brgy' => $tc($r['brgy_Name']),
         ];
     }

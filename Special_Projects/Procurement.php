@@ -66,8 +66,8 @@ $units = array_column(all_rows($db, 'SELECT DISTINCT unit FROM annual_procuremen
     <?php echo app_alert($flash); ?>
 
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=procurement"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
-        . '<button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Item</button>');
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=procurement">Print</a>'
+        . '<button class="btn btn-primary js-edit" type="button">Item</button>');
     echo ui_stats([
         ['label' => 'Total of the plan', 'value' => peso($grand), 'icon' => 'cart-fill', 'tone' => 'green', 'id' => 'grandTotal'],
         ['label' => 'Items', 'value' => count($rows), 'icon' => 'list-ul', 'tone' => 'ink'],
@@ -85,7 +85,7 @@ $units = array_column(all_rows($db, 'SELECT DISTINCT unit FROM annual_procuremen
         $data = ['id' => (int) $r['id'], 'item' => $r['item'], 'description' => $r['description'], 'unit' => $r['unit'],
                  'ucost' => number_format((float) $r['ucost'], 2, '.', ''), 'quantity' => (string) $r['quantity']]; ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-box-seam-fill"></i></span><div><div class="row-title"><?php echo e($r['item']); ?></div><?php echo $r['description'] !== '' ? '<div class="row-sub">' . e($r['description']) . '</div>' : ''; ?></div></div></td>
+                        <td><div class="row-name"><div><div class="row-title"><?php echo e($r['item']); ?></div><?php echo $r['description'] !== '' ? '<div class="row-sub">' . e($r['description']) . '</div>' : ''; ?></div></div></td>
                         <td class="text-end text-nowrap"><?php echo number_format((int) $r['quantity']) . ' ' . e($r['unit']); ?></td>
                         <td class="text-end text-nowrap"><?php echo peso($r['ucost']); ?></td>
                         <td class="text-end text-nowrap fw-semibold"><?php echo peso($r['total']); ?></td>
@@ -168,7 +168,7 @@ $units = array_column(all_rows($db, 'SELECT DISTINCT unit FROM annual_procuremen
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
                 </div>
             </form>
         </div>

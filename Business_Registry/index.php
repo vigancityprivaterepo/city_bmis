@@ -173,8 +173,8 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 </head>
 <body>
     <?php echo app_alert($flash); ?>
-    <?php echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php' . ($query ? '?' . e(http_build_query($query)) : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print list</a>'
-        . ($canEdit ? '<button class="btn btn-primary js-business" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add business</button>' : '')); ?>
+    <?php echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php' . ($query ? '?' . e(http_build_query($query)) : '') . '">Print list</a>'
+        . ($canEdit ? '<button class="btn btn-primary js-business" type="button">Add business</button>' : '')); ?>
     <?php echo ui_stats([
         ['label' => 'Active businesses', 'value' => $counts['active'], 'icon' => 'shop', 'tone' => 'green', 'href' => 'index.php', 'active' => $show === 'active'],
         ['label' => "Renewed for $year" . ($collected ? ', ' . peso($collected) : ''), 'value' => $counts['active'] - $counts['due'], 'icon' => 'patch-check-fill', 'tone' => 'teal'],
@@ -208,7 +208,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $history = array_map(function ($p) { return ['id' => (string) $p['permit_id'], 'year' => (string) $p['year'], 'or' => $p['or_number'], 'amount' => $p['amount'] !== null ? peso($p['amount']) : '', 'issued' => date('M j, Y', strtotime($p['issued_on'])), 'auto' => $p['release_ID'] !== null]; }, $b['permits']);
         $earlier = array_filter(array_column($b['permits'], 'year'), function ($y) use ($year) { return (int) $y !== $year; }); ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-shop"></i></span><div><div class="row-title"><?php echo e($b['name']); ?></div><?php echo $b['line'] !== '' ? '<div class="row-sub">' . e($b['line']) . '</div>' : ''; ?></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title"><?php echo e($b['name']); ?></div><?php echo $b['line'] !== '' ? '<div class="row-sub">' . e($b['line']) . '</div>' : ''; ?></div></div></td>
                     <td><?php echo $b['owner'] !== '' ? e($b['owner']) : '<span class="text-secondary">not recorded</span>'; ?><?php echo $b['contact'] !== '' ? '<div class="row-sub">' . e($b['contact']) . '</div>' : ''; ?></td>
                     <td><?php echo $b['address'] !== '' ? e($b['address']) : '<span class="text-secondary">none</span>'; ?><?php echo isset($puroks[(int) $b['purok_ID']]) ? '<div class="row-sub">' . e($puroks[(int) $b['purok_ID']]) . '</div>' : ''; ?></td>
                     <td class="text-nowrap">

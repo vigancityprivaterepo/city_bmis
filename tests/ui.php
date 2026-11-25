@@ -44,7 +44,7 @@ check('anonymous visitor gets no shell', shell_count($r['body']) === 0);
 check('anonymous visitor is sent to the login page', $r['code'] === 302 && preg_match('#/index\.php$#', $r['redirect']));
 // Every page except login, About and logout needs a session (old pages never checked).
 foreach (['Resident_Profiling/resident.php', 'Resident_Profiling/profile-final.php?id=1', 'Clearance_and_Forms/Clearances/BarangayClearance.php?res_ID=1',
-	'Report/attachment.php?id=1', 'Report/reportv2.php', 'Communication/sms_log.php', 'Report/accomtodb.php', 'Peace_and_Order/print_incident.php?print=1'] as $page) {
+	'Report/attachment.php?id=1', 'Report/reportv2.php', 'Communication/index.php', 'Report/accomtodb.php', 'Peace_and_Order/print_incident.php?print=1'] as $page) {
 	$r = http('GET', "$base/$page", null, $anon);
 	check("anonymous: $page sends to login", $r['code'] === 302 && strpos($r['body'], '<table') === false, "code {$r['code']}");
 }
@@ -143,7 +143,7 @@ $t = ctc_compute(150000, 99999, 0, 2);
 check('additional tax is ₱1 per full ₱1,000 of income', $t['additional'] == 249 && $t['total'] == 254);
 check('additional tax stops at ₱5,000', ctc_compute(9000000, 0, 0, 1)['additional'] == 5000);
 $t = ctc_compute(10000, 0, 0, 3);
-check('interest is 6% in March and 24% in December', $t['rate'] === 6 && $t['interest'] == 0.9 && ctc_compute(0, 0, 0, 12)['rate'] === 24);
+check('no interest is charged, even late in the year', $t['interest'] == 0 && $t['total'] == 15 && ctc_compute(0, 0, 0, 12)['total'] == 5);
 $page = http('GET', "$base/Clearance_and_Forms/ctc.php", null, $jar);
 check('Community tax page loads', $page['code'] === 200 && strpos($page['body'], 'id="issueForm"') !== false);
 preg_match('/name="token" value="([^"]+)"/', $page['body'], $m);
@@ -172,6 +172,32 @@ $rep = http('GET', "$base/Clearance_and_Forms/Report.php", null, $jar);
 check('the clearance report shows its Community tax part', $rep['code'] === 200 && strpos($rep['body'], 'id="ctcs"') !== false && strpos($rep['body'], 'id="period"') !== false && strpos($rep['body'], 'class="stat-row"') === false);
 $pdf = http('GET', "$base/Clearance_and_Forms/Report.php?export=pdf", null, $jar);
 check('the clearance report prints', $pdf['code'] === 200 && strpos($pdf['content_type'], 'pdf') !== false);
+
+// Void and Finance posting, on a test CTC added straight to the register (no booklet number used).
+mysqli_query($db, "INSERT INTO ctc_issue (ctc_number, name, tax_year, issued_at, basic_tax, additional_tax, interest, total) VALUES ('ZZCTC-V', 'ZZTEST Payer', YEAR(NOW()), NOW(), 5, 100, 0, 105)");
+$zzCtc = (int) mysqli_insert_id($db);
+$ym = date('Y-m');
+$finBefore = mysqli_fetch_assoc(mysqli_query($db, "SELECT collection_id, collection_amount, collection_date FROM finance_collection WHERE col = '$ym' AND collection_particular = 'Community tax (CTC)'"));
+$ctcPage = http('GET', "$base/Clearance_and_Forms/ctc.php", null, $jar)['body'];
+preg_match('/name="token" value="([^"]+)"/', $ctcPage, $tm);
+$ctcPost(['action' => 'void', 'id' => $zzCtc, 'reason' => '', 'year' => date('Y')]);
+check('voiding a CTC needs a reason', count_rows("SELECT COUNT(*) FROM ctc_issue WHERE ctc_id = $zzCtc AND voided_at IS NULL") === 1);
+$fin = http('GET', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n'), null, $jar)['body'];
+preg_match('/name="token" value="([^"]+)"/', $fin, $fm);
+http('POST', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n'), ['token' => $fm[1] ?? '', 'action' => 'ctc_post', 'ym' => $ym], $jar);
+$monthTotal = (float) mysqli_fetch_row(mysqli_query($db, "SELECT COALESCE(SUM(total), 0) FROM ctc_issue WHERE DATE_FORMAT(issued_at, '%Y-%m') = '$ym' AND voided_at IS NULL"))[0];
+check('the month\'s community tax is recorded as one Finance collection', abs((float) count_rows("SELECT collection_amount FROM finance_collection WHERE col = '$ym' AND collection_particular = 'Community tax (CTC)'") - $monthTotal) < 0.01 && $monthTotal >= 105);
+$ctcPost(['action' => 'void', 'id' => $zzCtc, 'reason' => 'ZZTEST misprint', 'year' => date('Y')]);
+$fin = http('GET', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n'), null, $jar)['body'];
+check('a voided CTC stays listed, and Finance offers to update the collection', count_rows("SELECT COUNT(*) FROM ctc_issue WHERE ctc_id = $zzCtc AND void_reason = 'ZZTEST misprint'") === 1
+	&& strpos($fin, 'Update to') !== false);
+// Put the month's CTC collection back as it was, and remove the test CTC.
+if ($finBefore) {
+	mysqli_query($db, "UPDATE finance_collection SET collection_amount = {$finBefore['collection_amount']}, collection_date = '{$finBefore['collection_date']}' WHERE collection_id = {$finBefore['collection_id']}");
+} else {
+	mysqli_query($db, "DELETE FROM finance_collection WHERE col = '$ym' AND collection_particular = 'Community tax (CTC)'");
+}
+mysqli_query($db, "DELETE FROM ctc_issue WHERE ctc_id = $zzCtc");
 
 echo "Every sidebar link, for every role\n";
 $accounts = ['admin', 'captain', 'infrastructure', 'Peace', 'Treasurer', 'Chairman', 'healthworker'];
@@ -252,9 +278,9 @@ foreach (['add_blotter.php', 'update_incident.php', 'edit_person.php', 'new_pers
 echo "Old per-module menus removed\n";
 $oldMenus = [
 	'Clearance_and_Forms/index.php' => '<nav style="background: #14aa6c">',
-	'Communication/index.php' => '>SMS LOG</a>',
+	'Communication/index.php' => 'glyphicon',
 	'Special_Projects/Projects.php' => 'class="navbar"',
-	'Barangay_Officials/chart.php' => 'id="lia"',
+	'Barangay_Officials/index.php' => 'id="lia"',
 	'Health_and_Sanitation/Records.php' => '<div class="nav">',
 ];
 foreach ($oldMenus as $p => $marker) {

@@ -189,10 +189,10 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
 <body>
     <?php echo app_alert($flash); ?>
     <?php echo ui_actions('<button class="btn btn-outline-primary js-mine" type="button">Edit my details</button><button class="btn btn-outline-primary js-password" type="button">Change password</button>'
-        . ($isSecretary ? '<button class="btn btn-primary js-account" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add account</button>' : '')); ?>
+        . ($isSecretary ? '<button class="btn btn-primary js-account" type="button">Add account</button>' : '')); ?>
 
     <div class="me-card mb-4">
-        <span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+        
         <div>
             <div class="row-title"><?php echo e($mine['Fullname'] ?? ''); ?></div>
             <div class="row-sub"><?php echo e($mine['Position'] ?? ''); ?><?php echo ($mine['Committee'] ?? 'None') !== 'None' ? ', ' . e($mine['Committee']) . ' committee' : ''; ?></div>
@@ -227,7 +227,7 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
         $modules = $opens($a['Position'], $a['Committee']);
         $std = $a['Committee'] !== 'None' ? bmis_committee_canonical($a['Committee']) : ''; ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span><div><div class="row-title"><?php echo e($a['Fullname']); ?></div><div class="row-sub">signs in as <?php echo e($a['Username']); ?></div></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title"><?php echo e($a['Fullname']); ?></div><div class="row-sub">signs in as <?php echo e($a['Username']); ?></div></div></div></td>
                     <td><?php echo e($a['Position']); ?></td>
                     <td><?php echo $std === '' ? '<span class="text-secondary">none</span>' : e($std) . ($std !== $a['Committee'] ? '<div class="row-sub">recorded as "' . e($a['Committee']) . '"</div>' : ''); ?></td>
                     <td data-export="<?php echo e(implode('; ', $modules)); ?>"><?php echo $modules ? '<span title="' . e(implode(', ', $modules)) . '">' . count($modules) . ' modules</span>' : '<span class="badge text-bg-danger">None</span><div class="row-sub text-danger">Edit and choose a listed committee</div>'; ?></td>
@@ -371,7 +371,7 @@ $v = function ($path) { return filemtime(__DIR__ . '/' . $path); };
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete account</button>
+                    <button type="submit" class="btn btn-danger">Delete account</button>
                 </div>
             </form>
         </div>

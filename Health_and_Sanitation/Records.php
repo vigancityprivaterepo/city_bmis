@@ -132,12 +132,12 @@ function show_date($d) {
 
 <?php
     if ($tab === 'given') {
-        $actions = '<a class="btn btn-outline-primary" href="print2.php" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print</a><button class="btn btn-primary js-give" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Give medicine</button>';
+        $actions = '<a class="btn btn-outline-primary" href="print2.php" target="_blank">Print</a><button class="btn btn-primary js-give" type="button">Give medicine</button>';
     } elseif ($tab === 'newborns') {
-        $actions = '<a class="btn btn-outline-primary" href="../Resident_Profiling/resident.php"><i class="bi bi-person-plus" aria-hidden="true"></i> Add a baby in Residents</a>';
+        $actions = '<a class="btn btn-outline-primary" href="../Resident_Profiling/resident.php">Add a baby in Residents</a>';
     } else {
-        $actions = (RECORD_TABS[$tab]['print'] ? '<a class="btn btn-outline-primary" href="' . RECORD_TABS[$tab]['print'] . '" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>' : '')
-            . '<button class="btn btn-primary js-record" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add record</button>';
+        $actions = (RECORD_TABS[$tab]['print'] ? '<a class="btn btn-outline-primary" href="' . RECORD_TABS[$tab]['print'] . '" target="_blank">Print</a>' : '')
+            . '<button class="btn btn-primary js-record" type="button">Add record</button>';
     }
     echo ui_actions($actions);
     $icons = ['given' => 'capsule', 'vaccinations' => 'shield-plus', 'pregnancies' => 'heart-pulse-fill', 'deaths' => 'flower1', 'newborns' => 'balloon-heart-fill'];
@@ -161,7 +161,7 @@ function show_date($d) {
                 <tbody>
 <?php foreach ($rows as $r) { $date = substr((string) $r['drgrelease_Date_Record'], 0, 10); ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-capsule"></i></span><div class="row-title"><?php echo $r['drug_Name'] !== null ? e($r['drug_Name']) : '<span class="text-secondary">Deleted medicine #' . (int) $r['drug_ID'] . '</span>'; ?></div></div></td>
+                        <td><div class="row-name"><div class="row-title"><?php echo $r['drug_Name'] !== null ? e($r['drug_Name']) : '<span class="text-secondary">Deleted medicine #' . (int) $r['drug_ID'] . '</span>'; ?></div></div></td>
                         <td class="text-nowrap"><?php echo show_date($date); ?></td>
                         <td class="text-end"><?php echo (int) $r['drgrelease_Qnty']; ?></td>
                         <td><?php echo resident_cell($r); ?></td>
@@ -189,7 +189,7 @@ function show_date($d) {
                 <tbody>
 <?php foreach ($rows as $r) { $m = (int) $r['months']; ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-balloon-heart-fill"></i></span><div class="row-title"><?php echo e(trim(preg_replace('/\s+/', ' ', $r['res_fName'] . ' ' . $r['res_mName'] . ' ' . $r['res_lName']))); ?></div></div></td>
+                        <td><div class="row-name"><div class="row-title"><?php echo e(trim(preg_replace('/\s+/', ' ', $r['res_fName'] . ' ' . $r['res_mName'] . ' ' . $r['res_lName']))); ?></div></div></td>
                         <td class="text-nowrap"><?php echo show_date($r['res_Bday']); ?></td>
                         <td class="text-nowrap"><?php echo $m < 1 ? 'Under 1 month' : $m . ' ' . ($m === 1 ? 'month' : 'months'); ?></td>
                         <td><?php echo e($r['gender_Name']); ?></td>
@@ -211,7 +211,7 @@ function show_date($d) {
             $data[$f['col']] = (string) $r[$f['col']];
         } ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo $icons[$tab] ?? 'person-fill'; ?>"></i></span><div><?php echo resident_cell($r); ?></div></div></td>
+                        <td><div class="row-name"><div><?php echo resident_cell($r); ?></div></div></td>
 <?php foreach ($t['fields'] as $f) { ?>
                         <td<?php echo $f['type'] === 'date' ? ' class="text-nowrap"' : ''; ?>><?php echo $f['type'] === 'date' ? show_date($r[$f['col']]) : e($r[$f['col']]); ?></td>
 <?php } ?>
@@ -289,7 +289,7 @@ function show_date($d) {
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
                 </div>
             </form>
         </div>

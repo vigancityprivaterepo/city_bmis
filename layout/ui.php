@@ -49,10 +49,10 @@ function ui_stats(array $cards) {
 function ui_toolbar($id, $filterHtml = '', $exportName = '', $placeholder = 'Search', $filterOpen = false) {
     $out = '<div class="list-toolbar">';
     if ($filterHtml !== '') {
-        $out .= '<button class="btn btn-sm btn-tool" type="button" data-list-filter="' . ui_e($id) . '" aria-expanded="' . ($filterOpen ? 'true' : 'false') . '" aria-controls="filter-' . ui_e($id) . '"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Filter</button>';
+        $out .= '<button class="btn btn-sm btn-tool" type="button" data-list-filter="' . ui_e($id) . '" aria-expanded="' . ($filterOpen ? 'true' : 'false') . '" aria-controls="filter-' . ui_e($id) . '">Filter</button>';
     }
     if ($exportName !== '') {
-        $out .= '<button class="btn btn-sm btn-tool" type="button" data-list-export="' . ui_e($id) . '" data-file="' . ui_e($exportName) . '"><i class="bi bi-file-earmark-arrow-down-fill" aria-hidden="true"></i> Export</button>';
+        $out .= '<button class="btn btn-sm btn-tool" type="button" data-list-export="' . ui_e($id) . '" data-file="' . ui_e($exportName) . '">Export</button>';
     }
     $out .= '<input class="form-control form-control-sm list-search" type="search" data-list-search="' . ui_e($id) . '" placeholder="' . ui_e($placeholder) . '" aria-label="' . ui_e($placeholder) . '">';
     $out .= '</div>';

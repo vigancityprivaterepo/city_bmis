@@ -101,8 +101,8 @@ $total = array_sum(array_column($rows, 'amount'));
     <?php echo app_alert($flash); ?>
 
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=projects&amp;y=' . $year . ($fund ? '&amp;f=' . $fund : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print</a>'
-        . '<button class="btn btn-primary js-edit" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Project</button>');
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=projects&amp;y=' . $year . ($fund ? '&amp;f=' . $fund : '') . '">Print</a>'
+        . '<button class="btn btn-primary js-edit" type="button">Project</button>');
 ?>
     <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-3" aria-label="Funds for <?php echo $year; ?>">
 <?php foreach (PROJECT_FUNDS as $key => $fd) { ?>
@@ -135,7 +135,7 @@ $total = array_sum(array_column($rows, 'amount'));
                  'start' => $r['start'] && $r['start'] !== '0000-00-00' ? $r['start'] : '', 'end' => $r['end'] && $r['end'] !== '0000-00-00' ? $r['end'] : '',
                  'e_output' => $r['e_output'], 'fund' => (string) $r['fund_key'], 'amount' => (string) $r['amount'], 'status' => strcasecmp($r['status'], 'Completed') === 0 ? 'Completed' : 'On-Going']; ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-kanban-fill"></i></span><div><div class="row-title"><?php echo e($r['program']); ?></div><div class="row-sub"><?php echo e($r['department']); ?> · <?php echo e($r['e_output']); ?></div></div></div></td>
+                        <td><div class="row-name"><div><div class="row-title"><?php echo e($r['program']); ?></div><div class="row-sub"><?php echo e($r['department']); ?> · <?php echo e($r['e_output']); ?></div></div></div></td>
                         <td class="text-secondary"><?php echo (int) $r['aip'] ?: '&ndash;'; ?></td>
                         <td class="text-nowrap small"><?php echo show_date($r['start']); ?> –<br><?php echo show_date($r['end']); ?></td>
                         <td class="small"><?php echo $r['fund_key'] ? e(PROJECT_FUNDS[$r['fund_key']][2]) : e($r['source']); ?></td>
@@ -248,7 +248,7 @@ $total = array_sum(array_column($rows, 'amount'));
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
                 </div>
             </form>
         </div>

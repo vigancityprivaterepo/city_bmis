@@ -44,6 +44,8 @@ endstream/s', $pdf, $m)) {
 function cleanup() {
 	global $db;
 	mysqli_query($db, "DELETE FROM accounts WHERE Username LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM announce WHERE announcement LIKE 'ZZTEST%'");
+	mysqli_query($db, "DELETE FROM sms_category WHERE category LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM sb_measure WHERE title LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM drr_event WHERE name LIKE 'ZZTEST%'");
 	mysqli_query($db, "DELETE FROM biz_business WHERE name LIKE 'ZZTEST%'");
@@ -416,10 +418,27 @@ $r = http('POST', "$base/Resident_Profiling/remove.php", ['token' => 'bad', 'id'
 check('remove without a valid token is refused', count_rows("SELECT COUNT(*) FROM resident_detail WHERE res_ID = $smokeRes AND Status = 'Active'") === 1);
 http('GET', "$base/Resident_Profiling/resident.php", null, $jar);
 
-$anyResident = count_rows("SELECT res_ID FROM resident_detail ORDER BY res_ID LIMIT 1");
-form_case('Barangay Officials: add official', 'Barangay_Officials/add.php', [
-	'resident' => $anyResident, 'commitee' => 1, 'Start' => '1901-01-01', 'End' => '1901-12-31', 'submit' => 'Submit',
+$anyResident = count_rows("SELECT res_ID FROM resident_detail WHERE Status = 'Active' AND res_ID NOT IN (SELECT res_ID FROM resident_death) AND res_ID NOT IN (SELECT res_ID FROM brgy_official_detail WHERE res_ID IS NOT NULL) ORDER BY res_ID LIMIT 1");
+$offPage = http('GET', "$base/Barangay_Officials/index.php", null, $jar);
+check('officials page loads with Add official for the Secretary', $offPage['code'] === 200 && strpos($offPage['body'], 'js-add') !== false && strpos($offPage['body'], 'bootstrap-theme.min.css') === false);
+preg_match('/name="token" value="([^"]+)"/', $offPage['body'], $om);
+$offTok = $om[1] ?? '';
+$anyRow = mysqli_fetch_row(mysqli_query($db, "SELECT CONCAT_WS(' ', res_fName, res_mName, res_lName) FROM resident_detail WHERE res_ID = " . (int) $anyResident));
+$anyName = trim(preg_replace('/\s+/', ' ', (string) ($anyRow[0] ?? '')));
+form_case('Barangay Officials: add official', 'Barangay_Officials/index.php', [
+	'token' => $offTok, 'action' => 'add', 'resident' => "$anyName (#$anyResident)", 'position' => 10, 'start' => '1901-01-01', 'end' => '1901-12-31',
 ], "SELECT COUNT(*) FROM brgy_official_detail WHERE official_Start = '1901-01-01'");
+$offId = count_rows("SELECT official_ID FROM brgy_official_detail WHERE official_Start = '1901-01-01' LIMIT 1");
+http('POST', "$base/Barangay_Officials/index.php", ['token' => $offTok, 'action' => 'edit', 'id' => $offId, 'position' => 15, 'start' => '1901-01-01', 'end' => '1900-01-01'], $jar);
+check('a term ending before it starts is refused', count_rows("SELECT commitee_assignID FROM brgy_official_detail WHERE official_ID = $offId") === 10);
+http('POST', "$base/Barangay_Officials/index.php", ['token' => $offTok, 'action' => 'edit', 'id' => $offId, 'position' => 15, 'start' => '1901-01-01', 'end' => '1901-06-30'], $jar);
+check('a term is edited', count_rows("SELECT commitee_assignID FROM brgy_official_detail WHERE official_ID = $offId AND official_End = '1901-06-30'") === 15);
+http('POST', "$base/Barangay_Officials/index.php", ['token' => 'wrong', 'action' => 'remove', 'id' => $offId], $jar);
+check('removing without the page token is refused', count_rows("SELECT COUNT(*) FROM brgy_official_detail WHERE official_ID = $offId") === 1);
+check('the old pages lead to the officials list', http('GET', "$base/Barangay_Officials/chart.php", null, $jar)['redirect'] !== '' && http('GET', "$base/Barangay_Officials/delete.php?id=$anyResident", null, $jar)['code'] === 302
+	&& count_rows("SELECT COUNT(*) FROM brgy_official_detail WHERE official_ID = $offId") === 1);
+http('POST', "$base/Barangay_Officials/index.php", ['token' => $offTok, 'action' => 'remove', 'id' => $offId], $jar);
+check('a term is removed', count_rows("SELECT COUNT(*) FROM brgy_official_detail WHERE official_ID = $offId") === 0);
 
 $before = count_rows("SELECT COUNT(*) FROM ms_incident WHERE incident_title = 'ZZTEST'");
 $r = http('POST', "$base/Peace_and_Order/lib/class.controller.php", [
@@ -930,9 +949,45 @@ check('opening a save handler without a form adds no blank row', $blankCounts() 
 echo "Upload and web shell protection\n";
 $shellFile = sys_get_temp_dir() . '/zztest-shell.php';
 file_put_contents($shellFile, '<?php echo "ZZTEST-SHELL-RAN";');
-$r = http('POST', "$base/Communication/add1.php", ['category' => 'x', 'statement' => 'ZZTEST', 'receiver' => 'ZZTEST', 'image' => new CURLFile($shellFile, 'image/jpeg', 'shell.php')], $jar);
-check('announcement upload refuses a PHP file posing as an image', strpos($r['body'], 'must be a JPEG, PNG, GIF or WebP') !== false
-	&& count_rows("SELECT COUNT(*) FROM announce WHERE announcement = 'ZZTEST'") === 0 && !glob(__DIR__ . '/../Communication/image/*.php'));
+$annPage = http('GET', "$base/Communication/index.php", null, $jar);
+preg_match('/name="token" value="([^"]+)"/', $annPage['body'], $am);
+$annTok = $am[1] ?? '';
+$annPost = function ($fields) use ($base, $jar, $annTok) { return http('POST', "$base/Communication/index.php", $fields + ['token' => $annTok], $jar); };
+$annPost(['action' => 'category_add', 'name' => 'ZZTEST Cat']);
+$annPost(['action' => 'save', 'category' => 'ZZTEST Cat', 'statement' => 'ZZTEST', 'receiver' => 'Residents', 'image' => new CURLFile($shellFile, 'image/jpeg', 'shell.php')]);
+check('announcement upload refuses a PHP file posing as an image', count_rows("SELECT COUNT(*) FROM announce WHERE announcement = 'ZZTEST'") === 0 && !glob(__DIR__ . '/../Communication/image/*.php'));
+
+echo "Announcements\n";
+check('announcements page loads on the new design with Post and Categories', $annPage['code'] === 200 && strpos($annPage['body'], 'js-add') !== false && strpos($annPage['body'], 'js-categories') !== false && strpos($annPage['body'], 'SMS LOG') === false);
+$annPost(['action' => 'save', 'category' => 'ZZTEST Cat', 'statement' => "ZZTEST post with D'Angelo", 'receiver' => 'Residents']);
+$annId = count_rows("SELECT announceId FROM announce WHERE announcement = 'ZZTEST post with D''Angelo' LIMIT 1");
+check('announcement posted with an apostrophe and today\'s date', $annId > 0 && count_rows("SELECT COUNT(*) FROM announce WHERE announceId = $annId AND DATE(date) = CURDATE()") === 1);
+$annPost(['action' => 'save', 'category' => 'Not a category', 'statement' => 'ZZTEST bad', 'receiver' => 'Residents']);
+check('an unknown category is refused', count_rows("SELECT COUNT(*) FROM announce WHERE announcement = 'ZZTEST bad'") === 0);
+$annPost(['action' => 'category_rename', 'id' => count_rows("SELECT id FROM sms_category WHERE category = 'ZZTEST Cat'"), 'name' => 'ZZTEST Cat2']);
+check('renaming a category renames it on its announcements', count_rows("SELECT COUNT(*) FROM announce WHERE announceId = $annId AND category = 'ZZTEST Cat2'") === 1);
+$annPost(['action' => 'category_delete', 'id' => count_rows("SELECT id FROM sms_category WHERE category = 'ZZTEST Cat2'")]);
+check('a category in use cannot be deleted', count_rows("SELECT COUNT(*) FROM sms_category WHERE category = 'ZZTEST Cat2'") === 1);
+http('GET', "$base/Communication/delete.php?id=$annId", null, $jar);
+check('the old delete link no longer deletes', count_rows("SELECT COUNT(*) FROM announce WHERE announceId = $annId") === 1);
+$annPost(['action' => 'delete', 'id' => $annId]);
+$annPost(['action' => 'category_delete', 'id' => count_rows("SELECT id FROM sms_category WHERE category = 'ZZTEST Cat2'")]);
+echo "Backup\n";
+$bak = http('GET', "$base/Backup/index.php", null, $jar);
+preg_match('/name="token" value="([^"]+)"/', $bak['body'], $bm);
+$logBefore = count_rows('SELECT COUNT(*) FROM backup_log');
+$file = http('POST', "$base/Backup/index.php", ['token' => $bm[1] ?? ''], $jar);
+$sql = $file['code'] === 200 ? (string) @gzdecode($file['body']) : '';
+check('the Secretary downloads a backup of the whole database', strpos($file['content_type'], 'gzip') !== false && strpos($sql, '-- BMIS backup') === 0
+	&& strpos($sql, 'CREATE TABLE `resident_detail`') !== false && strpos($sql, '-- End of backup') !== false);
+check('the backup is logged', count_rows('SELECT COUNT(*) FROM backup_log') === $logBefore + 1);
+$bad = http('POST', "$base/Backup/index.php", ['token' => 'wrong'], $jar);
+check('a backup without the page token is refused', strpos($bad['content_type'], 'gzip') === false);
+
+$rep = http('GET', "$base/Report/viewreport.php", null, $jar);
+check('Reports page lists the Secretary\'s reports on the new design', $rep['code'] === 200 && strpos($rep['body'], 'Accomplishment Report') !== false
+	&& strpos($rep['body'], 'createnew.php?id=2') !== false && strpos($rep['body'], 'nf/css/bootstrap.min.css') === false);
+check('announcement and unused category deleted', count_rows("SELECT COUNT(*) FROM announce WHERE announceId = $annId") === 0 && count_rows("SELECT COUNT(*) FROM sms_category WHERE category LIKE 'ZZTEST%'") === 0);
 foreach (['Communication/image', 'Picture', 'Resident_Profiling/images'] as $dir) {
 	$probe = __DIR__ . "/../$dir/zztest-probe.php.jpg";
 	copy($shellFile, $probe);

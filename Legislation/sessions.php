@@ -105,7 +105,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $kindCount[$s['kind']] = ($kindCount[$s['kind']] ?? 0) + 1;
         $taken += count($measures[(int) $s['session_id']] ?? []);
     }
-    echo ui_actions($canEdit ? '<button class="btn btn-primary js-session" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Record a session</button>' : '');
+    echo ui_actions($canEdit ? '<button class="btn btn-primary js-session" type="button">Record a session</button>' : '');
     echo ui_stats([
         ['label' => $year ? "Sessions in $year" : 'Sessions', 'value' => count($sessions), 'icon' => 'calendar3', 'tone' => 'ink'],
         ['label' => 'Regular', 'value' => $kindCount['Regular'], 'icon' => 'calendar-check-fill', 'tone' => 'green'],
@@ -134,7 +134,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $data = ['id' => (string) $sid, 'session_date' => $s['session_date'], 'kind' => $s['kind'], 'minutes' => $s['minutes'],
                  'attendance' => array_map(function ($a) { return ['name' => $a['name'], 'role' => $a['role'], 'present' => (int) $a['present']]; }, $att)]; ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-calendar3"></i></span><div><div class="row-title"><?php echo e(sb_date($s['session_date'], 'l, F j, Y')); ?></div><div class="row-sub"><?php echo e($s['kind']); ?> session</div></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title"><?php echo e(sb_date($s['session_date'], 'l, F j, Y')); ?></div><div class="row-sub"><?php echo e($s['kind']); ?> session</div></div></div></td>
                     <td><?php echo count($here); ?> of <?php echo count($att); ?> present</td>
                     <td><?php echo count($measures[$sid] ?? []); ?></td>
                     <td data-export="<?php echo e($s['minutes']); ?>"><?php echo $s['minutes'] !== '' ? '<span class="badge text-bg-success">Written</span>' : '<span class="badge text-bg-secondary">Not yet</span>'; ?></td>

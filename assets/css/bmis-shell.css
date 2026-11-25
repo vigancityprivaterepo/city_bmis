@@ -58,11 +58,13 @@ body.bmis-shell {
 	min-height: 42px;
 	border-radius: 4px;
 }
-#bmis-sidebar .bmis-nav-module .bi { font-size: 17px; width: 20px; text-align: center; color: #7fd1ab; }
+/* Icons are wayfinding marks, not decoration: same colour as their label, a step quieter. */
+#bmis-sidebar .bmis-nav-module .bi { font-size: 16px; width: 20px; text-align: center; color: currentColor; opacity: .72; }
+#bmis-sidebar .bmis-nav-module:hover .bi, #bmis-sidebar .bmis-nav-module.is-active .bi { opacity: 1; }
 #bmis-sidebar .bmis-nav-module:hover { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-module.is-active { background: #145a42; color: #fff; }
 #bmis-sidebar .bmis-nav-module[aria-current="page"] { background: #0f7a4c; }
-#bmis-sidebar .bmis-nav-module[aria-current="page"] .bi { color: #fff; }
+#bmis-sidebar .bmis-nav-module[aria-current="page"] .bi { opacity: 1; }
 #bmis-sidebar details.bmis-nav-section > summary { list-style: none; cursor: pointer; position: relative; }
 #bmis-sidebar details.bmis-nav-section > summary::-webkit-details-marker { display: none; }
 #bmis-sidebar details.bmis-nav-section > summary::after {

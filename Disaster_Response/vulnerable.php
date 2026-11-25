@@ -41,7 +41,7 @@ $query = array_filter(['purok' => $purok ?: '', 'tag' => $tag], 'strlen');
 <body>
 <?php
     $href = function ($t) use ($purok) { $q = array_filter(['purok' => $purok ?: '', 'tag' => $t], 'strlen'); return 'vulnerable.php' . ($q ? '?' . http_build_query($q) : ''); };
-    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=vulnerable' . ($query ? '&amp;' . e(http_build_query($query)) : '') . '"><i class="bi bi-printer" aria-hidden="true"></i> Print checklist</a>');
+    echo ui_actions('<a class="btn btn-outline-primary" target="_blank" href="print.php?list=vulnerable' . ($query ? '&amp;' . e(http_build_query($query)) : '') . '">Print checklist</a>');
     $tones = ['infant' => 'teal', 'child' => 'teal', 'pregnant' => 'violet', 'senior' => 'amber', 'pwd' => 'green', 'solo' => 'ink'];
     $icons = ['infant' => 'balloon-heart-fill', 'child' => 'balloon-fill', 'pregnant' => 'heart-pulse-fill', 'senior' => 'person-standing', 'pwd' => 'universal-access', 'solo' => 'person-fill'];
     $cards = [['label' => 'All vulnerable' . ($purok ? ', ' . ($puroks[$purok] ?? '') : ''), 'value' => $allCount, 'icon' => 'shield-fill-exclamation', 'tone' => 'red', 'href' => $href(''), 'active' => $tag === '']];
@@ -66,7 +66,7 @@ $query = array_filter(['purok' => $purok ?: '', 'tag' => $tag], 'strlen');
             <tbody>
 <?php foreach ($groups as $place => $families) { foreach ($families as $family => $list) { foreach ($list as $p) { ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span><div class="row-title"><?php echo e($p['name']); ?></div></div></td>
+                    <td><div class="row-name"><div class="row-title"><?php echo e($p['name']); ?></div></div></td>
                     <td><?php echo $p['age'] !== null ? (int) $p['age'] : '<span class="text-secondary">?</span>'; ?></td>
                     <td><?php echo e($p['sex']); ?></td>
                     <td><?php echo e($place); ?></td>

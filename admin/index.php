@@ -124,7 +124,7 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
     <main class="container py-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h1 class="h3 mb-0">Barangays</h1>
-            <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add barangay</button>
+            <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addModal">Add barangay</button>
         </div>
 <?php if ($flash && $flash[0] === 'new') { $b = $flash[1]; ?>
         <div class="alert alert-success" role="status">

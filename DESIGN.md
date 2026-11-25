@@ -64,6 +64,21 @@ with Windows 10/11, so nothing is downloaded and the app stays offline-ready.
   a shadow because they really are above the page.
 - No gradients, glow, blur or decorative patterns.
 
+## Icons
+
+Icons are wayfinding, never decoration (owner, 2026-11-25: the old icon tiles looked
+machine-made).
+
+- The sidebar keeps one outline icon per module, in the colour of its label, a step
+  quieter; they help find a module at a glance.
+- An icon alone is the label only where a word does not fit: the row menu (⋯), close (×),
+  the notification bell, the menu toggle. Those carry an aria-label.
+- Buttons and links say what they do in words, with no icon in front ("Add official",
+  "Print", "Delete").
+- No icon tile before row titles. Facts an icon used to hint at are written out (the
+  Collection / Disbursement badge, "Incident" / "Complaint"). A person without a photo
+  gets their initial in a light circle.
+
 ## Motion
 
 MOTION 2 (owner asked for smooth animations and transitions, 2026-10-30). Every movement
