@@ -1,20 +1,41 @@
 <?php
 // Clearance report: how many of each clearance or form were released in a period and
 // the amount they represent (by type with purposes, or by month), followed by the
-// details of every receipt: OR number, requestor and amount. The CSV export and the
-// printout carry both parts, for reporting to the City Treasury and for compliance.
+// details of every receipt: OR number, requestor and amount. Community tax certificates
+// issued in the period (Community tax, ctc.php) follow as a collection of their own: they
+// are not clearances and are reported apart. The CSV export and the printout carry every
+// part, for reporting to the City Treasury and for compliance.
 require_once __DIR__ . '/../layout/app.php';
 app_require_module('clearance');
+require_once __DIR__ . '/or_numbers.php';
 
-// Period: from/to dates, defaulting to this month.
+// Period: one of the presets, or a custom from/to range; this month by default.
 function report_date($s, $fallback) {
     $d = DateTime::createFromFormat('!Y-m-d', (string) $s);
     return $d && $d->format('Y-m-d') === $s ? $s : $fallback;
 }
-$from = report_date($_GET['from'] ?? '', date('Y-m-01'));
-$to = report_date($_GET['to'] ?? '', date('Y-m-d'));
-if ($to < $from) {
-    [$from, $to] = [$to, $from];
+$presets = [
+    'month' => ['This month', date('Y-m-01'), date('Y-m-d')],
+    'last-month' => ['Last month', date('Y-m-01', strtotime('first day of last month')), date('Y-m-t', strtotime('first day of last month'))],
+    'quarter' => ['This quarter', date('Y-') . sprintf('%02d', (int) (ceil(date('n') / 3) * 3 - 2)) . '-01', date('Y-m-d')],
+    'year' => ['This year', date('Y-01-01'), date('Y-m-d')],
+    'last-year' => ['Last year', (date('Y') - 1) . '-01-01', (date('Y') - 1) . '-12-31'],
+];
+$period = $_GET['period'] ?? '';
+if (isset($presets[$period])) {
+    [, $from, $to] = $presets[$period];
+} else {
+    $from = report_date($_GET['from'] ?? '', date('Y-m-01'));
+    $to = report_date($_GET['to'] ?? '', date('Y-m-d'));
+    if ($to < $from) {
+        [$from, $to] = [$to, $from];
+    }
+    $period = 'custom';
+    foreach ($presets as $key => [, $pf, $pt]) {
+        if ($pf === $from && $pt === $to) {
+            $period = $key;
+        }
+    }
 }
 $type = (int) ($_GET['type'] ?? 0);
 $group = ($_GET['group'] ?? '') === 'month' ? 'month' : 'type';
@@ -44,6 +65,20 @@ $releases = all_rows($db, "SELECT r.release_ID, r.res_ID, r.release_Date, r.or_n
                            ORDER BY r.release_Date, r.or_number", 'ssii', $from, $to, $type, $type);
 
 $unknownType = 'Unknown type (older releases)';
+
+// Community tax certificates issued in the period; left out when one clearance type is chosen.
+$showCtc = $type === 0 && ctc_register_ready($db);
+$ctcs = $showCtc
+    ? all_rows($db, 'SELECT * FROM ctc_issue WHERE issued_at >= ? AND issued_at < DATE_ADD(?, INTERVAL 1 DAY) ORDER BY issued_at, ctc_number', 'ss', $from, $to)
+    : [];
+$ctcTotal = ['basic' => 0.0, 'additional' => 0.0, 'interest' => 0.0, 'total' => 0.0];
+foreach ($ctcs as $c) {
+    $ctcTotal['basic'] += (float) $c['basic_tax'];
+    $ctcTotal['additional'] += (float) $c['additional_tax'];
+    $ctcTotal['interest'] += (float) $c['interest'];
+    $ctcTotal['total'] += (float) $c['total'];
+}
+$ctcLabel = count($ctcs) . ' ' . (count($ctcs) === 1 ? 'CTC' : 'CTCs');
 
 function release_requestor($r) {
     $name = trim(preg_replace('/\s+/', ' ', ($r['res_fName'] ?? '') . ' ' . ($r['res_mName'] ?? '') . ' ' . ($r['res_lName'] ?? '')));
@@ -102,13 +137,6 @@ unset($t);
 krsort($byMonth);
 
 $periodLabel = date('M j, Y', strtotime($from)) . ' – ' . date('M j, Y', strtotime($to));
-$topType = '';
-foreach ($byType as $name => $t) {
-    if ($name !== $unknownType) {
-        $topType = $name;
-        break;
-    }
-}
 $monthLabel = function ($ym) { return date('F Y', strtotime($ym . '-01')); };
 $notes = ($total['no_or'] ? number_format($total['no_or']) . ' releases have no OR number (logged before OR numbers were kept). ' : '')
     . 'Amounts are what was recorded as paid; releases logged before that use their purpose\'s current price'
@@ -146,6 +174,16 @@ if ($export === 'csv') {
             $r['purpose'], $r['ctc_number'], number_format(release_amount($r), 2, '.', '')], ',', '"', '');
     }
     fputcsv($out, ['Total', '', '', '', '', '', number_format($total['amount'], 2, '.', '')], ',', '"', '');
+    if ($showCtc) {
+        $n = function ($v) { return number_format((float) $v, 2, '.', ''); };
+        fputcsv($out, [], ',', '"', '');
+        fputcsv($out, ['Community tax certificates'], ',', '"', '');
+        fputcsv($out, ['Date', 'CTC no.', 'Taxpayer', 'Basic (PHP)', 'Additional (PHP)', 'Interest (PHP)', 'Total (PHP)'], ',', '"', '');
+        foreach ($ctcs as $c) {
+            fputcsv($out, [substr($c['issued_at'], 0, 10), $c['ctc_number'], $c['name'], $n($c['basic_tax']), $n($c['additional_tax']), $n($c['interest']), $n($c['total'])], ',', '"', '');
+        }
+        fputcsv($out, ['Total', $ctcLabel, '', $n($ctcTotal['basic']), $n($ctcTotal['additional']), $n($ctcTotal['interest']), $n($ctcTotal['total'])], ',', '"', '');
+    }
     fputcsv($out, [], ',', '"', '');
     fputcsv($out, [$notes], ',', '"', '');
     exit;
@@ -198,6 +236,22 @@ if ($export === 'pdf') {
     }
     $html .= '<tr style="font-weight:bold;"><td width="86%" align="right">TOTAL (' . $total['count'] . ' ' . ($total['count'] === 1 ? 'receipt' : 'receipts') . ')</td><td width="14%" align="right">' . number_format($total['amount'], 2) . '</td></tr></table>';
 
+    if ($showCtc) {
+        $html .= '<p style="font-weight:bold;">COMMUNITY TAX CERTIFICATES</p><table border="0.4" cellpadding="4" style="color:#000000;">'
+            . '<thead><tr ' . $th . '><td width="12%">CTC no.</td><td width="12%">Date</td><td width="28%">Taxpayer</td><td width="11%" align="right">Basic</td><td width="13%" align="right">Additional</td><td width="11%" align="right">Interest</td><td width="13%" align="right">Total</td></tr></thead>';
+        foreach ($ctcs as $c) {
+            $html .= '<tr nobr="true"><td width="12%">' . $h($c['ctc_number']) . '</td><td width="12%">' . $h(date('m/d/Y', strtotime($c['issued_at']))) . '</td><td width="28%">' . $h($c['name'])
+                . '</td><td width="11%" align="right">' . number_format($c['basic_tax'], 2) . '</td><td width="13%" align="right">' . number_format($c['additional_tax'], 2)
+                . '</td><td width="11%" align="right">' . number_format($c['interest'], 2) . '</td><td width="13%" align="right">' . number_format($c['total'], 2) . '</td></tr>';
+        }
+        if (!$ctcs) {
+            $html .= '<tr><td width="100%" align="center">No community tax certificates were issued in this period.</td></tr>';
+        }
+        $html .= '<tr style="font-weight:bold;"><td width="52%" align="right">TOTAL (' . $ctcLabel . ')</td><td width="11%" align="right">' . number_format($ctcTotal['basic'], 2)
+            . '</td><td width="13%" align="right">' . number_format($ctcTotal['additional'], 2) . '</td><td width="11%" align="right">' . number_format($ctcTotal['interest'], 2)
+            . '</td><td width="13%" align="right">' . number_format($ctcTotal['total'], 2) . '</td></tr></table>';
+    }
+
     $html .= '<p style="font-size:8pt; color:#444444;">Residents served: ' . count($residents) . '. ' . $h($notes) . ' Generated ' . date('M j, Y g:i A') . '.</p><br>';
     $html .= '<table cellpadding="2" style="color:#000000;" nobr="true"><tr>'
         . '<td width="34%">Prepared by:<br><br><br><b>' . $h($officer('Barangay Secretary')) . '</b><br>Barangay Secretary</td>'
@@ -225,14 +279,6 @@ $query = function ($changes) use ($from, $to, $type, $group) {
     $q = array_merge(['from' => $from, 'to' => $to, 'type' => $type ?: null, 'group' => $group === 'month' ? 'month' : null], $changes);
     return 'Report.php?' . http_build_query(array_filter($q, function ($v) { return $v !== null && $v !== ''; }));
 };
-$presets = [
-    'Today' => [date('Y-m-d'), date('Y-m-d')],
-    'This month' => [date('Y-m-01'), date('Y-m-d')],
-    'Last month' => [date('Y-m-01', strtotime('first day of last month')), date('Y-m-t', strtotime('first day of last month'))],
-    'This quarter' => [date('Y-') . sprintf('%02d', (int) (ceil(date('n') / 3) * 3 - 2)) . '-01', date('Y-m-d')],
-    'This year' => [date('Y-01-01'), date('Y-m-d')],
-    'Last year' => [(date('Y') - 1) . '-01-01', (date('Y') - 1) . '-12-31'],
-];
 $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
 ?>
 <!DOCTYPE html>
@@ -244,20 +290,23 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
 <?php
     echo ui_actions('<a class="btn btn-outline-primary" href="' . e($query(['export' => 'csv'])) . '"><i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV</a>'
         . '<a class="btn btn-primary" target="_blank" href="' . e($query(['export' => 'pdf'])) . '"><i class="bi bi-printer" aria-hidden="true"></i> Print report</a>');
-    echo ui_stats([
-        ['label' => 'Released, ' . $periodLabel, 'value' => number_format($total['count']), 'icon' => 'file-earmark-check-fill', 'tone' => 'ink', 'id' => 'totalCount'],
-        ['label' => 'Amount', 'value' => peso($total['amount']), 'icon' => 'cash-coin', 'tone' => 'green', 'id' => 'totalAmount'],
-        ['label' => 'Residents served', 'value' => number_format(count($residents)), 'icon' => 'people-fill', 'tone' => 'teal'],
-        ['label' => 'Most released' . ($topType !== '' ? ' (' . $byType[$topType]['count'] . ')' : ''), 'value' => $topType !== '' ? $topType : '–', 'icon' => 'trophy-fill', 'tone' => 'amber'],
-    ]);
 ?>
     <div class="list-filter">
         <form method="get" class="d-flex flex-wrap align-items-end gap-2" id="reportForm">
                 <div>
+                    <label class="form-label" for="period">Period</label>
+                    <select class="form-select" id="period" name="period">
+<?php foreach ($presets as $key => [$label]) { ?>
+                        <option value="<?php echo $key; ?>"<?php echo $period === $key ? ' selected' : ''; ?>><?php echo $label; ?></option>
+<?php } ?>
+                        <option value="custom"<?php echo $period === 'custom' ? ' selected' : ''; ?>>Custom dates</option>
+                    </select>
+                </div>
+                <div class="js-custom"<?php echo $period === 'custom' ? '' : ' hidden'; ?>>
                     <label class="form-label" for="from">From</label>
                     <input class="form-control" type="date" id="from" name="from" value="<?php echo e($from); ?>">
                 </div>
-                <div>
+                <div class="js-custom"<?php echo $period === 'custom' ? '' : ' hidden'; ?>>
                     <label class="form-label" for="to">To</label>
                     <input class="form-control" type="date" id="to" name="to" value="<?php echo e($to); ?>">
                 </div>
@@ -277,19 +326,28 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
                         <option value="month"<?php echo $group === 'month' ? ' selected' : ''; ?>>By month</option>
                     </select>
                 </div>
-                <button class="btn btn-primary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> Show</button>
+                <button class="btn btn-primary js-custom" type="submit"<?php echo $period === 'custom' ? '' : ' hidden'; ?>>Show</button>
             </form>
-            <div class="d-flex flex-wrap gap-2 mt-3" aria-label="Quick periods">
-<?php foreach ($presets as $label => [$pf, $pt]) { $on = $pf === $from && $pt === $to; ?>
-                <a class="chip text-decoration-none<?php echo $on ? ' active' : ''; ?>" href="<?php echo e($query(['from' => $pf, 'to' => $pt])); ?>"<?php echo $on ? ' aria-current="true"' : ''; ?>><?php echo $label; ?></a>
-<?php } ?>
-            </div>
     </div>
+    <script>
+    // Choosing from a dropdown shows the report at once; custom dates wait for Show.
+    (function () {
+        var form = document.getElementById('reportForm');
+        form.addEventListener('change', function (ev) {
+            var custom = form.elements.period.value === 'custom';
+            form.querySelectorAll('.js-custom').forEach(function (el) { el.hidden = !custom; });
+            if (ev.target.tagName === 'SELECT' && !custom) {
+                form.elements.from.disabled = form.elements.to.disabled = true; // the period sets the dates
+                form.submit();
+            }
+        });
+    })();
+    </script>
 
     <div class="card shadow-sm mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between gap-2">
             <span>Summary · <?php echo $typeName ? e($typeName) : 'All clearances and forms'; ?> · <?php echo e($periodLabel); ?></span>
-            <span class="fw-normal text-secondary"><?php echo $group === 'month' ? 'By month' : 'By clearance type'; ?></span>
+            <span class="fw-normal text-secondary"><span id="totalCount"><?php echo number_format($total['count']); ?></span> released · <?php echo peso($total['amount']); ?> · <?php echo $group === 'month' ? 'By month' : 'By clearance type'; ?></span>
         </div>
 <?php if (!$releases) { ?>
         <div class="card-body text-secondary">No clearances or forms were released in this period.</div>
@@ -371,6 +429,37 @@ $maxCount = $byType ? max(array_column($byType, 'count')) : 0;
         </div>
 <?php } ?>
     </div>
+<?php if ($showCtc) { ?>
+    <div class="card shadow-sm mt-3" id="ctcs">
+        <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+            <span>Community tax certificates</span>
+            <span class="fw-normal text-secondary"><?php echo e($ctcLabel); ?> · <?php echo peso($ctcTotal['total']); ?></span>
+        </div>
+<?php if (!$ctcs) { ?>
+        <div class="card-body text-secondary">No community tax certificates were issued in this period.</div>
+<?php } else { ?>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Date</th><th>CTC no.</th><th>Taxpayer</th><th class="text-end">Basic</th><th class="text-end">Additional</th><th class="text-end">Interest</th><th class="text-end">Total</th></tr></thead>
+                <tbody>
+<?php foreach ($ctcs as $c) { ?>
+                    <tr>
+                        <td class="text-nowrap"><?php echo e(date('M j, Y g:i A', strtotime($c['issued_at']))); ?></td>
+                        <td class="fw-semibold text-nowrap"><?php echo e($c['ctc_number']); ?></td>
+                        <td><?php echo e($c['name']); ?></td>
+                        <td class="text-end text-nowrap"><?php echo peso($c['basic_tax']); ?></td>
+                        <td class="text-end text-nowrap"><?php echo peso($c['additional_tax']); ?></td>
+                        <td class="text-end text-nowrap"><?php echo peso($c['interest']); ?></td>
+                        <td class="text-end text-nowrap"><?php echo peso($c['total']); ?></td>
+                    </tr>
+<?php } ?>
+                </tbody>
+                <tfoot><tr class="fw-bold"><td colspan="3" class="text-end">Total</td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['basic']); ?></td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['additional']); ?></td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['interest']); ?></td><td class="text-end text-nowrap"><?php echo peso($ctcTotal['total']); ?></td></tr></tfoot>
+            </table>
+        </div>
+<?php } ?>
+    </div>
+<?php } ?>
     <p class="small text-secondary mt-2 mb-0"><?php echo e($notes); ?><?php echo isset($byType[$unknownType]) ? ' "Unknown type" covers older releases whose clearance type was not recorded or was deleted.' : ''; ?></p>
 </body>
 </html>

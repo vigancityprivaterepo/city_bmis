@@ -15,19 +15,33 @@ function ui_actions($html) {
     return '<div class="bmis-page-actions">' . $html . '</div>';
 }
 
-// Count cards. Each: [label, value, icon (bootstrap-icons name), tone (green|teal|amber|red|violet|ink),
-// href (optional: the card filters the list), active (optional), id (optional, on the number)].
+// A list's counts, without cards. Each: [label, value, href (optional: a view of the list),
+// active (optional), id (optional, on the number)]; icon and tone are accepted and ignored.
+// Entries with an href become one "Show" dropdown with their counts; the others (plain
+// totals such as a balance) become one line of text beside it.
 function ui_stats(array $cards) {
-    $out = '<div class="stat-row">';
-    foreach ($cards as $c) {
-        $tag = !empty($c['href']) ? 'a' : 'div';
-        $out .= '<' . $tag . ' class="stat-card tone-' . ui_e($c['tone'] ?? 'green') . (!empty($c['active']) ? ' active' : '') . '"'
-            . ($tag === 'a' ? ' href="' . ui_e($c['href']) . '"' . (!empty($c['active']) ? ' aria-current="page"' : '') : '') . '>'
-            . '<span class="stat-icon" aria-hidden="true"><i class="bi bi-' . ui_e($c['icon']) . '"></i></span>'
-            . '<span><span class="stat-label d-block">' . ui_e($c['label']) . '</span><span class="stat-value d-block"' . (!empty($c['id']) ? ' id="' . ui_e($c['id']) . '"' : '') . '>' . ui_e($c['value']) . '</span></span>'
-            . '</' . $tag . '>';
+    $views = array_values(array_filter($cards, function ($c) { return !empty($c['href']); }));
+    $totals = array_values(array_filter($cards, function ($c) { return empty($c['href']); }));
+    $out = '';
+    if (count($views) >= 2) {
+        $out .= '<label class="form-label small mb-0" for="listView">Show</label>'
+            . '<select class="form-select form-select-sm" id="listView" onchange="location.href = this.value">';
+        foreach ($views as $c) {
+            $out .= '<option value="' . ui_e($c['href']) . '"' . (!empty($c['active']) ? ' selected' : '') . '>'
+                . ui_e($c['label']) . ' (' . ui_e($c['value']) . ')</option>';
+        }
+        $out .= '</select>';
+    } else {
+        $totals = $cards; // a single view is no choice: show it as a total
     }
-    return $out . '</div>';
+    if ($totals) {
+        $parts = [];
+        foreach ($totals as $c) {
+            $parts[] = ui_e($c['label']) . ': <strong' . (!empty($c['id']) ? ' id="' . ui_e($c['id']) . '"' : '') . '>' . ui_e($c['value']) . '</strong>';
+        }
+        $out .= '<p class="list-totals mb-0">' . implode(' <span aria-hidden="true">·</span> ', $parts) . '</p>';
+    }
+    return $out === '' ? '' : '<div class="list-views">' . $out . '</div>';
 }
 
 // Toolbar above a list: Filter (opens $filterHtml), Export (CSV of the rows shown), Search

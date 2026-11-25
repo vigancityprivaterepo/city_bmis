@@ -613,28 +613,11 @@ $options = function ($sql, $column) use ($db) {
     $listRows[] = $row;
   }
   $linksOf = $isSecretary ? resident_links($db) : [];
-  $countOf = function ($test) use ($listRows) { return count(array_filter($listRows, $test)); };
-  $cards = [
-    'all' => ['Residents', count($listRows), 'people-fill', 'ink'],
-    'male' => ['Male', $countOf(function ($r) { return strtolower((string) $r['gender_Name']) === 'male'; }), 'gender-male', 'teal'],
-    'female' => ['Female', $countOf(function ($r) { return strtolower((string) $r['gender_Name']) === 'female'; }), 'gender-female', 'violet'],
-    'senior' => ['Senior citizens', $countOf(function ($r) { return $r['res_Bday'] && (int) $r['age'] >= 60; }), 'person-standing', 'amber'],
-    'solo' => ['Solo parents', $countOf(function ($r) { return strpos((string) $r['sectors'], 'Solo parent') !== false; }), 'person-fill', 'green'],
-    'pwd' => ['Persons with disability', $countOf(function ($r) { return strpos((string) $r['sectors'], 'PWD') !== false; }), 'universal-access', 'red'],
-  ];
 ?>
 <?php echo app_alert($flash); ?>
 <?php if ($showRemoved) { ?>
 <h2 class="h5 mb-3">Removed residents</h2>
 <?php } ?>
-<div class="stat-row" role="group" aria-label="Show residents">
-<?php foreach ($cards as $key => $c) { ?>
-  <label class="stat-card tone-<?php echo $c[3]; ?>" for="filter-<?php echo $key; ?>" data-card="<?php echo $key; ?>" role="button">
-    <span class="stat-icon" aria-hidden="true"><i class="bi bi-<?php echo $c[2]; ?>"></i></span>
-    <span><span class="stat-label d-block"><?php echo $c[0]; ?></span><span class="stat-value d-block"><?php echo (int) $c[1]; ?></span></span>
-  </label>
-<?php } ?>
-</div>
 <div class="list-toolbar">
   <button class="btn btn-sm btn-tool" type="button" data-list-filter="residents" aria-expanded="false" aria-controls="filter-residents"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Filter</button>
   <button class="btn btn-sm btn-tool" type="button" data-list-export="residents" data-file="residents"><i class="bi bi-file-earmark-arrow-down-fill" aria-hidden="true"></i> Export</button>
@@ -832,7 +815,6 @@ document.addEventListener('click', function (ev) {
     rows.forEach(function (r) {
       if (test(r)) r.removeAttribute('data-out'); else r.setAttribute('data-out', '');
     });
-    document.querySelectorAll('[data-card]').forEach(function (c) { c.classList.toggle('active', c.dataset.card === key); });
     table.dispatchEvent(new Event('list:refresh'));
   }
   document.querySelectorAll('input[name="residentFilter"]').forEach(function (el) {
