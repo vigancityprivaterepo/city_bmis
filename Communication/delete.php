@@ -1,13 +1,4 @@
 <?php
-   include ("connection.php");
-   session_start();
-   
-   $id = $_GET['id'];
-   $res = mysqli_query($db, "Delete from announce where announceId = '$id'");
-   
-   ?>	
-<script type="text/javascript">
-   alert("The announcement will be deleted")
-   window.location =  ("index.php")    	
-</script>
-?>
+// Replaced by Announcements (index.php): posting, editing, deleting and categories are there.
+header('Location: index.php');
+exit;
