@@ -114,26 +114,64 @@ if (!$realBooklet) {
 	$orPost(['action' => 'add', 'kind' => 'CTC', 'first' => '990000011', 'last' => '990000012']);
 	check('a CTC booklet may reuse numbers an OR booklet has (separate series)', count_rows("SELECT COUNT(*) FROM or_booklet WHERE first_no = 990000011 AND kind IN ('OR', 'CTC')") === 2);
 	$page = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
-	check('issue popup offers a new CTC from the booklet', strpos($page, 'Issue new CTC: <b>990000011</b>') !== false);
+	check('issue popup does not issue CTCs from the booklet', strpos($page, 'value="new"') === false && strpos($page, '990000011') === false);
 	$issueCtc = function ($fields) use ($base, $jar, $rid) {
 		return http('POST', "$base/Clearance_and_Forms/index.php", $fields + ['forms' => 'Barangay Clearance', 'a1' => $rid, 'labuleh' => 1], $jar);
 	};
 	$r = $issueCtc(['ctc_mode' => 'new']);
-	check('new CTC is taken from the CTC booklet with the OR', strpos($r['redirect'], 'or=990000011') !== false && strpos($r['redirect'], 'crc=990000011') !== false, $r['redirect']);
-	http('GET', $r['redirect'], null, $jar); // open the printout, which logs the release
-	$page = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
-	check('the resident\'s CTC for this year is offered next time', (bool) preg_match('#On record: <b[^>]*>990000011</b>#', $page) && (bool) preg_match('#id="ctcRecord" value="record" checked#', $page));
-	$r = $issueCtc(['ctc_mode' => 'record']);
-	check('using the CTC on record does not use up another CTC', strpos($r['redirect'], 'crc=990000011') !== false && count_rows("SELECT next_no FROM or_booklet WHERE kind = 'CTC' AND first_no = 990000011") === 990000012, $r['redirect']);
+	check('an old "new CTC" post takes nothing from the CTC booklet', $r['redirect'] === '' && count_rows("SELECT next_no FROM or_booklet WHERE kind = 'CTC' AND first_no = 990000011") === 990000011, $r['redirect']);
 	$r = $issueCtc(['ctc_mode' => 'own', 'crc' => 'ZZOWN55']);
 	check('resident\'s own CTC is typed', strpos($r['redirect'], 'crc=ZZOWN55') !== false, $r['redirect']);
+	http('GET', $r['redirect'], null, $jar); // open the printout, which logs the release
+	$page = http('GET', "$base/Clearance_and_Forms/index.php?res_ID=$rid", null, $jar)['body'];
+	check('the resident\'s CTC for this year is offered and chosen next time', (bool) preg_match('#On record: <b[^>]*>ZZOWN55</b>#', $page) && (bool) preg_match('#id="ctcRecord" value="record" checked#', $page));
+	$r = $issueCtc(['ctc_mode' => 'record']);
+	check('using the CTC on record does not use up a CTC', strpos($r['redirect'], 'crc=ZZOWN55') !== false && count_rows("SELECT next_no FROM or_booklet WHERE kind = 'CTC' AND first_no = 990000011") === 990000011, $r['redirect']);
 	$r = $issueCtc(['ctc_mode' => 'own', 'crc' => '']);
-	check('own CTC left empty is refused', $r['redirect'] === '' && strpos($r['body'], 'Please input the CTC no.') !== false);
-	mysqli_query($db, "DELETE FROM form_release WHERE or_number BETWEEN '990000011' AND '990000015'");
+	check('a permit may be issued with no CTC', strpos($r['redirect'], 'crc=&') !== false || substr($r['redirect'], -4) === 'crc=', $r['redirect']);
+	mysqli_query($db, "DELETE FROM form_release WHERE or_number BETWEEN '990000011' AND '990000015' OR ctc_number = 'ZZOWN55'");
 	mysqli_query($db, "DELETE FROM or_booklet WHERE first_no >= 990000000 AND last_no <= 990000020");
 } else {
 	echo "  SKIP  issuing tests: an OR booklet is in use, and issuing would use up real OR numbers\n";
 }
+
+echo "Community tax (CTC)\n";
+require_once __DIR__ . '/../Clearance_and_Forms/or_numbers.php';
+$t = ctc_compute(0, 0, 0, 1);
+check('CTC with no income in January is the basic ₱5', $t['total'] == 5 && $t['interest'] == 0);
+$t = ctc_compute(150000, 99999, 0, 2);
+check('additional tax is ₱1 per full ₱1,000 of income', $t['additional'] == 249 && $t['total'] == 254);
+check('additional tax stops at ₱5,000', ctc_compute(9000000, 0, 0, 1)['additional'] == 5000);
+$t = ctc_compute(10000, 0, 0, 3);
+check('interest is 6% in March and 24% in December', $t['rate'] === 6 && $t['interest'] == 0.9 && ctc_compute(0, 0, 0, 12)['rate'] === 24);
+$page = http('GET', "$base/Clearance_and_Forms/ctc.php", null, $jar);
+check('Community tax page loads', $page['code'] === 200 && strpos($page['body'], 'id="issueForm"') !== false);
+preg_match('/name="token" value="([^"]+)"/', $page['body'], $m);
+$ctcPost = function ($fields) use ($base, $jar, $m) {
+	return http('POST', "$base/Clearance_and_Forms/ctc.php", $fields + ['token' => $m[1] ?? ''], $jar);
+};
+$ctcBefore = count_rows('SELECT COUNT(*) FROM ctc_issue');
+$ctcNext = count_rows("SELECT COALESCE(MIN(next_no), 0) FROM or_booklet WHERE kind = 'CTC' AND next_no <= last_no");
+$ctcPost(['payer' => '', 'business' => '']);
+$ctcPost(['payer' => 'ZZTEST Payer', 'business' => 'abc']);
+check('a CTC without a taxpayer or with a bad income is refused and uses no number', count_rows('SELECT COUNT(*) FROM ctc_issue') === $ctcBefore
+	&& count_rows("SELECT COALESCE(MIN(next_no), 0) FROM or_booklet WHERE kind = 'CTC' AND next_no <= last_no") === $ctcNext);
+if (!or_automatic($db, 'CTC')) {
+	$ctcPost(['payer' => 'ZZTEST Payer', 'ctc_number' => 'ZZCTC77', 'salary' => '120,000']);
+	check('a typed CTC is recorded with its tax', count_rows("SELECT COUNT(*) FROM ctc_issue WHERE ctc_number = 'ZZCTC77' AND additional_tax = 120") === 1);
+	$ctcPost(['payer' => 'ZZTEST Other', 'ctc_number' => 'ZZCTC77']);
+	check('a CTC number already recorded is refused', count_rows("SELECT COUNT(*) FROM ctc_issue WHERE ctc_number = 'ZZCTC77'") === 1);
+	$rep = http('GET', "$base/Clearance_and_Forms/Report.php?from=" . date('Y-m-d') . '&to=' . date('Y-m-d'), null, $jar)['body'];
+	$csv = http('GET', "$base/Clearance_and_Forms/Report.php?export=csv&from=" . date('Y-m-d') . '&to=' . date('Y-m-d'), null, $jar)['body'];
+	check('the clearance report lists the CTC in its own part', strpos($rep, 'id="ctcs"') !== false && strpos($rep, 'ZZCTC77') !== false && strpos($csv, 'ZZCTC77') !== false);
+	mysqli_query($db, "DELETE FROM ctc_issue WHERE ctc_number = 'ZZCTC77'");
+} else {
+	echo "  SKIP  issuing a CTC: a CTC booklet is in use, and issuing would use up a real CTC number\n";
+}
+$rep = http('GET', "$base/Clearance_and_Forms/Report.php", null, $jar);
+check('the clearance report shows its Community tax part', $rep['code'] === 200 && strpos($rep['body'], 'id="ctcs"') !== false && strpos($rep['body'], 'id="period"') !== false && strpos($rep['body'], 'class="stat-row"') === false);
+$pdf = http('GET', "$base/Clearance_and_Forms/Report.php?export=pdf", null, $jar);
+check('the clearance report prints', $pdf['code'] === 200 && strpos($pdf['content_type'], 'pdf') !== false);
 
 echo "Every sidebar link, for every role\n";
 $accounts = ['admin', 'captain', 'infrastructure', 'Peace', 'Treasurer', 'Chairman', 'healthworker'];
@@ -185,7 +223,7 @@ $po = http('GET', "$base/Peace_and_Order/incident.php", null, $jar)['body'];
 $mainStart = strpos($po, '<main');
 $main = substr($po, $mainStart, strpos($po, '</main>') - $mainStart);
 check('Peace & Order: content area tags balanced', preg_match_all('#<div\b#i', $main) === preg_match_all('#</div>#i', $main) && preg_match_all('#</nav>#i', $main) === preg_match_all('#<nav\b#i', $main));
-check('Incidents list uses the list pattern (cards, toolbar, rows)', strpos($po, 'class="stat-row"') !== false && (strpos($po, 'data-list="incidents"') !== false || strpos($po, 'class="list-empty"') !== false) && strpos($po, 'assets/css/bmis-theme.css') !== false);
+check('Incidents list uses the list pattern (views dropdown, toolbar, rows)', strpos($po, 'class="list-views"') !== false && strpos($po, 'class="stat-row"') === false && (strpos($po, 'data-list="incidents"') !== false || strpos($po, 'class="list-empty"') !== false) && strpos($po, 'assets/css/bmis-theme.css') !== false);
 check('Peace & Order: page title is not "Document"', strpos($po, '<h1 class="bmis-page-title">Document</h1>') === false);
 
 echo "Peace & Order matches the green theme\n";

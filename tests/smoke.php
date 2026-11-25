@@ -99,9 +99,9 @@ $r = http('POST', "$base/index.php", ['username' => $user, 'password' => 'defini
 $r = http('GET', "$base/home.php", null, $jar);
 check('wrong password does not create a session', $r['code'] === 302);
 $r = http('POST', "$base/index.php", ['username' => "$user' OR '1'='1", 'password' => 'x', 'submit' => 1], $jar);
-check('SQL injection in username is rejected', strpos($r['body'], 'Welcome') === false);
+check('SQL injection in username is rejected', $r['code'] === 200 && strpos($r['body'], 'Wrong username or password.') !== false);
 $r = http('POST', "$base/index.php", ['username' => $user, 'password' => $pass, 'submit' => 1], $jar);
-check('valid login succeeds', strpos($r['body'], 'Welcome') !== false);
+check('valid login redirects to home', $r['code'] === 302 && substr($r['redirect'], -9) === '/home.php');
 $r = http('GET', "$base/Resident_Profiling/Dash/pages/index.php", null, $jar);
 check('sidebar menu loads after login', strpos($r['body'], 'id="bmis-sidebar"') !== false && strpos($r['body'], 'Resident_Profiling/resident.php') !== false);
 
@@ -267,7 +267,7 @@ $lastMonth = date('Y-m-d', strtotime('first day of last month'));
 $tx(['kind' => 'collection', 'id' => (string) $colId, 'date' => $lastMonth, 'particular' => 'ZZTEST', 'amount' => '99']);
 check('editing a collection also moves its month key', count_rows("SELECT COUNT(*) FROM finance_collection WHERE collection_id = $colId AND collection_amount = 99 AND col = '" . substr($lastMonth, 0, 7) . "'") === 1);
 $list = http('GET', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n'), null, $jar)['body'];
-check('month list shows the disbursement and the totals', strpos($list, 'ZZTEST') !== false && strpos($list, 'id="totalSpent"') !== false);
+check('month list shows the disbursement and the totals', strpos($list, 'ZZTEST') !== false && strpos($list, 'id="totalBalance"') !== false && strpos($list, '>Disbursed, ') !== false);
 $only = http('GET', "$base/Finance/Transactions.php?y=" . date('Y') . '&m=' . date('n') . '&kind=disbursement', null, $jar)['body'];
 check('Disbursements section lists no collections and offers only a disbursement', strpos($only, '>Collection</span>') === false && strpos($only, 'data-kind="collection"') === false && strpos($only, 'data-kind="disbursement"') !== false);
 http('POST', "$base/Finance/Transactions.php", ['token' => $ftok, 'action' => 'delete', 'kind' => 'collection', 'id' => (string) $colId], $jar);
@@ -751,7 +751,7 @@ check('ending the event sends everyone home', count_rows("SELECT COUNT(*) FROM d
 
 $vul = http('GET', "$base/Disaster_Response/vulnerable.php", null, $jar);
 $expected = count_rows("SELECT COUNT(*) FROM resident_sector s JOIN resident_detail rd ON rd.res_ID = s.res_ID WHERE s.sector = 'PWD' AND rd.Status = 'Active' AND rd.res_ID NOT IN (SELECT res_ID FROM resident_death)");
-check('vulnerable residents page counts the PWDs from the resident records', $vul['code'] === 200 && (bool) preg_match('#>PWD</span><span class="stat-value d-block">' . $expected . '<#', $vul['body']));
+check('vulnerable residents page counts the PWDs from the resident records', $vul['code'] === 200 && (bool) preg_match('#>PWD \(' . $expected . '\)</option>#', $vul['body']));
 $pdf = http('GET', "$base/Disaster_Response/print.php?list=vulnerable", null, $jar);
 check('vulnerable list prints as a PDF', strncmp($pdf['body'], '%PDF', 4) === 0);
 $hw = login('healthworker', 'healthworker');
