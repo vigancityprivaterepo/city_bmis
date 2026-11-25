@@ -191,19 +191,21 @@ if (!function_exists('bmis_render_shell')) {
 	});
 })();
 
-// Wide screens with a mouse: pointing at a module slides its submodules open as a
-// preview; they slide shut again when the mouse leaves. The current module stays open.
+// Clicking a module slides its submodules open and closes the module open before it,
+// so one module is open at a time. The current module starts open. Nothing opens on hover.
 (function () {
-	var hoverable = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 901px)");
 	var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	var sections = document.querySelectorAll("#bmis-sidebar details.bmis-nav-section");
 
 	function slide(section, open) {
 		var items = section.querySelector(".bmis-nav-items");
 		if (section.bmisAnim) section.bmisAnim.cancel();
 		section.bmisClosing = !open;
+		section.classList.toggle("is-closing", !open);
 		if (reduceMotion.matches || !items.animate) {
 			section.open = open;
 			section.bmisClosing = false;
+			section.classList.remove("is-closing");
 			return;
 		}
 		section.open = true;
@@ -215,30 +217,23 @@ if (!function_exists('bmis_render_shell')) {
 			section.bmisAnim = null;
 			if (!open) section.open = false;
 			section.bmisClosing = false;
+			section.classList.remove("is-closing");
 		};
 	}
 
-	document.querySelectorAll("#bmis-sidebar details.bmis-nav-section").forEach(function (section) {
-		var timer;
-		section.addEventListener("mouseenter", function () {
-			if (!hoverable.matches) return;
-			clearTimeout(timer);
-			// A short pause so sweeping the mouse past the menu does not open everything.
-			timer = setTimeout(function () {
-				if (!section.open || section.bmisClosing) {
-					section.dataset.preview = "1";
-					slide(section, true);
-				}
-			}, 120);
-		});
-		section.addEventListener("mouseleave", function () {
-			clearTimeout(timer);
-			if (section.dataset.preview !== "1") return;
-			timer = setTimeout(function () {
-				if (section.contains(document.activeElement)) return;
-				delete section.dataset.preview;
-				slide(section, false);
-			}, 250);
+	sections.forEach(function (section) {
+		// The slide replaces the built-in toggle of the summary (keyboard Enter/Space included).
+		// Ctrl/Shift/Cmd-click still opens the page of the module (e.g. in a new tab).
+		section.querySelector("summary").addEventListener("click", function (ev) {
+			if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+			ev.preventDefault();
+			var open = !section.open || section.bmisClosing;
+			if (open) {
+				sections.forEach(function (other) {
+					if (other !== section && other.open && !other.bmisClosing) slide(other, false);
+				});
+			}
+			slide(section, open);
 		});
 	});
 })();

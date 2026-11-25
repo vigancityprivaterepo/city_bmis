@@ -72,10 +72,12 @@ body.bmis-shell {
 	top: 50%;
 	transform: translateY(-50%);
 	color: #7fb79f;
-	transition: transform .15s;
+	transition: transform .22s cubic-bezier(.2, .7, .3, 1), color .15s;
 	pointer-events: none;
 }
-#bmis-sidebar details.bmis-nav-section[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+/* The arrow turns together with the slide: down while open, back as soon as it starts closing. */
+#bmis-sidebar details.bmis-nav-section[open]:not(.is-closing) > summary::after { transform: translateY(-50%) rotate(90deg); color: #fff; }
+@media (prefers-reduced-motion: reduce) { #bmis-sidebar details.bmis-nav-section > summary::after { transition: none; } }
 #bmis-sidebar .bmis-nav-items { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 10px; overflow: hidden; }
 #bmis-sidebar .bmis-nav-item { color: #bfe3d3; padding: 8px 12px 8px 44px; min-height: 36px; display: flex; align-items: center; border-radius: 4px; font-size: 14.5px; }
 #bmis-sidebar .bmis-nav-item:hover { background: #145a42; color: #fff; }

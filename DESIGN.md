@@ -75,7 +75,11 @@ has a job and nothing loops; all of it is off when the system asks for reduced m
 - Saved / error messages slide in so they are noticed.
 - Share and budget bars grow from zero, because the proportion is what they show.
 - Hover, focus and press: colours fade (~0.15s); buttons sink a pixel when pressed.
-- The sidebar previews a module's submodules on hover (it answers the pointer).
+- The sidebar opens a module on click (one at a time); its submodules slide open and
+  its arrow turns with them. Nothing opens on hover, so the menu never shifts under the
+  pointer.
+- Issue clearance: Next slides the new step in from the right, Back from the left, and
+  the step bar fills along each step as it is reached.
 
 ## Exceptions chosen by the owner
 
