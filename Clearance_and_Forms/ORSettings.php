@@ -1,6 +1,7 @@
 <?php
-// OR & CTC numbering: the pre-printed official receipt (OR) and community tax
-// certificate (CTC) booklets Issue clearance takes its numbers from. Add a booklet
+// OR & CTC numbering: the pre-printed official receipt (OR) booklets Issue clearance
+// takes its numbers from, and the community tax certificate (CTC) booklets Community
+// tax (ctc.php) takes its numbers from. Add a booklet
 // (kind, first and last number), adjust the next number (for example after a spoiled
 // form), or delete a booklet nothing was issued from.
 require_once __DIR__ . '/../layout/app.php';

@@ -159,16 +159,14 @@ if (isset($_POST['labuleh'])) {
   $var_forms = $_POST['forms'] ?? '';
   $route = clearance_route($var_forms);
   $autoOr = (bool) or_automatic($db);
-  // CTC: the one on record for this resident this year, a new one from the CTC booklet,
-  // or the resident's own (typed).
-  $ctcMode = in_array($_POST['ctc_mode'] ?? '', ['record', 'new', 'own'], true) ? $_POST['ctc_mode'] : 'own';
+  // CTC: the one on record for this resident this year, or the one they show (typed).
+  // A permit only records the resident's CTC; issuing a CTC is a transaction of its own,
+  // so nothing here takes a number from the CTC booklet. The CTC is optional: a permit
+  // may be issued to someone who shows none (the number on the printout stays blank).
+  $ctcMode = ($_POST['ctc_mode'] ?? '') === 'record' ? 'record' : 'own';
   $ctcRecord = $ctcMode === 'record' ? ctc_on_record($db, $var_id) : null;
-  if ($ctcMode === 'own' && trim($_POST['crc'] ?? '') === '') {
-    $s2 = "Please input the CTC no.";
-  } elseif ($ctcMode === 'record' && !$ctcRecord) {
-    $s2 = "This resident has no CTC on record for " . date('Y') . ". Issue a new CTC or type theirs.";
-  } elseif ($ctcMode === 'new' && or_preview($db, 'CTC') === null) {
-    $s2 = or_automatic($db, 'CTC') ? "The CTC booklet is used up. Add the next booklet in Clearance & Forms > OR & CTC numbering." : "No CTC booklet is set up. Type the resident's CTC no. instead.";
+  if ($ctcMode === 'record' && !$ctcRecord) {
+    $s2 = "This resident has no CTC on record for " . date('Y') . ". Type the CTC no. they show.";
   } elseif ($autoOr && or_preview($db) === null) {
     $s2 = "The OR booklet is used up. Add the next booklet in Clearance & Forms > OR & CTC numbering.";
   } elseif (!$autoOr && trim($_POST['or'] ?? '') === '') {
@@ -193,11 +191,11 @@ if (isset($_POST['labuleh'])) {
       $s1 = "Can't Issue Clearance!! Please Check the Blotter Records";
     } else {
       // Numbers are taken only now, once the clearance is really being issued.
-      $var_crc = $ctcMode === 'record' ? $ctcRecord['number'] : ($ctcMode === 'new' ? or_take($db, 'CTC') : trim($_POST['crc']));
+      $var_crc = $ctcMode === 'record' ? $ctcRecord['number'] : trim($_POST['crc']);
       // The OR number comes from the booklet in use; typed only when no OR booklet is set up.
       $var_or = $autoOr ? or_take($db) : trim($_POST['or']);
-      if ($var_or === null || $var_crc === null) {
-        $s2 = "A booklet ran out just now. Add the next booklet in Clearance & Forms > OR & CTC numbering.";
+      if ($var_or === null) {
+        $s2 = "The OR booklet ran out just now. Add the next booklet in Clearance & Forms > OR & CTC numbering.";
       } else {
         $params = $route[0] === 'Creator/CreateTransientInformation.php'
           ? ['or' => $var_or, $route[1] => $var_crc]
@@ -387,32 +385,20 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
 <?php } ?>
 <?php
   $ctcRec = ctc_on_record($db, $selected['id']);
-  $ctcAuto = or_automatic($db, 'CTC');
-  $ctcNext = or_preview($db, 'CTC');
-  $ctcLeft = or_remaining($db, 'CTC');
-  $ctcPick = $_POST['ctc_mode'] ?? ($ctcRec ? 'record' : ($ctcNext !== null ? 'new' : 'own'));
+  $ctcPick = $_POST['ctc_mode'] ?? ($ctcRec ? 'record' : 'own');
 ?>
                 <fieldset class="col-sm-6" id="ctcChoice">
-                  <legend class="form-label required mb-1 float-none" style="font-size: .85rem">CTC (cedula)</legend>
+                  <legend class="form-label mb-1 float-none" style="font-size: .85rem">CTC (cedula) <span class="text-secondary fw-normal">· optional</span></legend>
                   <div class="form-check" id="ctcRecordBox"<?php echo $ctcRec ? '' : ' hidden'; ?>>
                     <input class="form-check-input" type="radio" name="ctc_mode" id="ctcRecord" value="record"<?php echo $ctcPick === 'record' && $ctcRec ? ' checked' : ''; ?>>
                     <label class="form-check-label" for="ctcRecord">On record: <b id="ctcRecordNo"><?php echo $ctcRec ? $e($ctcRec['number']) : ''; ?></b> <span class="text-secondary small" id="ctcRecordDate"><?php echo $ctcRec ? '(' . $e(date('M j, Y', strtotime($ctcRec['date']))) . ')' : ''; ?></span></label>
                   </div>
-<?php if ($ctcAuto) { ?>
-                  <div class="form-check">
-                    <input class="form-check-input" type="radio" name="ctc_mode" id="ctcNew" value="new"<?php echo $ctcPick === 'new' ? ' checked' : ''; ?><?php echo $ctcNext === null ? ' disabled' : ''; ?>>
-                    <label class="form-check-label" for="ctcNew"><?php if ($ctcNext !== null) { ?>Issue new CTC: <b><?php echo $e($ctcNext); ?></b> <span class="small <?php echo $ctcLeft <= OR_LOW_WARNING ? 'text-danger' : 'text-secondary'; ?>">· <?php echo $ctcLeft; ?> left</span><?php } else { ?><span class="text-danger">CTC booklets used up</span> · <a href="ORSettings.php">add the next one</a><?php } ?></label>
-                  </div>
-<?php } ?>
                   <div class="form-check">
                     <input class="form-check-input" type="radio" name="ctc_mode" id="ctcOwn" value="own"<?php echo $ctcPick === 'own' ? ' checked' : ''; ?>>
-                    <label class="form-check-label" for="ctcOwn">Resident's own CTC</label>
+                    <label class="form-check-label" for="ctcOwn">Type the CTC no. the resident shows, if any</label>
                   </div>
-                  <input class="form-control mt-1" type="text" inputmode="numeric" id="crc" name="crc" maxlength="30" placeholder="CTC no." aria-label="Resident's own CTC no." value="<?php echo $e($_POST['crc'] ?? ''); ?>">
-                  <div class="invalid-feedback">Type the CTC number.</div>
-<?php if (!$ctcAuto) { ?>
-                  <div class="form-text"><a href="ORSettings.php">Add a CTC booklet</a> to number new CTCs automatically.</div>
-<?php } ?>
+                  <input class="form-control mt-1" type="text" inputmode="numeric" id="crc" name="crc" maxlength="30" placeholder="CTC no. (leave blank if none)" aria-label="CTC no. the resident shows" value="<?php echo $e($_POST['crc'] ?? ''); ?>">
+                  <div class="form-text">No CTC yet? <a href="ctc.php">Issue one in Community tax</a> first.</div>
                 </fieldset>
               </div>
             </section>
@@ -528,11 +514,13 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
           var has = c && c.dataset.ctcNumber;
           $('ctcRecordBox').hidden = !has;
           $('ctcRecord').disabled = !has;
+          // A CTC is good for the whole year: reuse the one on record when there is one.
           if (has) {
             $('ctcRecordNo').textContent = c.dataset.ctcNumber;
             $('ctcRecordDate').textContent = '(' + c.dataset.ctcDate + ')';
-          } else if ($('ctcRecord').checked) {
-            ($('ctcNew') && !$('ctcNew').disabled ? $('ctcNew') : $('ctcOwn')).checked = true;
+            $('ctcRecord').checked = true;
+          } else {
+            $('ctcOwn').checked = true;
           }
           syncCtc();
         }
@@ -579,9 +567,6 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
             $('formError').hidden = !!f; ok3 = ok3 && !!f;
             var needPurpose = f && f.purposes.length && !form.querySelector('input[name=purpose]:checked');
             $('purposeError').hidden = !needPurpose; ok3 = ok3 && !needPurpose;
-            var ctc = form.querySelector('input[name=ctc_mode]:checked');
-            if (!ctc) { ok3 = false; $('crc').classList.add('is-invalid'); }
-            else if (ctc.value === 'own' && $('crc').value.trim() === '') { ok3 = false; $('crc').classList.add('is-invalid'); }
             if ($('or').name === 'or' && $('or').value.trim() === '') { ok3 = false; $('or').classList.add('is-invalid'); }
             if ($('or').dataset.usedUp) ok3 = false;
             var bad = form.querySelector('.wizard-panel[data-step="3"] .is-invalid:not([readonly]), .wizard-panel[data-step="3"] .wiz-error:not([hidden])');
@@ -598,7 +583,7 @@ $orAuto = or_automatic($db); $orNext = or_preview($db); $orLeft = or_remaining($
           var f = chosenForm(), p = form.querySelector('input[name=purpose]:checked');
           var purpose = p ? f.purposes.filter(function (x) { return x.id === p.value; })[0] : null;
           var ctc = form.querySelector('input[name=ctc_mode]:checked').value;
-          var ctcText = ctc === 'record' ? 'On record: ' + $('ctcRecordNo').textContent : (ctc === 'new' ? 'New CTC from the booklet' + ($('ctcNew') ? ' (' + $('ctcNew').nextElementSibling.querySelector('b').textContent + ')' : '') : 'Resident\'s own: ' + $('crc').value.trim());
+          var ctcText = ctc === 'record' ? 'On record: ' + $('ctcRecordNo').textContent : ($('crc').value.trim() !== '' ? 'Typed: ' + $('crc').value.trim() : 'None shown');
           var rows = [
             ['Resident', noResident ? 'None (filled in on the next page)' : ($('a2').value + ' ' + $('a3').value + ' ' + $('a4').value).replace(/\s+/g, ' ').trim()],
             ['Form', f.name],

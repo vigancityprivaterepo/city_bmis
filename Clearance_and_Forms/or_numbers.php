@@ -68,14 +68,22 @@ function or_take($db, $kind = 'OR') {
     $st->bind_param('s', $kind);
     $st->execute();
     $booklets = $st->get_result()->fetch_all(MYSQLI_ASSOC);
-    $check = $db->prepare("SELECT 1 FROM form_release WHERE $column = ? LIMIT 1");
+    // A CTC number is also taken once it is in the CTC register (ctc_issue).
+    $check = $kind === 'CTC' && ctc_register_ready($db)
+        ? $db->prepare('SELECT 1 FROM form_release WHERE ctc_number = ? UNION ALL SELECT 1 FROM ctc_issue WHERE ctc_number = ? LIMIT 1')
+        : $db->prepare("SELECT 1 FROM form_release WHERE $column = ? LIMIT 1");
+    $two = $kind === 'CTC' && ctc_register_ready($db);
     $upd = $db->prepare('UPDATE or_booklet SET next_no = ? WHERE id = ?');
     $taken = null;
     foreach ($booklets as $b) {
         $n = (int) $b['next_no'];
         while ($n <= (int) $b['last_no']) {
             $candidate = or_format($n, $b['digits']);
-            $check->bind_param('s', $candidate);
+            if ($two) {
+                $check->bind_param('ss', $candidate, $candidate);
+            } else {
+                $check->bind_param('s', $candidate);
+            }
             $check->execute();
             $n++;
             if (!$check->get_result()->fetch_row()) {
@@ -94,21 +102,56 @@ function or_take($db, $kind = 'OR') {
     return $taken;
 }
 
-// The resident's CTC for the current year, if one was recorded on a release this year
-// (a CTC is good for the whole calendar year). Returns ['number' => ..., 'date' => ...] or null.
+// True once the CTC register table exists (migration 2026_11_11_01_create_ctc_issue.sql).
+function ctc_register_ready($db) {
+    static $ready = null;
+    if ($ready === null) {
+        $r = $db->query("SHOW TABLES LIKE 'ctc_issue'");
+        $ready = $r && $r->num_rows > 0;
+    }
+    return $ready;
+}
+
+// Community tax of an individual (Local Government Code, Sec. 157 and 161):
+//   basic tax       ₱5.00
+//   additional tax  ₱1.00 for every full ₱1,000 of gross receipts from business or
+//                   profession, salaries or wages, and income from real property;
+//                   at most ₱5,000.00
+//   interest        24% a year counted from January 1 when paid after the last day of
+//                   February: 2% a month, so 6% in March up to 24% in December
+// $month: 1-12, the month it is paid.
+function ctc_compute($business, $salary, $property, $month) {
+    $basic = 5.0;
+    $income = max(0, (float) $business) + max(0, (float) $salary) + max(0, (float) $property);
+    $additional = min(5000.0, floor($income / 1000));
+    $rate = (int) $month >= 3 ? 2 * (int) $month : 0;
+    $interest = round(($basic + $additional) * $rate / 100, 2);
+    return ['basic' => $basic, 'additional' => $additional, 'rate' => $rate, 'interest' => $interest, 'total' => round($basic + $additional + $interest, 2)];
+}
+
+// The resident's CTC for the current year (a CTC is good for the whole calendar year):
+// one issued here (ctc_issue), or one typed on a release this year (form_release),
+// whichever is newer. Returns ['number' => ..., 'date' => ...] or null.
 function ctc_on_record($db, $resId) {
     if (!$resId) {
         return null;
     }
-    $st = $db->prepare("SELECT ctc_number, release_Date FROM form_release
-                        WHERE res_ID = ? AND ctc_number IS NOT NULL AND ctc_number <> '' AND YEAR(release_Date) = YEAR(CURDATE())
-                        ORDER BY release_Date DESC, release_ID DESC LIMIT 1");
+    $sql = "SELECT ctc_number, release_Date AS at FROM form_release
+            WHERE res_ID = ? AND ctc_number IS NOT NULL AND ctc_number <> '' AND YEAR(release_Date) = YEAR(CURDATE())";
+    if (ctc_register_ready($db)) {
+        $sql .= " UNION ALL SELECT ctc_number, issued_at AS at FROM ctc_issue WHERE res_ID = ? AND tax_year = YEAR(CURDATE())";
+    }
+    $st = $db->prepare($sql . ' ORDER BY at DESC LIMIT 1');
     if (!$st) {
         return null;
     }
     $resId = (int) $resId;
-    $st->bind_param('i', $resId);
+    if (ctc_register_ready($db)) {
+        $st->bind_param('ii', $resId, $resId);
+    } else {
+        $st->bind_param('i', $resId);
+    }
     $st->execute();
     $r = $st->get_result()->fetch_assoc();
-    return $r ? ['number' => $r['ctc_number'], 'date' => $r['release_Date']] : null;
+    return $r ? ['number' => $r['ctc_number'], 'date' => $r['at']] : null;
 }
