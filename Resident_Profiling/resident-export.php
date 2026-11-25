@@ -1,4 +1,9 @@
-<?php  
+<?php
+// The place lines of the export header, from Clearance & Forms > Barangay address.
+require_once __DIR__ . '/../layout/print_header.php';
+$placeProvince = htmlspecialchars(print_place()['province'], ENT_QUOTES, 'UTF-8');
+$placeCity = htmlspecialchars(print_place()['city'], ENT_QUOTES, 'UTF-8');
+  
 //export.php  
 include('connections.php');
 // Barangay name for the export header (was hardcoded to another barangay).
@@ -37,8 +42,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID";
   $output .= '<br>
 
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -123,8 +128,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'M
  {
   $output .= '<br>
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -209,8 +214,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'F
   $output .= '
 <br>
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -309,8 +314,8 @@ $result = mysqli_query($db, $query);
   $output .= '
 <br>
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -411,8 +416,8 @@ $result = mysqli_query($db, $query);
   $output .= '
 <br>
   <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -515,8 +520,8 @@ $result = mysqli_query($db, $query);
   $output .= '
 <br>
    <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -616,8 +621,8 @@ $result = mysqli_query($db, $query);
   $output .= '
 <br>
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -718,8 +723,8 @@ $result = mysqli_query($db, $query);
   $output .= '
 <br>
   <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -805,8 +810,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
  {
   $output .= '<br>
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -886,8 +891,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
   $output .= '
 <br>
    <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -954,8 +959,8 @@ if(mysqli_num_rows($result) > 0)
   $output .= '
 <br>
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -1009,8 +1014,8 @@ if(mysqli_num_rows($result) > 0)
   $output .= '
 <br>
  <center> Republic of the Philippines<br>
-Province of Cavite<br>
-Municipality of Indang<br>
+Province of ' . $placeProvince . '<br>
+' . $placeCity . '<br>
     BARANGAY ' . $brgyName . '<br>
 </center><br><br>
 
@@ -1125,8 +1130,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID";
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -1243,8 +1248,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'M
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -1354,8 +1359,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE gender_Name = 'F
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -1480,8 +1485,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -1607,8 +1612,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -1735,8 +1740,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -1863,8 +1868,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -1992,8 +1997,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE TIMESTAMPDIFF(YE
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -2109,8 +2114,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -2225,8 +2230,8 @@ LEFT JOIN ref_country rc ON rd.country_ID = rc.country_ID WHERE occuStat_Name = 
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -2324,8 +2329,8 @@ LEFT JOIN ref_gender rg ON resident_detail.gender_ID = rg.gender_ID";
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            
@@ -2418,8 +2423,8 @@ INNER JOIN resident_detail ON resident_pregnant.res_ID= resident_detail.res_ID";
                                    
                                    <td>
                             &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp;Republic of the Philippines<br>
-                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of Cavite<br>
-&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;Municipality of Indang<br>
+                            &nbsp;&nbsp; &nbsp;&nbsp; &nbsp;&nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Province of ' . $placeProvince . '<br>
+&nbsp; &nbsp; &nbsp; &nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;' . $placeCity . '<br>
                            &nbsp; &nbsp;BARANGAY ' . $brgyName . '  <br><br><br>    </td>
                            
                            

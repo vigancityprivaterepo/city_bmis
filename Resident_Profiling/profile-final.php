@@ -2,6 +2,8 @@
 <html>
     
     <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place() for the address line
+
 include('connections.php');
     
    if (!isset($_REQUEST["id"]) || !ctype_digit((string) $_REQUEST["id"])) { header("Location: resident.php"); exit; }
@@ -491,7 +493,7 @@ foreach (sectors_of($db, $db_res_id) as $secName => $sec) {
         
         
 
-<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Address:</div><div class="col-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur.", Calumpang Cerca".", Indang, Cavite";?></div></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Address:</div><div class="col-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur.", " . print_place()['brgy'] . ", " . print_place()['city_name'] . ", " . print_place()['province'];?></div></div>
         
         
 

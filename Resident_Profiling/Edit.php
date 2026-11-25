@@ -6,10 +6,78 @@ include('connections.php');
 
 <?php
 
-$user_id = $_REQUEST["id"];
+$user_id = (int) ($_REQUEST["id"] ?? 0);
 
+// ---- Save (the form below posts back here) ----
+// Runs before any output, binds every value (names such as D'Angelo save correctly),
+// then returns to the list with a message instead of a popup.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user_id > 0) {
+    require_once __DIR__ . '/../layout/app.php';
+    $in = function ($key) { return trim((string) ($_POST[$key] ?? '')); };
+    $num = function ($key) use ($in) { return $in($key) === '' ? null : (int) $in($key); }; // blank number: NULL
+    $lookup = function ($sql, $value) use ($db) {
+        $st = mysqli_prepare($db, $sql);
+        mysqli_stmt_bind_param($st, 's', $value);
+        mysqli_stmt_execute($st);
+        $row = mysqli_fetch_row(mysqli_stmt_get_result($st));
+        return $row ? $row[0] : null;
+    };
 
-$user_id;
+    $gender = $lookup('SELECT gender_ID FROM ref_gender WHERE gender_Name = ?', $in('new_gender'));
+    if (!$gender || $in('new_fname') === '' || $in('new_lname') === '') {
+        app_redirect('Edit.php?id=' . $user_id, false, 'Could not save: fill in the first name, last name and sex.');
+    }
+    $suffix = $lookup('SELECT suffix_ID FROM ref_suffixname WHERE suffix = ?', $in('res_suffix'));
+    $marital = $lookup('SELECT marital_ID FROM ref_marital_status WHERE marital_Name = ?', $in('new_marital'));
+    $country = $lookup('SELECT country_ID FROM ref_country WHERE country_citizenship = ?', $in('res_citizenship'));
+    $ctype = $lookup('SELECT contactType_ID FROM ref_contact WHERE contactType_Name = ?', $in('res_contacttype'));
+    $religion = $lookup('SELECT religion_ID FROM ref_religion WHERE religion_Name = ?', $in('res_religion'));
+    $occStat = $lookup('SELECT occuStat_ID FROM ref_occupation_status WHERE occuStat_Name = ?', $in('new_occuStat'));
+    $occupation = $lookup('SELECT occupation_ID FROM ref_occupation WHERE occupation_Name = ?', $in('res_occupation'));
+    $purok = $lookup('SELECT purok_ID FROM ref_purok WHERE purok_Name = ?', $in('new_purok'));
+    $addrType = $lookup('SELECT addressType_ID FROM ref_address WHERE addressType_Name = ?', $in('new_address'));
+    // "Others" occupation: the typed one is added to the list first.
+    if ($in('res_trabaho') !== '') {
+        $occupation = (int) mysqli_fetch_row(mysqli_query($db, 'SELECT COALESCE(MAX(occupation_ID), 0) + 1 FROM ref_occupation'))[0];
+        $st = mysqli_prepare($db, 'INSERT INTO ref_occupation (occupation_Name, occupation_ID) VALUES (?, ?)');
+        $typed = $in('res_trabaho');
+        mysqli_stmt_bind_param($st, 'si', $typed, $occupation);
+        mysqli_stmt_execute($st);
+    }
+
+    $fname = $in('new_fname'); $mname = $in('new_mname'); $lname = $in('new_lname');
+    $bday = $in('new_bday'); $status = $in('new_status');
+    $height = $num('new_height'); $weight = $num('new_weight');
+    $file = bmis_upload_contents('image');
+    $photo = $file !== '' ? 'res_Img = ?, ' : '';
+    $st = mysqli_prepare($db, "UPDATE resident_detail SET {$photo}res_fName = ?, res_mName = ?, res_lName = ?, suffix_ID = ?, gender_ID = ?, res_Bday = ?, marital_ID = ?, country_ID = ?,
+                               religion_ID = ?, occuStat_ID = ?, res_Height = ?, res_Weight = ?, occupation_ID = ?, Status = ? WHERE res_ID = ?");
+    $types = 'sssiisiiiiiiisi';
+    $vals = [$fname, $mname, $lname, $suffix, $gender, $bday, $marital, $country, $religion, $occStat, $height, $weight, $occupation, $status, $user_id];
+    if ($file !== '') {
+        $types = 's' . $types;
+        array_unshift($vals, $file);
+    }
+    mysqli_stmt_bind_param($st, $types, ...$vals);
+    if (!mysqli_stmt_execute($st)) {
+        error_log('Edit.php update failed: ' . mysqli_error($db));
+        app_redirect('Edit.php?id=' . $user_id, false, 'Could not save the resident. Please check the details and try again.');
+    }
+
+    $unit = $num('new_addressUnit'); $building = $in('new_addressBuilding'); $lot = $num('res_addressLot'); $block = $num('new_addressBlock');
+    $phase = $in('new_addressPhase'); $house = $num('new_addressHouse'); $street = $in('new_addressStreet'); $subd = $in('new_addressSubdi');
+    $st = mysqli_prepare($db, 'UPDATE resident_address SET address_Unit_Room_Floor_num = ?, address_BuildingName = ?, address_Lot_No = ?, address_Block_No = ?, address_Phase_No = ?,
+                               address_House_No = ?, address_Street_Name = ?, address_Subdivision = ?, purok_ID = ?, addressType_ID = ? WHERE res_ID = ?');
+    mysqli_stmt_bind_param($st, 'isiisissiii', $unit, $building, $lot, $block, $phase, $house, $street, $subd, $purok, $addrType, $user_id);
+    mysqli_stmt_execute($st);
+    $tel = $in('res_contactnum');
+    $st = mysqli_prepare($db, 'UPDATE resident_contact SET contact_telnum = ?, contactType_ID = ? WHERE res_ID = ?');
+    mysqli_stmt_bind_param($st, 'sii', $tel, $ctype, $user_id);
+    mysqli_stmt_execute($st);
+    sectors_save($db, $user_id);
+
+    app_redirect('resident.php', true, 'Saved ' . clean_name("$fname $mname $lname") . '.');
+}
 
 include("connections.php");
 
@@ -105,170 +173,6 @@ while ($row_edit = mysqli_fetch_assoc($get_record)){
 ?>
 
 
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $isuffix=$_POST["res_suffix"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $suffix= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_suffixname` where suffix = '$isuffix';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $suffix = $row['suffix_ID'];
-             $res_suffix=$suffix;
-        }
-?>
-
-
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $igender=$_POST["new_gender"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $gender= "";
-                        $rows = mysqli_query($db, "SELECT gender_ID  FROM `ref_gender` where gender_Name = '$igender';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $gender = $row['gender_ID'];
-             $res_gender=$gender;
-        }
-?>
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $imarital=$_POST["new_marital"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $marital= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_marital_status` where marital_Name = '$imarital';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $marital = $row['marital_ID'];
-             $res_marital=$marital;
-        }
-?>
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $icountry=$_POST["res_citizenship"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $countryID= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_country` where country_citizenship = '$icountry';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                   $countryID = $row['country_ID'];
-             $res_countryID= $countryID;
-        }
-?>
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $ictype=$_POST["res_contacttype"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $contacttype= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_contact` where contactType_Name = '$ictype';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $contacttype= $row['contactType_ID'];
-             $res_ctype=$contacttype;
-        }
-?>
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $irel=$_POST["res_religion"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $religion= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_religion` where religion_Name = '$irel';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $religion= $row['religion_ID'];
-             $res_religion= $religion;
-        }
-?>
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $ioccStat=$_POST["new_occuStat"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $occStatus= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_occupation_status` where occuStat_Name = '$ioccStat';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $occStatus= $row['occuStat_ID'];
-             $res_occuStat=  $occStatus;
-        }
-?>
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $iocc=$_POST["res_occupation"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $occ= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_occupation` where occupation_Name = '$iocc';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $occ= $row['occupation_ID'];
-             $res_occu=  $occ;
-        }
-?>
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $ipurok=$_POST["new_purok"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $purokname= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_purok` where purok_Name = '$ipurok';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $purokname= $row['purok_ID'];
-             $res_purokname=  $purokname;
-        }
-?>
-
-
-
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $iaddress=$_POST["new_address"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $raddressType= "";
-                        $rows = mysqli_query($db, "SELECT * FROM `ref_address` where addressType_Name = '$iaddress';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $raddressType= $row['addressType_ID'];
-             $res_addressname=  $raddressType;
-        }
-?>
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
- $file = addslashes(bmis_upload_contents('image'));
-}
-?>
-
-
-<?php
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
- $nStatus =$_POST["new_status"];
-}
-?>
 
 
 
@@ -371,6 +275,7 @@ $res_trabaho="";
 
    
 
+<?php require_once __DIR__ . '/../layout/app.php'; echo app_alert(app_take_flash()); ?>
    <form method ="POST" enctype="multipart/form-data" action="<?php htmlspecialchars("PHP_SELF");?>" >
 
 <input type="hidden" name="user_id" value="<?php echo $user_id; ?>">
@@ -781,7 +686,7 @@ $res_trabaho="";
       <?php echo sectors_form_html(sectors_of($db, $user_id)); ?>
       <div class="d-flex justify-content-end gap-2 mt-2">
         <button type="button" onclick="location.href='resident.php'" class="btn btn-outline-primary">Back</button>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-floppy" aria-hidden="true"></i> Save changes</button>
+        <button type="submit" class="btn btn-primary">Save changes</button>
       </div>
       </form>
     </div>
@@ -789,111 +694,7 @@ $res_trabaho="";
 
           
 
-   <?php
-
-include("connections.php");
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_trabaho=$_POST["res_trabaho"];
-        }
-$new_gender="";
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-    
- 
-    
-         if(empty($res_trabaho)){
-         $new_occupation=$res_occu;
-          
-        }
-        else
-        {
-            $new_occupation=$oid;
-            $query=mysqli_query($db,"INSERT INTO ref_occupation(occupation_Name,occupation_ID) VALUES('$res_trabaho','$oid') ");
-        }
    
-    
-$new_image = $res_Img;
-$new_fname = $_POST["new_fname"];
-$new_mname = $_POST["new_mname"];
-$new_lname = $_POST["new_lname"];
-$new_suffix = $res_suffix;
-$new_gender = $res_gender;
-$new_bday = $_POST["new_bday"];
-$new_marital = $res_marital;
-$new_country = $res_countryID;
-$new_height = $_POST["new_height"];
-$new_weight = $_POST["new_weight"];
-$new_religion =$res_religion;
-
-$new_occuStat =$res_occuStat;
-$new_addressUnit = $_POST["new_addressUnit"];
-$new_addressBuilding = $_POST["new_addressBuilding"];
-$new_addressLot = $_POST["res_addressLot"];
-$new_addressBlock = $_POST["new_addressBlock"];
-$new_addressPhase = $_POST["new_addressPhase"];
-$new_addressHouse = $_POST["new_addressHouse"];
-$new_addressStreet = $_POST["new_addressStreet"];
-$new_addressSubdi = $_POST["new_addressSubdi"];
-
-$new_purok = $res_purokname;
-$new_addresstype = $res_addressname;
-$new_contacttel = $_POST["res_contactnum"];
-$new_contacttype = $res_ctype;
-$new_status = $_POST["new_status"];
-
-}
-
-
-
-
-
-?>
-<?php
-
-if (empty($_FILES['image']['name'])) {
-    
-    
-    
- 
-If($new_gender){
-        
-    
-    
-    
-mysqli_query($db, "UPDATE resident_detail SET res_fName='$new_fname', res_mName='$new_mname', res_lName='$new_lname', suffix_ID='$new_suffix', gender_ID='$new_gender', res_Bday='$new_bday' , marital_ID='$new_marital', country_ID='$new_country' , religion_ID='$new_religion', occuStat_ID='$new_occuStat', res_Height='$new_height', res_Weight='$new_weight', occupation_ID='$new_occupation' , status='$new_status'  where res_ID = '$user_id'");
-    
-    
-mysqli_query($db,"UPDATE resident_address SET address_Unit_Room_Floor_num='$new_addressUnit', address_BuildingName='$new_addressBuilding', address_Lot_No='$new_addressLot', address_Block_No='$new_addressBlock', address_Phase_No='$new_addressPhase', address_House_No='$new_addressHouse', address_Street_Name='$new_addressStreet', address_Subdivision='$new_addressSubdi', purok_ID='$new_purok', addressType_ID='$new_addresstype' WHERE res_ID = '$user_id' ");
-mysqli_query($db, "UPDATE resident_contact SET contact_telnum='$new_contacttel', contactType_ID='$new_contacttype' WHERE res_ID='$user_id'");
-
-
-
-sectors_save($db, $user_id);
-echo "<script language='javascript'>alert('Record has been Updated!')</script>";
-echo "<script>window.location.href='resident.php';</script>";
-}
-}
-
-else{
-  If($new_gender){
-        
-      
-      
-    
-mysqli_query($db, "UPDATE resident_detail SET ".($file !== '' ? "res_Img='$file'," : "")."res_fName='$new_fname', res_mName='$new_mname', res_lName='$new_lname', suffix_ID='$new_suffix', gender_ID='$new_gender', res_Bday='$new_bday' , marital_ID='$new_marital', country_ID='$new_country' , religion_ID='$new_religion', occuStat_ID='$new_occuStat', res_Height='$new_height', res_Weight='$new_weight', occupation_ID='$new_occupation' , status='$new_status'  where res_ID = '$user_id'");
-    
-    
-mysqli_query($db,"UPDATE resident_address SET address_Unit_Room_Floor_num='$new_addressUnit', address_BuildingName='$new_addressBuilding', address_Lot_No='$new_addressLot', address_Block_No='$new_addressBlock', address_Phase_No='$new_addressPhase', address_House_No='$new_addressHouse', address_Street_Name='$new_addressStreet', address_Subdivision='$new_addressSubdi', purok_ID='$new_purok', addressType_ID='$new_addresstype' WHERE res_ID = '$user_id' ");
-mysqli_query($db, "UPDATE resident_contact SET contact_telnum='$new_contacttel', contactType_ID='$new_contacttype' WHERE res_ID='$user_id'");
-
-
-
-sectors_save($db, $user_id);
-echo "<script language='javascript'>alert('Record has been Updated!')</script>";
-echo "<script>window.location.href='resident.php';</script>";
-}
-}
-
-?>
 
 
 <script>

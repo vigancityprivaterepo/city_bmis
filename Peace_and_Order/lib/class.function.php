@@ -49,6 +49,7 @@ class allfunctions extends database{
     }
 	
 	public function getResidentList2($case){
+        $case = (int) $case; // record IDs only: nothing else reaches the SQL
         $query = 'SELECT * from resident_detail left join ref_suffixname on ref_suffixname.suffix_ID = resident_detail.suffix_ID WHERE res_ID NOT IN (SELECT res_ID FROM ms_reporting_person WHERE incident_id="'.$case.'" AND res_ID!="")';
         // var_dump($query);
         $residents = $this->db->select($query);
@@ -56,6 +57,7 @@ class allfunctions extends database{
     }
 
     public function getResidentDetails($id){
+        $id = (int) $id; // record IDs only: nothing else reaches the SQL
         $query = 'SELECT  address_Unit_Room_Floor_num ,res_lName, res_fName, res_mName, ref_suffixname.suffix, ref_gender.gender_Name, res_Bday, resident_address.address_BuildingName, resident_address.address_Street_Name, resident_address.address_Unit_Room_Floor_num, resident_address.address_Lot_No, resident_address.address_Block_No, resident_address.address_House_No, resident_address.address_Phase_No, resident_address.address_Subdivision, resident_contact.contact_telnum from resident_detail left join ref_suffixname on ref_suffixname.suffix_ID = resident_detail.suffix_ID left join resident_address on resident_address.res_ID = resident_detail.res_ID left join ref_gender on ref_gender.gender_ID = resident_detail.gender_ID left join resident_contact ON resident_contact.res_ID=resident_detail.res_ID where resident_detail.res_ID = '.$id.'';
         $residentsDetails = $this->db->rawData($query);
 
@@ -226,6 +228,7 @@ class allfunctions extends database{
     }
 
     public function getData($id){
+        $id = (int) $id; // record IDs only: nothing else reaches the SQL
         // $query = "SELECT ms_incident_offender.res_ID as off_res_ID, ms_incident_offender.offender_name, ms_incident_offender.offender_address, ms_incident_offender.offender_gender, ms_incident_offender.description, ms_incident_offender.complainantType_ID as off_complainantType, ms_incident.*, ms_reporting_person.* from ms_incident LEFT JOIN ms_incident_offender on ms_incident_offender.incident_id = ms_incident.incident_id LEFT JOIN ms_reporting_person on ms_reporting_person.incident_id = ms_incident.incident_id where ms_incident.incident_id = $id";
         $query = 'SELECT ms_incident.* from ms_incident where ms_incident.incident_id = '.$id.' ';
         $incident = $this->db->select($query);
@@ -233,6 +236,7 @@ class allfunctions extends database{
     }
 
     public function getOffender($id,$limit = false){
+        $id = (int) $id; // record IDs only: nothing else reaches the SQL
         $query = "SELECT ms_incident_offender.offender_id,ms_incident_offender.res_ID as off_res_ID, ms_incident_offender.offender_name, ms_incident_offender.offender_address, ms_incident_offender.offender_gender, ms_incident_offender.description, ms_incident_offender.complainantType_ID as off_complainantType from ms_incident_offender where incident_id = " . (int) $id . " ORDER BY offender_id";
         if($limit == true){
             $query .= ' limit 1';
@@ -242,6 +246,7 @@ class allfunctions extends database{
     }
 
     public function getOffenderDetails($id,$limit = false){
+        $id = (int) $id; // record IDs only: nothing else reaches the SQL
         $query = "SELECT ms_incident_offender.offender_id,ms_incident_offender.res_ID as off_res_ID, ms_incident_offender.offender_name, ms_incident_offender.offender_address, ms_incident_offender.offender_gender, ms_incident_offender.description, ms_incident_offender.complainantType_ID as off_complainantType from ms_incident_offender where offender_id = $id";
         if($limit == true){
             $query .= ' limit 1';
@@ -261,6 +266,7 @@ class allfunctions extends database{
     }
 
     public function getComplainantDetails($id,$limit = false){
+        $id = (int) $id; // record IDs only: nothing else reaches the SQL
         $query = "SELECT * from ms_reporting_person where person_id = $id";
         if($limit == true){
             $query .= ' limit 1';

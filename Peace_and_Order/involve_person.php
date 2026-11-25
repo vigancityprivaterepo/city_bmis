@@ -1,10 +1,10 @@
-<?php include('inc/header.php'); include_once('lib/init.php')?>
+<?php require_once __DIR__ . '/../layout/app.php'; include('inc/header.php'); include_once('lib/init.php'); $tok = e(app_token()); echo app_alert(app_take_flash()); ?>
 
 <?php
 if(isset($_GET['case']) && $_GET['case'] !== ""){
     $data_offender ='';
     $data_reporting_person = '';
-    $results = $systems->getData($_GET['case']);
+    $results = $systems->getData((int) $_GET['case']);
     if($results){
         while($row = mysqli_fetch_array($results)){
             // var_dump($row);
@@ -55,7 +55,7 @@ if(isset($_GET['case']) && $_GET['case'] !== ""){
                     </td>
                     <td>
                         <a href='edit_person.php?id=$off_id&case=$case_no&person_type=offender' class=\"btn btn-sm btn-warning\">Edit details</a>
-                        <a href='remove_person.php?id=$off_id&case=$case_no&person_type=offender' class=\"btn btn-sm btn-danger\">Remove</a>
+                        <form method='post' action='remove_person.php' class='d-inline' onsubmit=\"return confirm('Remove this person from the case?');\"><input type='hidden' name='id' value='$off_id'><input type='hidden' name='case' value='$case_no'><input type='hidden' name='person_type' value='offender'><input type='hidden' name='token' value='$tok'><button type='submit' class=\"btn btn-sm btn-danger\">Remove</button></form>
                     </td>
                 </tr>";
         }
@@ -107,7 +107,7 @@ if(isset($_GET['case']) && $_GET['case'] !== ""){
                                             </td>
                                             <td>
                                                 <a href='edit_person.php?id=$comp_id&case=$case_no&person_type=complainant' class=\"btn btn-sm btn-warning\">Edit details</a>
-                                                <a href='remove_person.php?id=$comp_id&case=$case_no&person_type=complainant' class=\"btn btn-sm btn-danger\">Remove</a>
+                                                <form method='post' action='remove_person.php' class='d-inline' onsubmit=\"return confirm('Remove this person from the case?');\"><input type='hidden' name='id' value='$comp_id'><input type='hidden' name='case' value='$case_no'><input type='hidden' name='person_type' value='complainant'><input type='hidden' name='token' value='$tok'><button type='submit' class=\"btn btn-sm btn-danger\">Remove</button></form>
                                             </td>
                                         </tr>";
         }

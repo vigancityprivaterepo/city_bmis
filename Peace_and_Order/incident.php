@@ -44,7 +44,7 @@ $plural = function ($n, $one, $many) { return (int) $n . ' ' . ((int) $n === 1 ?
     <div class="alert <?php echo $flash[0] ? 'alert-success' : 'alert-danger'; ?>" role="<?php echo $flash[0] ? 'status' : 'alert'; ?>"><?php echo e($flash[1]); ?></div>
 <?php } ?>
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" href="hearings.php"><i class="bi bi-calendar-event" aria-hidden="true"></i> Lupon hearings</a><a class="btn btn-primary" href="add_blotter.php"><i class="bi bi-plus-lg" aria-hidden="true"></i> New incident report</a>');
+    echo ui_actions('<a class="btn btn-outline-primary" href="hearings.php">Lupon hearings</a><a class="btn btn-primary" href="add_blotter.php">New incident report</a>');
     echo ui_stats([
         ['label' => 'All cases', 'value' => (int) $counts['all'], 'icon' => 'folder-fill', 'tone' => 'ink', 'href' => 'incident.php', 'active' => $show === 'all'],
         ['label' => 'Open', 'value' => (int) $counts['open'], 'icon' => 'exclamation-circle-fill', 'tone' => 'red', 'href' => 'incident.php?show=open', 'active' => $show === 'open'],
@@ -68,7 +68,7 @@ $plural = function ($n, $one, $many) { return (int) $n . ' ' . ((int) $n === 1 ?
         $pill = $settled ? 'text-bg-success' : ($status === CASE_CERTIFIED ? 'text-bg-warning' : 'text-bg-danger');
         $hasDate = $row['date_incident'] && $row['date_incident'] > '1000-01-01'; ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-<?php echo (int) $row['blotterType_id'] === 2 ? 'exclamation-triangle-fill' : 'chat-square-text-fill'; ?>"></i></span><div><div class="row-title">#<?php echo $id; ?> <?php echo e($row['incident_title'] ?: ''); ?></div><div class="row-sub"><?php echo (int) $row['blotterType_id'] === 2 ? 'Incident' : 'Complaint'; ?><?php echo $row['case_incident'] ? ', ' . e($row['case_incident']) : ''; ?></div></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title">#<?php echo $id; ?> <?php echo e($row['incident_title'] ?: ''); ?></div><div class="row-sub"><?php echo (int) $row['blotterType_id'] === 2 ? 'Incident' : 'Complaint'; ?><?php echo $row['case_incident'] ? ', ' . e($row['case_incident']) : ''; ?></div></div></div></td>
                     <td><?php echo e($complainant ?: 'N/A'); ?><div class="row-sub"><?php echo (int) $row['complainantType_ID'] === 1 ? 'Resident' : 'Non resident'; ?></div></td>
                     <td><?php echo e(isset($offenders[$id]) ? implode(', ', $offenders[$id]) : 'N/A'); ?></td>
                     <td class="text-nowrap"><?php echo $row['date_reported'] ? e(date('M j, Y', strtotime($row['date_reported']))) . '<div class="row-sub">' . e(date('g:i A', strtotime($row['date_reported']))) . '</div>' : ''; ?></td>

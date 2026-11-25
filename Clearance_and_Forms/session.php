@@ -1,17 +1,6 @@
 <?php
- if (!isset($_SESSION['position_id']))
- {	
-
-	echo '<script>alert("YOU MUST BE LOGGED IN");</script>';
-	echo '<script>window.location = "../index.php";</script>';
-	die(); 	
- }
-
- else
- {
-
- }
-
-	
- 	
-?>
+// Not logged in: straight to the sign-in page (no popup).
+if (!isset($_SESSION['position_id'])) {
+	header('Location: ../index.php');
+	exit;
+}

@@ -2,6 +2,8 @@
 <html>
     
     <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place() for the address line
+
 include('connections.php');
     
     
@@ -38,7 +40,7 @@ $largestNumber= $rid= "";
    
    <?php
 	
-$user_id = $_REQUEST["id"];
+$user_id = (int) ($_REQUEST["id"] ?? 0);
 
 ?>
 
@@ -247,7 +249,7 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
 		<!-- ##################MOTHER DETAILS###################### -->
 <?php
 		
-$user_id = $_REQUEST["id"];
+$user_id = (int) ($_REQUEST["id"] ?? 0);
 
 ?>
 
@@ -295,7 +297,6 @@ $muser_id=$user_id;
     
     
         $query=mysqli_query($db,"INSERT INTO resident_family(relation_ID,res_ID,family_res_ID,relType_ID) VALUES('$Frid','$db_res_id','$muser_id','3') ");
-    echo "<script type='text/javascript'>alert('submitted successfully!')</script>";
 		header('Location: resident.php');
     
 	}
@@ -402,7 +403,7 @@ $muser_id=$user_id;
         <div class="clearfix"></div>
 <div class="bot-border"></div>
 
-<div class="col-sm-5 col-xs-6 tital " >Address:</div><div class="col-sm-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur.", Pulo".", Indang, Cavite";?></div>
+<div class="col-sm-5 col-xs-6 tital " >Address:</div><div class="col-sm-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur.", " . print_place()['brgy'] . ", " . print_place()['city_name'] . ", " . print_place()['province'];?></div>
         
         <div class="clearfix"></div>
 <div class="bot-border"></div>

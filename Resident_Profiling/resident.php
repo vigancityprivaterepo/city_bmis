@@ -11,318 +11,97 @@ $isSecretary = ($_SESSION['position'] ?? '') === 'Barangay Secretary';
 $showRemoved = $isSecretary && ($_GET['show'] ?? '') === 'removed';
 $flash = app_take_flash();
  
-$query ="SELECT * FROM resident_detail ORDER BY res_ID DESC";  
-$result = mysqli_query($db, $query);  
- 
- 
-$largestNumber= $rid= "";
-                           $rowSQL = mysqli_query($db, "SELECT MAX( res_ID ) AS max FROM `resident_detail`;" );
-                                  $row = mysqli_fetch_array( $rowSQL );
-                                  $largestNumber = $row['max'];
-                                    $rid= $largestNumber+1;
- 
- 
-$largestocc= $oid= "";
-                           $rowSQL = mysqli_query($db, "SELECT MAX( occupation_ID ) AS max FROM `ref_occupation`;" );
-                                  $row = mysqli_fetch_array( $rowSQL );
-                                  $largestocc = $row['max'];
-                                    $oid= $largestocc+1;
-                              
- 
-$largest_address= $aid= "";
-                           $rowSQL = mysqli_query($db, "SELECT MAX( address_ID ) AS max FROM `resident_address`;" );
-                                  $row = mysqli_fetch_array( $rowSQL );
-                                  $largest_address= $row['max'];
-                                    $aid= $largest_address+1;
-                                 
- 
-$largest_contact= $cid= "";
-                           $rowSQL = mysqli_query($db, "SELECT MAX( contact_ID ) AS max FROM `resident_contact`;" );
-                                  $row = mysqli_fetch_array( $rowSQL );
-                                  $largest_contact= $row['max'];
-                                    $cid= $largest_contact+1;
-                                 
- 
-$res_fname = $res_mname = $res_lname = $res_suffix = $res_gender = $res_bdate = $res_bdate = $res_civilstatus= $res_contactnum =$res_id = $res_contacttype = $res_religion = $res_occupationstatus= $res_occupation =$res_height= $res_weight= $res_citizenship=  $res_houseno=   $res_purokno= $res_region= $res_address= $res_brgy="" ;
-
- $res_building= $res_lot= $res_block= $res_phase=$res_street =$res_subd= "";
-
- $res_unit=  "0";     
-
-$isuffix= $igender= $icstatus = $ictype= $irel= $ioccst= $iocc= $iciti= $ipurok=$iadd= $ibrgy="" ;
-
-
-
-  if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_fname=$_POST["res_fname"];
-        }
-        
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_mname=$_POST["res_mname"];
-        }
-        
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_lname=$_POST["res_lname"];
-        }
-
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $isuffix=$_POST["res_suffix"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $suffix= "";
-                        $rows = mysqli_query($db, "SELECT suffix_ID  FROM `ref_suffixname` where suffix = '$isuffix';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $suffix = $row['suffix_ID'];
-             $res_suffix=$suffix;
-        }
-
-
-
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $igender=$_POST["res_gender"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $gender= "";
-                        $rows = mysqli_query($db, "SELECT gender_ID  FROM `ref_gender` where gender_Name = '$igender';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $gender = $row['gender_ID'];
-             $res_gender=$gender;
-        }
-
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_bdate=$_POST["res_bdate"];
-        }
- 
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $icstatus=$_POST["res_civilstatus"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $cstatus= "";
-                        $rows = mysqli_query($db, "SELECT marital_ID  FROM `ref_marital_status` where marital_Name = '$icstatus';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $cstatus = $row['marital_ID'];
-             $res_civilstatus=$cstatus;
-        }
-
-
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_contactnum=$_POST["res_contactnum"];
-        }
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $ictype=$_POST["res_contacttype"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $ctype= "";
-                        $rows = mysqli_query($db, "SELECT contactType_ID  FROM `ref_contact` where contactType_Name = '$ictype';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $ctype = $row['contactType_ID'];
-             $res_contacttype=$ctype;
-        }
-
-
- 
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $irel=$_POST["res_religion"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $relig= "";
-                        $rows = mysqli_query($db, "SELECT religion_ID  FROM `ref_religion` where religion_name = '$irel';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $relig = $row['religion_ID'];
-             $res_religion= $relig;
-        }
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $ioccst=$_POST["res_occupationstatus"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $occst= "";
-                        $rows = mysqli_query($db, "SELECT occuStat_ID  FROM `ref_occupation_status` where occuStat_Name = '$ioccst';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $occst = $row['occuStat_ID'];
-             $res_occupationstatus=$occst;
-        }
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $iocc=$_POST["res_occupation"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-            
-          
-            $res_occupation=$oid;
-            
-           
-                        $rows = mysqli_query($db, "SELECT occupation_ID  FROM `ref_occupation` where occupation_Name = '$iocc';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $occ = $row['occupation_ID'];
-            
-             $res_occupation=$occ;
-        }
-
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_height=$_POST["res_height"];
-        }
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_weight=$_POST["res_weight"];
-        }
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $iciti=$_POST["res_citizenship"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $citi= "";
-                        $rows = mysqli_query($db, "SELECT country_ID  FROM `ref_country` where country_citizenship = '$iciti';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $citi= $row['country_ID'];
-             $res_citizenship= $citi;
-        }
-
-
-  if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_unit=$_POST["res_unit"];
-        }
-        
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_building=$_POST["res_building"];
-        }
-        
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_lot=$_POST["res_lot"];
-        }
-        
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_block=$_POST["res_block"];
-        }
-
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_phase=$_POST["res_phase"];
-        }
-    
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_houseno=$_POST["res_houseno"];
-        } 
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_street=$_POST["res_street"];
-        }
-        
-
- if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_subd=$_POST["res_subd"];
-        }
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-$res_trabaho=$_POST["res_trabaho"];
-        }
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $ipurok=$_POST["res_purokno"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $purok= "";
-             $region= "";
-                        $rows = mysqli_query($db, "SELECT purok_ID,region_Code  FROM `ref_purok` where purok_Name = '$ipurok';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $purok = $row['purok_ID'];
-                                  $region = $row['region_Code'];
-            
-             $res_purokno=$purok;
-            
-             $res_region=$region;
-        }
-
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
-     $iadd=$_POST["res_address"];
-       }
-
-        if ($_SERVER["REQUEST_METHOD"]== "POST"){
-             $address= "";
-                        $rows = mysqli_query($db, "SELECT addressType_ID  FROM `ref_address` where addressType_Name = '$iadd';" );
-                                  $row = mysqli_fetch_array( $rows );
-                                  $address= $row['addressType_ID'];
-             $res_address= $address;
-        }
-
-
-
-
-
-if ($_SERVER["REQUEST_METHOD"]== "POST"){
- $file = addslashes(bmis_upload_contents('image'));
-}
-?>
-
-<?php
-  
-
-       
-   
- 
-If($rid && $res_fname  && $res_lname  && $res_gender && $res_bdate && $res_civilstatus  && $res_religion  && $res_citizenship){
-  
-    
-     if($res_trabaho){
-         $res_occupation=$oid;
-          $query=mysqli_query($db,"INSERT INTO ref_occupation(occupation_Name,occupation_ID) VALUES('$res_trabaho','$oid') ");
-     }
-    
-        $query=mysqli_query($db,"INSERT INTO resident_detail(res_ID,res_Img, 
-res_fName, res_mName,res_lName,suffix_ID, gender_ID, res_Bday, marital_ID,religion_ID,res_Height,res_Weight, occuStat_ID,occupation_ID,country_ID,Status) VALUES('$rid','$file','$res_fname','$res_mname','$res_lname','$res_suffix','$res_gender','$res_bdate','$res_civilstatus','$res_religion','$res_height', '$res_weight','$res_occupationstatus','$res_occupation','$res_citizenship','Active') ");
-    if (!$query) {
+// ---- Add resident (the form below posts here with name="insert") ----
+// Every value is bound into its statement, never pasted into the SQL, so names such as
+// D'Angelo save correctly. Choices in the form arrive as names and are looked up to IDs.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['insert'])) {
+    $in = function ($key) { return trim((string) ($_POST[$key] ?? '')); };
+    $num = function ($key) use ($in) { return $in($key) === '' ? null : (int) $in($key); }; // blank number: NULL
+    $lookup = function ($sql, $value) use ($db) {
+        $st = mysqli_prepare($db, $sql);
+        mysqli_stmt_bind_param($st, 's', $value);
+        mysqli_stmt_execute($st);
+        $row = mysqli_fetch_row(mysqli_stmt_get_result($st));
+        return $row ? $row[0] : null;
+    };
+    $nextId = function ($table, $column) use ($db) {
+        return (int) mysqli_fetch_row(mysqli_query($db, "SELECT COALESCE(MAX(`$column`), 0) + 1 FROM `$table`"))[0];
+    };
+
+    $res_fname = $in('res_fname');
+    $res_mname = $in('res_mname');
+    $res_lname = $in('res_lname');
+    $res_bdate = $in('res_bdate');
+    $res_suffix = $lookup('SELECT suffix_ID FROM ref_suffixname WHERE suffix = ?', $in('res_suffix'));
+    $res_gender = $lookup('SELECT gender_ID FROM ref_gender WHERE gender_Name = ?', $in('res_gender'));
+    $res_civilstatus = $lookup('SELECT marital_ID FROM ref_marital_status WHERE marital_Name = ?', $in('res_civilstatus'));
+    $res_contacttype = $lookup('SELECT contactType_ID FROM ref_contact WHERE contactType_Name = ?', $in('res_contacttype'));
+    $res_religion = $lookup('SELECT religion_ID FROM ref_religion WHERE religion_name = ?', $in('res_religion'));
+    $res_occupationstatus = $lookup('SELECT occuStat_ID FROM ref_occupation_status WHERE occuStat_Name = ?', $in('res_occupationstatus'));
+    $res_occupation = $lookup('SELECT occupation_ID FROM ref_occupation WHERE occupation_Name = ?', $in('res_occupation'));
+    $res_citizenship = $lookup('SELECT country_ID FROM ref_country WHERE country_citizenship = ?', $in('res_citizenship'));
+    $res_address = $lookup('SELECT addressType_ID FROM ref_address WHERE addressType_Name = ?', $in('res_address'));
+    $st = mysqli_prepare($db, 'SELECT purok_ID, region_Code FROM ref_purok WHERE purok_Name = ?');
+    $ipurok = $in('res_purokno');
+    mysqli_stmt_bind_param($st, 's', $ipurok);
+    mysqli_stmt_execute($st);
+    [$res_purokno, $res_region] = mysqli_fetch_row(mysqli_stmt_get_result($st)) ?: [null, null];
+    $res_height = $num('res_height');
+    $res_weight = $num('res_weight');
+    $res_contactnum = $in('res_contactnum');
+    $res_trabaho = $in('res_trabaho');
+    $file = bmis_upload_contents('image');
+
+    if ($res_fname === '' || $res_lname === '' || !$res_gender || $res_bdate === '' || !$res_civilstatus || !$res_religion || !$res_citizenship) {
+        app_redirect('resident.php', false, 'Could not save the resident: fill in the name, sex, birthday, civil status, religion and citizenship.');
+    }
+
+    $rid = $nextId('resident_detail', 'res_ID');
+    // "Others" occupation: the typed one is added to the list first.
+    if ($res_trabaho !== '') {
+        $res_occupation = $nextId('ref_occupation', 'occupation_ID');
+        $st = mysqli_prepare($db, 'INSERT INTO ref_occupation (occupation_Name, occupation_ID) VALUES (?, ?)');
+        mysqli_stmt_bind_param($st, 'si', $res_trabaho, $res_occupation);
+        mysqli_stmt_execute($st);
+    }
+    $st = mysqli_prepare($db, "INSERT INTO resident_detail (res_ID, res_Img, res_fName, res_mName, res_lName, suffix_ID, gender_ID, res_Bday, marital_ID, religion_ID, res_Height, res_Weight, occuStat_ID, occupation_ID, country_ID, Status)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')");
+    mysqli_stmt_bind_param($st, 'issssiisiiiiiii', $rid, $file, $res_fname, $res_mname, $res_lname, $res_suffix, $res_gender, $res_bdate,
+        $res_civilstatus, $res_religion, $res_height, $res_weight, $res_occupationstatus, $res_occupation, $res_citizenship);
+    if (!mysqli_stmt_execute($st)) {
         error_log('resident.php insert failed: ' . mysqli_error($db));
-        echo "<script type='text/javascript'>alert('Could not save the resident. Please check the details and try again.'); history.back();</script>";
-        exit;
+        app_redirect('resident.php', false, 'Could not save the resident. Please check the details and try again.');
     }
     sectors_save($db, $rid);
-    echo "<script type='text/javascript'>alert('submitted successfully!')</script>";
-    
-    
-        if ($rid  && $res_citizenship){
-             $query=mysqli_query($db,"INSERT INTO resident_contact(contact_ID,contact_telnum,res_ID,contactType_ID,country_ID) VALUES('$cid','$res_contactnum','$rid','$res_contacttype','$res_citizenship') ");
-            
-        }
-    
-          if ( $rid && $res_houseno && $res_purokno && $res_address){
-             $query=mysqli_query($db,"INSERT INTO resident_address(address_ID,address_Unit_Room_Floor_num,res_ID,address_BuildingName,address_Lot_No,address_Block_No,address_Phase_No,address_House_No,address_Street_Name,address_Subdivision,country_ID,purok_ID,region_ID,addressType_ID) VALUES('$aid','$res_unit','$rid','$res_building',' $res_lot',' $res_block','$res_phase','$res_houseno','$res_street','$res_subd','$res_citizenship','$res_purokno','$res_region','$res_address') ");
-            
-        }
-         
-        
-    header('Location: profile.php');
-       
+
+    $cid = $nextId('resident_contact', 'contact_ID');
+    $st = mysqli_prepare($db, 'INSERT INTO resident_contact (contact_ID, contact_telnum, res_ID, contactType_ID, country_ID) VALUES (?, ?, ?, ?, ?)');
+    mysqli_stmt_bind_param($st, 'isiii', $cid, $res_contactnum, $rid, $res_contacttype, $res_citizenship);
+    mysqli_stmt_execute($st);
+
+    $res_houseno = $in('res_houseno');
+    if ($res_houseno !== '' && $res_purokno && $res_address) {
+        $aid = $nextId('resident_address', 'address_ID');
+        $res_unit = $num('res_unit') ?? 0;
+        $res_building = $in('res_building');
+        $res_lot = $num('res_lot');
+        $res_block = $num('res_block');
+        $res_house = (int) $res_houseno;
+        $res_phase = $in('res_phase');
+        $res_street = $in('res_street');
+        $res_subd = $in('res_subd');
+        $st = mysqli_prepare($db, 'INSERT INTO resident_address (address_ID, address_Unit_Room_Floor_num, res_ID, address_BuildingName, address_Lot_No, address_Block_No, address_Phase_No, address_House_No, address_Street_Name, address_Subdivision, country_ID, purok_ID, region_ID, addressType_ID)
+                                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        mysqli_stmt_bind_param($st, 'iiisiisissiiii', $aid, $res_unit, $rid, $res_building, $res_lot, $res_block, $res_phase, $res_house,
+            $res_street, $res_subd, $res_citizenship, $res_purokno, $res_region, $res_address);
+        mysqli_stmt_execute($st);
     }
+
+    // Next: the family step (profile.php), as before; the message shows on the list after it.
+    $_SESSION['app_flash'] = [true, 'Saved ' . clean_name("$res_fname $res_mname $res_lname") . '.', null];
+    header('Location: profile.php');
+    exit;
+}
 
 
 
@@ -349,7 +128,7 @@ require_once __DIR__ . '/../layout/nav.php';
 $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['position'] ?? '', $_SESSION['committee'] ?? ''), true);
 ?>
 <div class="bmis-page-actions"><span class="dropdown">
-      <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download" aria-hidden="true"></i> Excel lists</button>
+      <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Excel lists</button>
       <form class="dropdown-menu dropdown-menu-end p-1" method="post" action="resident-export.php" target="_blank">
         <button class="dropdown-item" type="submit" name="resident">All residents (Excel)</button>
         <button class="dropdown-item" type="submit" name="male">Male (Excel)</button>
@@ -365,7 +144,7 @@ $canIssueClearance = in_array('clearance', bmis_role_module_keys($_SESSION['posi
         <button class="dropdown-item" type="submit" name="unemployed">Unemployed (Excel)</button>
         <button class="dropdown-item" type="submit" name="death">Deceased (Excel)</button>
       </form>
-    </span><a class="btn btn-outline-primary" href="households.php"><i class="bi bi-house-door" aria-hidden="true"></i> Households</a><?php if ($isSecretary) { ?><a class="btn btn-outline-primary" href="<?php echo $showRemoved ? 'resident.php' : 'resident.php?show=removed'; ?>"><i class="bi bi-<?php echo $showRemoved ? 'people' : 'archive'; ?>" aria-hidden="true"></i> <?php echo $showRemoved ? 'Residents list' : 'Removed residents'; ?></a><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add resident</button><?php } ?></div>
+    </span><a class="btn btn-outline-primary" href="households.php">Households</a><?php if ($isSecretary) { ?><a class="btn btn-outline-primary" href="<?php echo $showRemoved ? 'resident.php' : 'resident.php?show=removed'; ?>"><i class="bi bi-<?php echo $showRemoved ? 'people' : 'archive'; ?>" aria-hidden="true"></i> <?php echo $showRemoved ? 'Residents list' : 'Removed residents'; ?></a><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal">Add resident</button><?php } ?></div>
 
 <!-- Modal -->
 <div class="modal fade" id="myModal" tabindex="-1" aria-labelledby="myModalLabel" aria-hidden="true">
@@ -619,8 +398,8 @@ $options = function ($sql, $column) use ($db) {
 <h2 class="h5 mb-3">Removed residents</h2>
 <?php } ?>
 <div class="list-toolbar">
-  <button class="btn btn-sm btn-tool" type="button" data-list-filter="residents" aria-expanded="false" aria-controls="filter-residents"><i class="bi bi-funnel-fill" aria-hidden="true"></i> Filter</button>
-  <button class="btn btn-sm btn-tool" type="button" data-list-export="residents" data-file="residents"><i class="bi bi-file-earmark-arrow-down-fill" aria-hidden="true"></i> Export</button>
+  <button class="btn btn-sm btn-tool" type="button" data-list-filter="residents" aria-expanded="false" aria-controls="filter-residents">Filter</button>
+  <button class="btn btn-sm btn-tool" type="button" data-list-export="residents" data-file="residents">Export</button>
   <input type="search" class="form-control form-control-sm list-search" id="residentSearch" data-list-search="residents" placeholder="Search name, purok, status" aria-label="Search residents">
 </div>
 <div class="list-filter" id="filter-residents" hidden>

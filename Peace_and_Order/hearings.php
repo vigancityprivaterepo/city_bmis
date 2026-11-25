@@ -48,7 +48,7 @@ $outcomeClass = ['Settled' => 'text-bg-success', 'Failed' => 'text-bg-danger', '
 <body>
 <?php
     $settled = count(array_filter($all, function ($h) { return $h['outcome'] === 'Settled'; }));
-    echo ui_actions('<a class="btn btn-outline-primary" href="incident.php"><i class="bi bi-list-ul" aria-hidden="true"></i> Incident list</a>');
+    echo ui_actions('<a class="btn btn-outline-primary" href="incident.php">Incident list</a>');
     echo ui_stats([
         ['label' => 'Upcoming hearings', 'value' => $counts['upcoming'], 'icon' => 'calendar-event-fill', 'tone' => 'teal', 'href' => 'hearings.php', 'active' => $show === 'upcoming'],
         ['label' => 'Cases needing action', 'value' => $counts['action'], 'icon' => 'exclamation-triangle-fill', 'tone' => $counts['action'] ? 'red' : 'green', 'href' => 'hearings.php?show=action', 'active' => $show === 'action'],
@@ -67,7 +67,7 @@ $outcomeClass = ['Settled' => 'text-bg-success', 'Failed' => 'text-bg-danger', '
             <tbody>
 <?php foreach ($action as $c) { ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-folder2-open"></i></span><div><div class="row-title">Case No. <?php echo (int) $c['incident_id']; ?>: <?php echo e($c['incident_title'] ?: 'Untitled'); ?></div><div class="row-sub">Reported <?php echo e(kp_date($c['date_reported'])); ?></div></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title">Case No. <?php echo (int) $c['incident_id']; ?>: <?php echo e($c['incident_title'] ?: 'Untitled'); ?></div><div class="row-sub">Reported <?php echo e(kp_date($c['date_reported'])); ?></div></div></div></td>
                     <td class="<?php echo $c['overdue'] ? 'text-danger' : ''; ?>"><?php echo e($c['need']); ?></td>
                     <td class="row-actions"><a class="btn btn-sm btn-primary" href="case.php?id=<?php echo (int) $c['incident_id']; ?>">View</a></td>
                 </tr>
@@ -88,7 +88,7 @@ $outcomeClass = ['Settled' => 'text-bg-success', 'Failed' => 'text-bg-danger', '
             <tbody>
 <?php foreach ($list as $h) { $day = substr($h['hearing_at'], 0, 10); ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-people-fill"></i></span><div><a class="row-title" href="case.php?id=<?php echo (int) $h['incident_id']; ?>">Case No. <?php echo (int) $h['incident_id']; ?></a><div class="row-sub"><?php echo e($h['incident_title']); ?></div></div></div></td>
+                    <td><div class="row-name"><div><a class="row-title" href="case.php?id=<?php echo (int) $h['incident_id']; ?>">Case No. <?php echo (int) $h['incident_id']; ?></a><div class="row-sub"><?php echo e($h['incident_title']); ?></div></div></div></td>
                     <td class="text-nowrap"><?php echo $day === $today ? '<span class="badge text-bg-warning">Today</span>' : e(date('D, M j, Y', strtotime($h['hearing_at']))); ?><div class="row-sub"><?php echo e(date('g:i A', strtotime($h['hearing_at']))); ?></div></td>
                     <td><?php echo e($h['stage']); ?></td>
                     <td><?php echo $h['venue'] !== '' ? e($h['venue']) : '<span class="text-secondary">none</span>'; ?></td>

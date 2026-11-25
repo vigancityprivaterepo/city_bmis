@@ -2,6 +2,8 @@
 <html>
     
     <?php
+require_once __DIR__ . '/../layout/print_header.php'; // print_place() for the address line
+
 include('connections.php');
     
     
@@ -27,11 +29,11 @@ $largestNumber= $rid= "";
     
     $res_idIN=$db_res_resu=$db_res_resu1=$db_res_resu2= $db_fam_tel=$db_fam_gender=  $db_fam_occu=$db_fam_gen=  $db_fam_occ= $db_res_resMo1= $db_res_resMo2=$db_res_resMo3=$db_fam_genMo=$db_fam_occMo=$db_fam_telMo= $db_fam_genderMo =$db_fam_occuMo= $res_idFa=$db_fam_genderFa=$db_fam_occuFa=$db_fam_telFa=$res_idMo="";
      if ($_SERVER["REQUEST_METHOD"]== "POST")
-            $res_idIN=$_POST["ser"];
+            $res_idIN=(int) ($_POST["ser"] ?? 0);
      
     
     if ($_SERVER["REQUEST_METHOD"]== "POST")
-            $res_idFa=$_POST["fa"]; 
+            $res_idFa=(int) ($_POST["fa"] ?? 0); 
     ?>
     
    
@@ -46,7 +48,6 @@ $res_mother=$res_idIN;
     
     
         $query=mysqli_query($db,"INSERT INTO resident_family(res_ID,family_res_ID,relType_ID) VALUES('$largestNumber','$res_idIN','4') ");
-    echo "<script type='text/javascript'>alert('submitted successfully!')</script>";
     }
         
       $view_query = mysqli_query($db, "SELECT * FROM resident_detail where res_ID ='$res_idIN' ");
@@ -77,7 +78,6 @@ $res_father=$res_idFa;
     
     
         $query=mysqli_query($db,"INSERT INTO resident_family(res_ID,family_res_ID,relType_ID) VALUES('$largestNumber','$res_idFa','3') ");
-    echo "<script type='text/javascript'>alert('submitted successfully!')</script>";
         header('Location: resident.php');
     }
     
@@ -427,7 +427,7 @@ $db_res_unit = $row["address_Unit_Room_Floor_num"];
         
         
 
-<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Address:</div><div class="col-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur." , Indang, Cavite";?></div></div>
+<div class="row py-2 border-bottom"><div class="col-5 text-secondary fw-semibold">Address:</div><div class="col-7"><?php echo $db_res_unit .", ".$db_res_build.", L".$db_res_lot.", BLK".$db_res_block.", PH".$db_res_phase.", ".$db_res_house .", ".$db_res_street." Street, ".$db_res_sub.", ".$db_res_pur.", " . print_place()['brgy'] . ", " . print_place()['city_name'] . ", " . print_place()['province'];?></div></div>
         
         
 

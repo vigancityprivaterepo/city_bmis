@@ -167,8 +167,8 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 
 <?php if (!$id) { ?>
 <?php
-    echo ui_actions('<a class="btn btn-outline-primary" href="resident.php"><i class="bi bi-people" aria-hidden="true"></i> Residents list</a>'
-        . '<button class="btn btn-primary js-household" type="button"' . ($free ? '' : ' disabled title="Every resident is already in a household"') . '><i class="bi bi-plus-lg" aria-hidden="true"></i> Household</button>');
+    echo ui_actions('<a class="btn btn-outline-primary" href="resident.php">Residents list</a>'
+        . '<button class="btn btn-primary js-household" type="button"' . ($free ? '' : ' disabled title="Every resident is already in a household"') . '>Household</button>');
     echo ui_stats([
         ['label' => 'Households', 'value' => number_format((int) $totals['households']), 'icon' => 'house-door-fill', 'tone' => 'ink'],
         ['label' => 'Residents in households', 'value' => number_format((int) $totals['members']), 'icon' => 'people-fill', 'tone' => 'green'],
@@ -190,7 +190,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
             <tbody>
 <?php foreach ($list as $h) { ?>
                 <tr>
-                    <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-house-door-fill"></i></span><div><div class="row-title"><?php echo e($h['household_no']); ?></div><div class="row-sub"><?php echo e($h['address']); ?></div></div></div></td>
+                    <td><div class="row-name"><div><div class="row-title"><?php echo e($h['household_no']); ?></div><div class="row-sub"><?php echo e($h['address']); ?></div></div></div></td>
                     <td><?php echo $h['res_lName'] !== null ? e(hh_name($h)) : '<span class="text-secondary">No head set</span>'; ?></td>
                     <td class="text-end"><?php echo (int) $h['members']; ?></td>
                     <td class="text-nowrap"><?php echo e($h['purok_Name']); ?></td>
@@ -204,8 +204,8 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     <?php echo ui_pager('households'); ?>
 <?php } ?>
 <?php } else { ?>
-    <?php echo ui_actions('<a class="btn btn-outline-secondary" href="households.php"><i class="bi bi-arrow-left" aria-hidden="true"></i> All households</a>'
-        . '<a class="btn btn-outline-primary" href="household_print.php?id=' . $id . '" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i> Print record</a>'
+    <?php echo ui_actions('<a class="btn btn-outline-secondary" href="households.php">All households</a>'
+        . '<a class="btn btn-outline-primary" href="household_print.php?id=' . $id . '" target="_blank">Print record</a>'
         . '<button class="btn btn-outline-primary js-household" type="button" data-edit="1">Edit details</button>'
         . '<button class="btn btn-outline-danger js-delete" type="button">Delete</button>'); ?>
     <div class="card mb-3">
@@ -225,7 +225,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
 
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <h2 class="h6 mb-0">Members <span class="fw-normal text-secondary"><?php echo count($members); ?></span></h2>
-        <button class="btn btn-sm btn-primary ms-auto js-member" type="button"<?php echo $free ? '' : ' disabled title="Every resident is already in a household"'; ?>><i class="bi bi-plus-lg" aria-hidden="true"></i> Member</button>
+        <button class="btn btn-sm btn-primary ms-auto js-member" type="button"<?php echo $free ? '' : ' disabled title="Every resident is already in a household"'; ?>>Member</button>
     </div>
         <div class="table-responsive">
             <table class="table list-rows">
@@ -233,7 +233,7 @@ $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
                 <tbody>
 <?php foreach ($members as $m) { $isHead = $m['relationship'] === 'Head'; $age = hh_age($m['res_Bday']); ?>
                     <tr>
-                        <td><div class="row-name"><span class="row-icon" aria-hidden="true"><i class="bi bi-person-fill"></i></span><a class="row-title" href="profile-final.php?id=<?php echo (int) $m['res_ID']; ?>"><?php echo e(hh_name($m)); ?></a></div></td>
+                        <td><div class="row-name"><a class="row-title" href="profile-final.php?id=<?php echo (int) $m['res_ID']; ?>"><?php echo e(hh_name($m)); ?></a></div></td>
                         <td>
 <?php if ($isHead) { ?>
                             <span class="badge text-bg-success">Head</span>
