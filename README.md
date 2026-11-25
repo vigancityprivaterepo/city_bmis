@@ -47,7 +47,7 @@ One web container (PHP 8.5 + Apache) and one MariaDB 11.4 container, configured 
 
 On every start the web container waits for the database and runs `php db/migrate.php`. An empty database gets `db/bmis_db.sql` (the clean Vigan start, login `admin` / `admin`) plus all migrations; with `BMIS_DEMO_DATA=1` in `docker/.env` it also gets the demo records below, for testing; after an update only the new migrations run. Data lives in Docker volumes: `db-data` (the database), `uploads` (announcement pictures) and `logs`. The database port is not published.
 
-- Back up: `docker compose -f docker/compose.yml exec db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --databases bmis_db' > backup.sql`
+- Back up: the Barangay Secretary uses Account > Backup in the app (one `.sql.gz` of that barangay's database). Server-wide: `docker compose -f docker/compose.yml exec db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --databases bmis_db' > backup.sql`. Announcement pictures live in the `uploads` volume, not the database.
 - Update: `git pull`, then `docker compose -f docker/compose.yml up -d --build`
 - Run the tests inside the container: `docker cp tests bmis-web-1:/var/www/html/tests`, then `docker compose -f docker/compose.yml exec -e TEST_BASE_URL=http://localhost web php tests/smoke.php` (the image does not ship the tests).
 
@@ -83,7 +83,6 @@ Every barangay has its own address and its own database; logins and records neve
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Database connection |
 | `APP_DEBUG` | `true` shows PHP errors in the browser. Keep `false` otherwise; errors are always written to `logs/php-error.log` |
 | `APP_TIMEZONE` | Timezone for dates on forms and reports (default `Asia/Manila`) |
-| `SMS_GATEWAY_EMAIL`, `SMS_GATEWAY_PASSWORD` | smsgateway.me account used by the Communication module |
 
 `.env`, the SQL dumps, `logs/` and `mysql_config/` are blocked from web access by `.htaccess` files.
 
