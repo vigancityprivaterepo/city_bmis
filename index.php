@@ -65,48 +65,48 @@ if (isset($_POST['submit'])) {
 <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
 <link rel="stylesheet" href="assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . "/assets/css/bmis-theme.css"); ?>">
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/fontawesome.min.css">
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/solid.min.css">
+<link rel="stylesheet" href="assets/css/bmis-vucrms.css?v=<?php echo filemtime(__DIR__ . "/assets/css/bmis-vucrms.css"); ?>">
 </head>
-<body>
-<div class="login-page">
-	<section class="login-brand">
-		<p class="republic">Republic of the Philippines</p>
-<?php if ($office['brgy_Name'] !== '') { ?>
-		<h1>Barangay <?php echo $h($office['brgy_Name']); ?></h1>
-		<p class="place"><?php echo $h($place); ?></p>
-<?php } else { ?>
-		<h1>BMIS</h1>
-<?php } ?>
-		<hr class="rule">
-		<p class="system">Barangay Management Information System</p>
-	</section>
-	<main class="login-form">
-		<div class="login-card">
-			<div class="text-center mb-4">
+<body class="login-page">
+<div class="login-box">
+	<div class="login-logo">
 <?php if ($seal !== '') { ?>
-				<img class="login-logo mb-3" src="<?php echo $seal; ?>" alt="Seal of Barangay <?php echo $h($office['brgy_Name']); ?>">
+		<img class="login-seal-img" src="<?php echo $seal; ?>" alt="Seal of Barangay <?php echo $h($office['brgy_Name']); ?>">
 <?php } ?>
-				<h2 class="h4 fw-bold mb-1">Sign in</h2>
-			</div>
-			<form method="POST" class="card card-body">
+	</div>
+	<div class="card card-outline card-primary">
+		<div class="card-header">
+<?php if ($office['brgy_Name'] !== '') { ?>
+			<h1 class="h1"><b>Barangay</b> <?php echo $h($office['brgy_Name']); ?></h1>
+			<p class="login-place"><?php echo $h($place); ?></p>
+<?php } else { ?>
+			<h1 class="h1"><b>BMIS</b></h1>
+<?php } ?>
+			<p class="login-place">Barangay Management Information System</p>
+		</div>
+		<div class="card-body">
+			<p class="login-box-msg">Sign in to start your session</p>
+			<form method="POST">
 <?php if ($error !== '') { ?>
 				<div class="alert alert-danger py-2" role="alert"><?php echo $h($error); ?></div>
 <?php } ?>
-				<div class="mb-3">
-					<label class="form-label" for="username">Username</label>
-					<input class="form-control" type="text" id="username" name="username" value="<?php echo $h($username); ?>" required <?php echo $error !== '' ? '' : 'autofocus'; ?> autocomplete="username">
+				<label class="visually-hidden" for="username">Username</label>
+				<div class="input-group mb-3">
+					<input class="form-control" type="text" id="username" name="username" placeholder="Username" value="<?php echo $h($username); ?>" required <?php echo $error !== '' ? '' : 'autofocus'; ?> autocomplete="username">
+					<span class="input-group-text"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
 				</div>
-				<div class="mb-3">
-					<label class="form-label" for="password">Password</label>
-					<div class="input-group">
-						<input class="form-control" type="password" id="password" name="password" required <?php echo $error !== '' ? 'autofocus' : ''; ?> autocomplete="current-password">
-						<button class="btn btn-outline-primary" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
-					</div>
+				<label class="visually-hidden" for="password">Password</label>
+				<div class="input-group mb-3">
+					<input class="form-control" type="password" id="password" name="password" placeholder="Password" required <?php echo $error !== '' ? 'autofocus' : ''; ?> autocomplete="current-password">
+					<button class="input-group-text login-reveal" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
 				</div>
 				<button class="btn btn-primary w-100" type="submit" name="submit" value="Enter">Sign in</button>
 			</form>
-			<p class="text-center small mt-3 mb-0"><a href="about.php">About BMIS</a></p>
 		</div>
-	</main>
+	</div>
+	<p class="login-foot"><span class="republic">Republic of the Philippines</span><a href="about.php">About BMIS</a></p>
 </div>
 <script>
 document.getElementById('togglePassword').addEventListener('click', function () {
@@ -115,7 +115,7 @@ document.getElementById('togglePassword').addEventListener('click', function () 
 	field.type = show ? 'text' : 'password';
 	this.setAttribute('aria-pressed', show ? 'true' : 'false');
 	this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-	this.firstElementChild.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+	this.firstElementChild.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
 });
 </script>
 

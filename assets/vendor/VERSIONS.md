@@ -17,6 +17,8 @@ Served locally so the interface works without internet. Downloaded 2026-10-28; s
 | DataTables Buttons | 1.5.1 | `datatables/buttons-1.5.1/buttons.dataTables.min.css` | jsdelivr `datatables.net-buttons-dt@1.5.1` | MIT |
 | bootstrap-datetimepicker | 4.17.37 | `bootstrap-datetimepicker/4.17.37/bootstrap-datetimepicker.min.js` | https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datetimepicker/4.17.37/ | MIT |
 | bootstrap-datepicker | 1.5.0 | `bootstrap-datepicker/1.5.0/css`, `js` | https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.5.0/ | Apache-2.0 |
+| Font Awesome Free | 6.7.2 | `fontawesome/css/fontawesome.min.css`, `solid.min.css`, `webfonts/fa-solid-900.*`, `LICENSE.txt` | npm `@fortawesome/fontawesome-free@6.7.2` | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT |
+| Source Sans 3 (variable) | 2026-10 copy | `../fonts/SourceSans3-Variable.woff2` | copied from VUCRMS `frontend/public/fonts` (Adobe) | SIL OFL 1.1 |
 
 The old pages referenced these jQuery/SweetAlert/jquery.mask versions from public CDNs; `layout/wrap.php` rewrites those URLs to the copies above.
 

@@ -73,25 +73,27 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
 <head>
     <?php echo admin_head('BMIS · MIS admin'); ?>
     <style>
-        body { background: var(--bmis-paper, #f7f6f1); }
-        .admin-bar { background: var(--bmis-ink, #0e3b2c); color: #fff; padding: 14px 0; }
-        .admin-bar a { color: #cfe9dc; }
-        .admin-brand { font-weight: 700; font-size: 18px; }
-        .admin-brand small { font-weight: 400; color: #cfe9dc; margin-left: 8px; }
-        .login-card { max-width: 380px; margin: 9vh auto; }
-        .code-chip { white-space: nowrap; font-family: Consolas, monospace; background: #eef4f0; border-radius: 4px; padding: 1px 6px; }
+        body.admin-page { min-height: 100vh; background: linear-gradient(rgba(244, 246, 249, .9), rgba(244, 246, 249, .9)), url("../assets/img/city-hall.jpg") center / cover no-repeat fixed; }
+        .admin-bar { background: #343a40; color: #fff; padding: 12px 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+        .admin-bar a { color: #c2c7d0; }
+        .admin-bar a:hover { color: #fff; }
+        .admin-brand { font-weight: 300; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+        .admin-brand .fa-solid { color: #34d399; }
+        .admin-brand small { font-weight: 400; font-size: 14px; color: #c2c7d0; }
+        .code-chip { white-space: nowrap; font-family: Consolas, monospace; background: #ecfdf5; border-radius: 4px; padding: 1px 6px; }
         .first-login { font-family: Consolas, monospace; font-size: 15px; }
     </style>
 </head>
-<body>
 <?php if (!$user) { ?>
-    <main class="login-card">
-        <div class="text-center mb-3">
-            <div class="h4 mb-1">BMIS</div>
-            <div class="text-secondary">MIS admin · City of Vigan</div>
-        </div>
-        <div class="card shadow-sm">
+<body class="login-page">
+    <main class="login-box">
+        <div class="card card-outline card-primary">
+            <div class="card-header">
+                <p class="h1"><b>BMIS</b> Admin</p>
+                <p class="login-place">MIS admin · City of Vigan</p>
+            </div>
             <div class="card-body">
+                <p class="login-box-msg">Sign in to manage the barangays</p>
 <?php if (!$ready && !$error) { ?>
                 <div class="alert alert-warning">The central list is not set up yet. Run <code>php db/barangay.php init</code>, then create an account with <code>php db/barangay.php mis-user &lt;username&gt; "&lt;Full name&gt;"</code>.</div>
 <?php } ?>
@@ -115,10 +117,11 @@ $rows = ($user && $server && $ready) ? bmis_barangay_list($server) : [];
         </div>
     </main>
 <?php } else { ?>
+<body class="admin-page">
     <header class="admin-bar">
         <div class="container d-flex justify-content-between align-items-center">
-            <div class="admin-brand">BMIS <small>MIS admin</small></div>
-            <div><?php echo e($user['fullname']); ?> · <a href="logout.php">Log out</a></div>
+            <div class="admin-brand"><i class="fa-solid fa-building-columns" aria-hidden="true"></i>BMIS <small>MIS admin</small></div>
+            <div><?php echo e($user['fullname']); ?> · <a href="logout.php"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Log out</a></div>
         </div>
     </header>
     <main class="container py-4">

@@ -17,25 +17,25 @@ $barangay = $letterhead['name'] !== '' ? 'Barangay ' . $letterhead['name'] : 'th
 <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
 <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
 <link rel="stylesheet" href="assets/css/bmis-theme.css?v=<?php echo filemtime(__DIR__ . '/assets/css/bmis-theme.css'); ?>">
+<link rel="stylesheet" href="assets/css/bmis-vucrms.css?v=<?php echo filemtime(__DIR__ . '/assets/css/bmis-vucrms.css'); ?>">
 </head>
-<body>
-<div class="login-page">
-	<section class="login-brand">
-		<p class="republic">Republic of the Philippines</p>
-<?php if ($letterhead['name'] !== '') { ?>
-		<h1>Barangay <?php echo $h($letterhead['name']); ?></h1>
-		<p class="place"><?php echo $h($letterhead['place']); ?></p>
-<?php } else { ?>
-		<h1>BMIS</h1>
-<?php } ?>
-		<hr class="rule">
-		<p class="system">Barangay Management Information System</p>
-	</section>
-	<main class="login-form about-body">
-		<div class="about-card">
+<body class="login-page">
+<div class="login-box about-box">
+	<div class="login-logo">
 <?php if ($letterhead['seal'] !== '') { ?>
-			<img class="login-logo mb-3" src="<?php echo $letterhead['seal']; ?>" alt="Seal of <?php echo $h($barangay); ?>">
+		<img class="login-seal-img" src="<?php echo $letterhead['seal']; ?>" alt="Seal of <?php echo $h($barangay); ?>">
 <?php } ?>
+	</div>
+	<div class="card card-outline card-primary">
+		<div class="card-header">
+<?php if ($letterhead['name'] !== '') { ?>
+			<p class="h1"><b>Barangay</b> <?php echo $h($letterhead['name']); ?></p>
+			<p class="login-place"><?php echo $h($letterhead['place']); ?></p>
+<?php } else { ?>
+			<p class="h1"><b>BMIS</b></p>
+<?php } ?>
+		</div>
+		<div class="card-body about-card">
 			<h1 class="h3 fw-bold">About BMIS</h1>
 			<p class="lead mb-0">The Barangay Management Information System keeps the records of <?php echo $h($barangay); ?> in one place, so the hall can serve residents faster and report to the city on time.</p>
 
@@ -59,7 +59,8 @@ $barangay = $letterhead['name'] !== '' ? 'Barangay ' . $letterhead['name'] : 'th
 
 			<p class="mt-4 mb-0"><a class="btn btn-primary" href="index.php">Sign in</a></p>
 		</div>
-	</main>
+	</div>
+	<p class="login-foot"><span class="republic">Republic of the Philippines</span>Barangay Management Information System</p>
 </div>
 </body>
 </html>

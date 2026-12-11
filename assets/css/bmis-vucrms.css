@@ -1,0 +1,230 @@
+/* Page content in the look of the city's VUCRMS (AdminLTE 3, emerald). Sizes are in px, not rem:
+   Bootstrap 3 pages set the root font to 10px. Loaded last:
+   after a page's own stylesheets inside the shell (layout/shell.php) and on the login
+   page, so it outranks bmis-theme.css, bmis-bs4-theme.css and the module Bootstrap 3/4
+   files. Status badges keep their stamp style from bmis-theme.css. See DESIGN.md. */
+
+@font-face {
+	font-family: "Source Sans 3";
+	src: url("../fonts/SourceSans3-Variable.woff2") format("woff2");
+	font-weight: 200 900;
+	font-display: swap;
+}
+
+:root,
+[data-bs-theme="light"] {
+	--bmis-ink: #212529;
+	--bmis-action: #047857;
+	--bmis-action-hover: #065f46;
+	--bmis-signal: #10b981;
+	--bmis-paper: #f4f6f9;
+	--bmis-rule: #dee2e6;
+	--bmis-muted: #6c757d;
+	--bmis-heading: "Source Sans 3", "Source Sans Pro", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+	--bs-primary: #047857;
+	--bs-primary-rgb: 4, 120, 87;
+	--bs-success: #28a745;
+	--bs-success-rgb: 40, 167, 69;
+	--bs-link-color: #047857;
+	--bs-link-color-rgb: 4, 120, 87;
+	--bs-link-hover-color: #065f46;
+	--bs-link-hover-color-rgb: 6, 95, 70;
+	--bs-body-bg: #f4f6f9;
+	--bs-body-color: #212529;
+	--bs-border-color: #dee2e6;
+	--bs-secondary-color: #6c757d;
+	--bs-body-font-family: "Source Sans 3", "Source Sans Pro", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+	--bs-border-radius: 4px;
+	--bs-border-radius-sm: 3.2px;
+	--bs-border-radius-lg: 4.8px;
+	--bs-focus-ring-color: rgba(4, 120, 87, .25);
+}
+
+/* One typeface, as in VUCRMS. Old module pages set their own body font; inside the
+   shell the content follows the shell. */
+body,
+#bmis-content,
+#bmis-content :is(p, td, th, label, input, select, textarea, button, li, h1, h2, h3, h4, h5, h6, legend) {
+	font-family: "Source Sans 3", "Source Sans Pro", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+h1, h2, h3, .h1, .h2, .h3, .h4, .h5, .modal-title, .card-header {
+	font-family: var(--bmis-heading);
+	font-stretch: normal;
+	letter-spacing: 0;
+}
+h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 { font-weight: 500; }
+.modal-title { color: #212529; font-weight: 500; }
+
+a { color: #047857; }
+a:hover { color: #065f46; }
+
+/* Buttons (Bootstrap 5 variables, then plain rules for Bootstrap 3/4 pages). */
+.btn { border-radius: 4px; letter-spacing: 0; font-weight: 400; }
+.btn-primary {
+	--bs-btn-bg: #047857;
+	--bs-btn-border-color: #047857;
+	--bs-btn-hover-bg: #065f46;
+	--bs-btn-hover-border-color: #065f46;
+	--bs-btn-active-bg: #064e3b;
+	--bs-btn-active-border-color: #064e3b;
+	--bs-btn-disabled-bg: #047857;
+	--bs-btn-disabled-border-color: #047857;
+	--bs-btn-focus-shadow-rgb: 4, 120, 87;
+	color: #fff;
+	background-color: #047857;
+	border-color: #047857;
+	box-shadow: none;
+	font-weight: 400;
+}
+.btn-primary:hover, .btn-primary:focus { color: #fff; background-color: #065f46; border-color: #065f46; }
+.btn-primary:active, .btn-primary.active, .open > .dropdown-toggle.btn-primary { background-color: #064e3b; border-color: #064e3b; }
+.btn-success {
+	--bs-btn-bg: #28a745; --bs-btn-border-color: #28a745;
+	--bs-btn-hover-bg: #218838; --bs-btn-hover-border-color: #1e7e34;
+	color: #fff; background-color: #28a745; border-color: #28a745;
+}
+.btn-success:hover, .btn-success:focus { color: #fff; background-color: #218838; border-color: #1e7e34; }
+.btn-outline-primary {
+	--bs-btn-color: #047857;
+	--bs-btn-border-color: #047857;
+	--bs-btn-hover-bg: #047857;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-border-color: #047857;
+	--bs-btn-active-bg: #065f46;
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-border-color: #065f46;
+	font-weight: 400;
+	background: transparent;
+}
+.btn-outline-secondary { --bs-btn-color: #6c757d; --bs-btn-border-color: #6c757d; background: transparent; }
+/* AdminLTE btn-default, for Bootstrap 3 pages and anywhere a page asks for it. */
+.btn-default { background-color: #f8f9fa; border-color: #ddd; color: #444; }
+.btn-default:hover, .btn-default:focus { background-color: #e9ecef; border-color: #ddd; color: #2b2b2b; }
+
+/* Fields */
+.form-control, .form-select { border-color: #ced4da; border-radius: 4px; box-shadow: none; }
+.form-control:focus, .form-select:focus { border-color: #34d399; box-shadow: none; outline: 0; }
+.form-check-input:checked { background-color: #047857; border-color: #047857; }
+.form-check-input:focus { border-color: #34d399; box-shadow: 0 0 0 3.2px rgba(4, 120, 87, .25); }
+.form-label { font-size: 16px; font-weight: 700; color: #212529; }
+.form-control[readonly] { background-color: #e9ecef; }
+
+/* Cards: AdminLTE card, the light shadow instead of a border. Bootstrap 3 panels and
+   wells take the same look. */
+.card, .panel, .well, .box {
+	border: 0;
+	border-radius: 4px;
+	background-color: #fff;
+	box-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2);
+	margin-bottom: 16px;
+}
+.card.shadow-sm, .card.shadow { box-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2) !important; }
+.card-header, .panel-heading, .box-header {
+	background-color: transparent;
+	border-bottom: 1px solid rgba(0, 0, 0, .125);
+	padding: 12px 20px;
+	font-size: 17.6px;
+	font-weight: 400;
+	color: #212529;
+}
+.card-header :is(form, label, input, select, button, .btn, .form-text, .small, small, .fw-normal, .badge, p, a) {
+	font-size: 16px;
+}
+.panel-default > .panel-heading { background-color: transparent; color: #212529; border-color: rgba(0, 0, 0, .125); }
+.panel-primary > .panel-heading { background-color: #047857; border-color: #047857; color: #fff; }
+.panel-success > .panel-heading { background-color: #28a745; border-color: #28a745; color: #fff; }
+.card-footer, .panel-footer { background-color: rgba(0, 0, 0, .03); border-top: 1px solid rgba(0, 0, 0, .125); }
+.section-title { font-family: var(--bmis-heading); font-weight: 500; color: #212529; }
+
+/* Tables: AdminLTE rows, the header rule a step heavier. */
+.table { --bs-table-bg: transparent; }
+.table > thead > tr > th, .table > thead th, .table > thead td {
+	border-bottom: 2px solid #dee2e6;
+	color: #212529;
+	font-weight: 700;
+	background: transparent;
+	text-transform: none;
+	letter-spacing: 0;
+	font-size: inherit;
+}
+.table > tbody > tr > td, .table > tbody > tr > th { border-top: 1px solid #dee2e6; }
+.table-striped > tbody > tr:nth-of-type(odd) > * { --bs-table-accent-bg: rgba(0, 0, 0, .05); }
+.table-hover > tbody > tr:hover > * { --bs-table-accent-bg: rgba(0, 0, 0, .075); }
+.table-light { --bs-table-bg: #f8f9fa; }
+.text-secondary { color: #6c757d !important; }
+
+/* Pagination, tabs and pills follow the emerald primary. */
+.page-link { color: #047857; }
+.page-item.active .page-link, .pagination > .active > a, .pagination > .active > span {
+	background-color: #047857;
+	border-color: #047857;
+	color: #fff;
+}
+.nav-tabs { border-bottom: 1px solid #dee2e6; gap: 0; }
+.nav-tabs .nav-link { color: #495057; border: 1px solid transparent; border-radius: 4px 4px 0 0; margin-bottom: -1px; }
+.nav-tabs .nav-link:hover { border-color: #e9ecef #e9ecef #dee2e6; color: #047857; }
+.nav-tabs .nav-link.active { color: #495057; background: #fff; border-color: #dee2e6 #dee2e6 #fff; font-weight: 400; }
+.nav-pills .nav-link.active, .nav-pills > li.active > a { background-color: #047857; color: #fff; }
+
+/* Quick-pick filters and the clearance step bar. */
+.chip { border-radius: 4px; }
+.chip:hover { border-color: #047857; color: #065f46; }
+.btn-check:checked + .chip { background: #047857; border-color: #047857; color: #fff; font-weight: 400; }
+.steps .step.done { border-color: #047857; color: #047857; }
+.steps .step.current { background: #047857; border-color: #047857; color: #fff; }
+.choice-card { border-radius: 4px; }
+.choice-card:hover { border-color: #047857; }
+.btn-check:checked + .choice-card { border: 2px solid #047857; background: #ecfdf5; }
+
+.alert { border-radius: 4px; }
+.alert-success { --bs-alert-bg: #d4edda; --bs-alert-color: #155724; --bs-alert-border-color: #c3e6cb; }
+.alert-danger { --bs-alert-bg: #f8d7da; --bs-alert-color: #721c24; --bs-alert-border-color: #f5c6cb; }
+.alert-warning { --bs-alert-bg: #fff3cd; --bs-alert-color: #856404; --bs-alert-border-color: #ffeeba; }
+.alert-info { --bs-alert-bg: #d1ecf1; --bs-alert-color: #0c5460; --bs-alert-border-color: #bee5eb; }
+.progress { background-color: #e9ecef; border-radius: 4px; }
+.progress-bar.bg-success { background-color: #28a745 !important; }
+.modal-content { border: 0; border-radius: 4.8px; box-shadow: 0 8px 16px rgba(0, 0, 0, .5); }
+.modal-header { border-bottom: 1px solid #e9ecef; }
+.modal-footer { border-top: 1px solid #e9ecef; }
+.me-card { border: 0; border-radius: 4px; box-shadow: 0 0 1px rgba(0, 0, 0, .125), 0 1px 3px rgba(0, 0, 0, .2); }
+.me-card .row-title { color: #212529; }
+
+/* Old Bootstrap 3 navbars and headings inside a module page sit flat on the page. */
+#bmis-content .page-header { border-bottom: 1px solid #dee2e6; }
+#bmis-content .bg-primary, #bmis-content .label-primary { background-color: #047857 !important; }
+#bmis-content .text-primary { color: #047857 !important; }
+
+/* Sign in (index.php): AdminLTE login box on the City Hall photo, as in VUCRMS. */
+body.login-page {
+	min-height: 100vh;
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 24px 12px;
+	background: linear-gradient(rgba(10, 20, 35, .45), rgba(10, 20, 35, .6)), url("../img/city-hall.jpg") center / cover no-repeat fixed;
+}
+.login-box { width: 380px; max-width: 100%; }
+.login-box .login-logo { display: flex; justify-content: center; width: auto; height: auto; margin: 0 0 12px; padding: 0; border: 0; border-radius: 0; background: none; text-align: center; }
+.login-seal-img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.login-box .card { box-shadow: 0 10px 30px rgba(0, 0, 0, .35); margin-bottom: 0; }
+.login-box .card-outline.card-primary { border-top: 3px solid #047857; }
+.login-box .card-header { text-align: center; padding: 16px 20px 12px; }
+.login-box .card-header .h1 { font-size: 30.4px; font-weight: 300; margin: 0; color: #212529; display: block; }
+.login-box .card-header .h1 b { font-weight: 700; }
+.login-box .card-header .login-place { color: #6c757d; font-size: 14.4px; margin: 2.4px 0 0; }
+.login-box .card-body { padding: 20px; }
+.login-box .login-box-msg { text-align: center; margin: 0; padding: 0 0 15px; color: #495057; }
+.login-box .input-group-text { background: #fff; color: #777; min-width: 42px; justify-content: center; }
+.login-box .login-reveal { cursor: pointer; }
+.login-box .login-reveal:hover { color: #047857; }
+.login-foot { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); text-align: center; font-size: 14px; margin: 16px 0 0; }
+.login-foot a { color: #fff; text-decoration: underline; }
+.login-foot .republic { display: block; color: rgba(255, 255, 255, .9); }
+@media (max-width: 900px) { body.login-page { background-attachment: scroll; } }
+.login-box.about-box { width: 760px; }
+.about-box .about-card { max-width: none; padding: 20px 24px 24px; }
+.about-box .about-card h1 { font-weight: 600; }
+.about-box .about-card h2 { font-size: 18.4px; font-weight: 600; margin-top: 24px; }

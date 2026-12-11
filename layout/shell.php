@@ -13,6 +13,22 @@ if (!function_exists('bmis_render_shell')) {
 		return is_file($file) ? filemtime($file) : 0;
 	}
 
+	// Sidebar and top-bar icons are Font Awesome Free (solid), as in VUCRMS. nav.php keeps
+	// its Bootstrap Icons names; this maps each to the Font Awesome icon drawn for it.
+	function bmis_fa($bi) {
+		static $map = [
+			'cash-coin' => 'coins', 'cloud-lightning-rain' => 'cloud-showers-heavy',
+			'file-earmark-bar-graph' => 'chart-column', 'file-earmark-check' => 'file-circle-check',
+			'hammer' => 'hammer', 'heart-pulse' => 'heart-pulse', 'house-door' => 'house',
+			'journal-text' => 'book', 'megaphone' => 'bullhorn', 'people' => 'users',
+			'person-badge' => 'id-badge', 'person-gear' => 'user-gear', 'shield-check' => 'shield-halved',
+			'shop' => 'store', 'exclamation-octagon' => 'circle-exclamation',
+			'exclamation-triangle' => 'triangle-exclamation', 'info-circle' => 'circle-info',
+		];
+		$name = $map[$bi] ?? $bi;
+		return '<i class="bmis-ico fa-solid fa-' . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '" aria-hidden="true"></i>';
+	}
+
 	function bmis_e($s) {
 		return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 	}
@@ -40,7 +56,7 @@ if (!function_exists('bmis_render_shell')) {
 			$moduleCurrent = $active && $currentItem === null && $isCurrentPath($m['href']);
 			$link = '<a class="bmis-nav-module' . ($active ? ' is-active' : '') . '" href="' . bmis_e($base . $m['href']) . '"'
 				. ($moduleCurrent ? ' aria-current="page"' : '') . '>'
-				. '<i class="bi bi-' . bmis_e($m['icon']) . '" aria-hidden="true"></i><span>' . bmis_e($m['label']) . '</span></a>';
+				. bmis_fa($m['icon']) . '<span>' . bmis_e($m['label']) . '</span></a>';
 			if (!$m['items']) {
 				$nav .= $link;
 				continue;
@@ -115,11 +131,11 @@ if (!function_exists('bmis_render_shell')) {
 		$items = '';
 		foreach ($alerts as $a) {
 			$icon = ['danger' => 'exclamation-octagon', 'warning' => 'exclamation-triangle', 'info' => 'info-circle'][$a['level']] ?? 'info-circle';
-			$items .= '<li><a class="bmis-alert bmis-alert-' . bmis_e($a['level']) . '" href="' . bmis_e($base . $a['href']) . '"><i class="bi bi-' . $icon . '" aria-hidden="true"></i><span>' . bmis_e($a['text']) . '</span></a></li>';
+			$items .= '<li><a class="bmis-alert bmis-alert-' . bmis_e($a['level']) . '" href="' . bmis_e($base . $a['href']) . '">' . bmis_fa($icon) . '<span>' . bmis_e($a['text']) . '</span></a></li>';
 		}
 		$bell = '<div class="bmis-alerts">'
 			. '<button type="button" class="bmis-alerts-toggle" aria-expanded="false" aria-controls="bmis-alerts-panel" aria-label="' . ($count ? $count . ' ' . ($count === 1 ? 'notification' : 'notifications') : 'No notifications') . '">'
-			. '<i class="bi bi-bell" aria-hidden="true"></i>' . ($count ? '<span class="bmis-alerts-count" aria-hidden="true">' . $count . '</span>' : '') . '</button>'
+			. bmis_fa('bell') . ($count ? '<span class="bmis-alerts-count" aria-hidden="true">' . $count . '</span>' : '') . '</button>'
 			. '<div class="bmis-alerts-panel" id="bmis-alerts-panel" hidden><p class="bmis-alerts-head">Needs your attention</p>'
 			. ($count ? '<ul>' . $items . '</ul>' : '<p class="bmis-alerts-empty">Nothing needs your attention right now.</p>') . '</div></div>';
 
@@ -130,23 +146,30 @@ if (!function_exists('bmis_render_shell')) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>' . bmis_e($title !== '' ? $title . ' · BMIS' : 'BMIS') . '</title>
 <link rel="stylesheet" href="' . bmis_e($base) . 'assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
+<link rel="stylesheet" href="' . bmis_e($base) . 'assets/vendor/fontawesome/css/fontawesome.min.css">
+<link rel="stylesheet" href="' . bmis_e($base) . 'assets/vendor/fontawesome/css/solid.min.css">
 <link rel="stylesheet" href="' . bmis_e($base) . 'assets/css/bmis-shell.css?v=' . bmis_asset_version('assets/css/bmis-shell.css') . '">
 ' . $page['head'] . '
+<link rel="stylesheet" href="' . bmis_e($base) . 'assets/css/bmis-vucrms.css?v=' . bmis_asset_version('assets/css/bmis-vucrms.css') . '">
 </head>
 <body class="bmis-shell">
+<script>
+// Before the first paint, so a collapsed sidebar does not flash open on every page.
+try { if (localStorage.getItem("bmis-sidebar") === "mini") document.body.classList.add("bmis-mini"); } catch (e) {}
+</script>
 <aside id="bmis-sidebar" aria-label="Main menu">
-<button type="button" class="bmis-menu-close" aria-label="Close menu"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+<button type="button" class="bmis-menu-close" aria-label="Close menu">' . bmis_fa('xmark') . '</button>
 <a class="bmis-brand" href="' . bmis_e($base) . 'home.php">' . $logo . '<span class="bmis-brand-text"><span class="bmis-brand-name">BMIS</span>' . $brandSub . '</span></a>
 <nav class="bmis-nav">' . $nav . '</nav>
 </aside>
 <div class="bmis-backdrop" hidden></div>
 <div class="bmis-frame">
 <header id="bmis-topbar">
-<button type="button" class="bmis-menu-toggle" aria-label="Open menu" aria-controls="bmis-sidebar" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
+<button type="button" class="bmis-menu-toggle" aria-label="Menu" aria-controls="bmis-sidebar" aria-expanded="true">' . bmis_fa('bars') . '</button>
 <nav id="bmis-breadcrumb" aria-label="Breadcrumb">' . $crumbs . '</nav>
 <div class="bmis-user">' . $bell . '<span class="bmis-user-name">' . bmis_e($session['fullname'] ?? '') . '</span>'
 			. '<span class="bmis-user-role">' . bmis_e($session['position'] ?? '') . '</span>'
-			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountlogout.php">Logout</a></div>
+			. '<a class="bmis-logout" href="' . bmis_e($base) . 'accountlogout.php">' . bmis_fa('right-from-bracket') . '<span>Logout</span></a></div>
 </header>
 <main id="bmis-content">
 <header class="bmis-page-head"><div class="bmis-page-heading"><h1 class="bmis-page-title">' . bmis_e($title) . '</h1></div>' . $actions . '</header>
@@ -155,18 +178,35 @@ if (!function_exists('bmis_render_shell')) {
 <footer id="bmis-footer">Copyright © 2026 - All Rights Reserved | Management Information System Vigan</footer>
 </div>
 <script>
-// Narrow screens: the sidebar slides in from the hamburger button.
+// Hamburger button, as in VUCRMS (AdminLTE pushmenu). Wide screens: it shrinks the
+// sidebar to its icons and back, remembered in this browser; pointing at the icon bar
+// slides the full menu out over the page. Narrow screens: the sidebar slides in.
 (function () {
 	var body = document.body;
 	var toggle = document.querySelector(".bmis-menu-toggle");
 	var backdrop = document.querySelector(".bmis-backdrop");
+	var narrow = window.matchMedia("(max-width: 900px)");
+	function label() {
+		var open = narrow.matches ? body.classList.contains("bmis-menu-open") : !body.classList.contains("bmis-mini");
+		toggle.setAttribute("aria-expanded", open ? "true" : "false");
+		toggle.setAttribute("aria-label", narrow.matches ? (open ? "Close menu" : "Open menu") : (open ? "Collapse the sidebar" : "Expand the sidebar"));
+	}
 	function setOpen(open) {
 		body.classList.toggle("bmis-menu-open", open);
 		backdrop.hidden = !open;
-		toggle.setAttribute("aria-expanded", open ? "true" : "false");
+		label();
 		if (open) document.querySelector("#bmis-sidebar .bmis-menu-close").focus(); else toggle.focus();
 	}
-	toggle.addEventListener("click", function () { setOpen(true); });
+	function setMini(mini) {
+		body.classList.toggle("bmis-mini", mini);
+		try { localStorage.setItem("bmis-sidebar", mini ? "mini" : "full"); } catch (e) {}
+		label();
+	}
+	label();
+	if (narrow.addEventListener) narrow.addEventListener("change", label);
+	toggle.addEventListener("click", function () {
+		if (narrow.matches) setOpen(true); else setMini(!body.classList.contains("bmis-mini"));
+	});
 	document.querySelector(".bmis-menu-close").addEventListener("click", function () { setOpen(false); });
 	backdrop.addEventListener("click", function () { setOpen(false); });
 	document.addEventListener("keydown", function (ev) {

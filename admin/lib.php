@@ -43,5 +43,8 @@ function admin_head($title) {
     <title>' . e($title) . '</title>
     <link rel="stylesheet" href="../assets/vendor/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="../assets/css/bmis-theme.css?v=' . $v . '">';
+    <link rel="stylesheet" href="../assets/css/bmis-theme.css?v=' . $v . '">
+    <link rel="stylesheet" href="../assets/vendor/fontawesome/css/fontawesome.min.css">
+    <link rel="stylesheet" href="../assets/vendor/fontawesome/css/solid.min.css">
+    <link rel="stylesheet" href="../assets/css/bmis-vucrms.css?v=' . filemtime(__DIR__ . '/../assets/css/bmis-vucrms.css') . '">';
 }
